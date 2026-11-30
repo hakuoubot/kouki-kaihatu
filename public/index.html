@@ -39,10 +39,24 @@
     </section>
   </main>
 
+  <!-- G15 キャラ作成 -->
+  <main id="scr-chara" class="form-screen chara-screen" hidden>
+    <h1 id="ch-title">キャラをつくろう</h1>
+    <p class="sub">自習室では、このキャラがみんなと勉強します。あとからいつでも変えられます。</p>
+    <div class="ch-preview"><canvas id="ch-canvas" role="img" aria-label="キャラのプレビュー。タップすると手をふります"></canvas></div>
+    <div id="ch-presets" class="ch-presets"></div>
+    <div id="ch-tabs" class="ch-tabs" role="tablist"></div>
+    <div id="ch-opts" class="ch-opts"></div>
+    <div class="ch-actions">
+      <button id="ch-save" class="btn">このキャラで決定</button>
+      <button id="ch-cancel" class="btn ghost-s" hidden>変えずにもどる</button>
+    </div>
+  </main>
+
   <!-- 部屋一覧 -->
   <main id="scr-lobby" class="form-screen" hidden>
     <header class="top">
-      <div><b id="me-name"></b>さん</div>
+      <button id="to-chara" class="me-btn" type="button" aria-label="キャラをかえる"><canvas id="me-face" width="44" height="44"></canvas><span><b id="me-name"></b>さん<small>キャラをかえる</small></span></button>
       <div class="today">今日 <b id="today-min">0</b>分 ・ チケット <b id="today-tk">0</b>枚</div>
     </header>
     <!-- 地区の陣取りマップ -->
@@ -141,6 +155,8 @@
   <div id="toast" class="toast" hidden></div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/chara.js"></script>
+  <script src="/js/charamaker.js"></script>
   <script src="/js/room.js"></script>
   <script src="/js/map.js"></script>
   <script src="/js/app.js"></script>

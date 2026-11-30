@@ -17,9 +17,6 @@ window.Room = (function () {
   const DOOR = { x: 5, y: 9 };
   // 座っていない人が立つ場所（通路）
   const STAND = [[5, 8], [6, 8], [5, 5], [6, 5], [5, 1], [6, 1], [5, 4], [6, 4], [5, 7], [6, 7], [10, 8], [1, 5]];
-  const BODY = ['#4F6FD0', '#46C2A6', '#E8B27E', '#A08CE0', '#F0675A', '#3E6E9C', '#FF9FC0', '#F5C85C'];
-  const HAIR = ['#4A3426', '#2E2A2A', '#7A4A2A', '#2B2547', '#5A3A28', '#9B6B43'];
-  const SKIN = ['#FFE0C7', '#F6D0B1', '#EBC09A', '#D9A57E'];
 
   let canvas, ctx, opts = {}, running = false, vw = 0, vh = 0, dpr = 1, scale = 1, ox = 0, oy = 0;
   let avatars = new Map(); // userId -> {px, py, path, seat, nickname, away, me}
@@ -493,37 +490,35 @@ window.Room = (function () {
   }
   function drawChair(s) { T.chair(s); }
 
-  // 2頭身のアバター（キャラ作成ができたら avatar_table の値で描く。いまは userId から色を決める）
+  // 2頭身のアバター（キャラ作成 G15 で作った見た目。chara.js で描く）
+  const AV_SCALE = 0.95;
+  // まだキャラを作っていない人は、userId から決まった見た目にする
+  function fallbackAvatar(id) {
+    const o = {}; let k = 0;
+    Chara.SCHEMA.forEach((t) => t.groups.forEach((g) => { const a = g.opts ? g.opts.map((x) => x[0]) : g.colors; o[g.key] = a[(id * 7 + k++ * 3) % a.length]; }));
+    o.acc = 'none';
+    return Chara.normalize(o);
+  }
   function drawAvatar(a, t) {
     const id = a.userId;
-    const body = BODY[id % BODY.length], hair = HAIR[(id * 7) % HAIR.length], skin = SKIN[(id * 3) % SKIN.length];
     const seated = a.seat != null && a.path.length === 0;
     const walking = a.path.length > 0;
     const c = P(a.px, a.py, 0);
-    const X = c[0], base = c[1] - (seated ? T.sitZ : 0) - (walking && !reduceMotion ? Math.abs(Math.sin(t * 12)) * 3 : 0);
+    const X = c[0], base = c[1] - (seated ? T.sitZ : 0);
     ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.ellipse(c[0], c[1], 16, 7, 0, 0, 7); ctx.fill();
-    if (!seated) { ctx.fillStyle = '#4B3A2C'; ctx.fillRect(X - 8, base - 8, 6, 8); ctx.fillRect(X + 2, base - 8, 6, 8); }
-    rr(X - 13, base - 30, 26, 24, 9); ctx.fillStyle = body; ctx.fill();
-    const hy = base - 52;
-    ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(X, hy - 2, 25, 0, 7); ctx.fill();
-    ctx.fillStyle = skin; ctx.beginPath(); ctx.ellipse(X, hy + 4, 21, 19, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = hair; ctx.beginPath(); ctx.ellipse(X, hy - 12, 22, 11, 0, Math.PI, 0); ctx.fill();
+    const tt = reduceMotion ? 0 : t + id * 0.37; // みんな同じ動きにならないように少しずらす
     const blink = !reduceMotion && Math.sin(t * 1.3 + id) > 0.985;
-    ctx.fillStyle = '#3A2E3F';
-    if (seated) { // 勉強中は下を向いている
-      ctx.fillRect(X - 9, hy + 8, 6, 2); ctx.fillRect(X + 3, hy + 8, 6, 2);
-    } else if (blink) {
-      ctx.fillRect(X - 9, hy + 4, 6, 2); ctx.fillRect(X + 3, hy + 4, 6, 2);
-    } else {
-      ctx.beginPath(); ctx.ellipse(X - 7, hy + 4, 2.6, 3.6, 0, 0, 7); ctx.ellipse(X + 7, hy + 4, 2.6, 3.6, 0, 0, 7); ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(255,120,140,.35)'; ctx.beginPath(); ctx.arc(X - 13, hy + 11, 3.5, 0, 7); ctx.arc(X + 13, hy + 11, 3.5, 0, 7); ctx.fill();
+    const pose = Chara.pose(seated ? 'sit' : walking && !reduceMotion ? 'walk' : 'stand', tt, { phase: a.phase || 0, blink });
+    ctx.save(); ctx.translate(X, base); ctx.scale(AV_SCALE * (a.facing || 1), AV_SCALE);
+    Chara.drawChar(ctx, pose, a.avatar || (a.fallback ||= fallbackAvatar(id)));
+    ctx.restore();
+    const hy = base - 56;
     // なまえ
     const label = a.nickname + (a.away ? '（離席中）' : '');
     ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = ctx.measureText(label).width + 14;
-    rr(X - w / 2, hy - 46, w, 20, 10); ctx.fillStyle = a.me ? '#00A86B' : 'rgba(255,255,255,.95)'; ctx.fill();
-    ctx.fillStyle = a.me ? '#fff' : (a.away ? '#999' : '#333'); ctx.fillText(label, X, hy - 36);
+    rr(X - w / 2, base - 104, w, 20, 10); ctx.fillStyle = a.me ? '#00A86B' : 'rgba(255,255,255,.95)'; ctx.fill();
+    ctx.fillStyle = a.me ? '#fff' : (a.away ? '#999' : '#333'); ctx.fillText(label, X, base - 94);
     a.hx = X; a.hy = hy; // タップの当たり判定とふきだしに使う
   }
 
@@ -587,7 +582,7 @@ window.Room = (function () {
     members.forEach((m) => {
       let a = avatars.get(m.userId);
       if (!a) a = { userId: m.userId, px: DOOR.x + 0.5, py: DOOR.y + 0.5, path: [], seat: undefined, target: null };
-      a.nickname = m.nickname; a.away = m.away; a.me = m.userId === meId;
+      a.nickname = m.nickname; a.away = m.away; a.me = m.userId === meId; a.avatar = m.avatar || null;
       const target = m.seat != null ? [seats[m.seat].x, seats[m.seat].y] : STAND[standIdx++ % STAND.length];
       if (!a.target || a.target[0] !== target[0] || a.target[1] !== target[1]) { a.target = target; walkTo(a, target[0], target[1]); }
       a.seat = m.seat;
@@ -600,6 +595,8 @@ window.Room = (function () {
     for (const a of avatars.values()) {
       if (!a.path.length) continue;
       const [tx, ty] = a.path[0], dx = tx - a.px, dy = ty - a.py, d = Math.hypot(dx, dy), step = 4 * dt;
+      const sx = dx - dy; if (Math.abs(sx) > 0.01) a.facing = sx > 0 ? 1 : -1; // 画面の右へ歩くときは右向き
+      a.phase = (a.phase || 0) + dt * 9;
       if (d <= step) { a.px = tx; a.py = ty; a.path.shift(); } else { a.px += dx / d * step; a.py += dy / d * step; }
     }
   }

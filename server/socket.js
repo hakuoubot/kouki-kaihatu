@@ -1,7 +1,7 @@
 // 自習室のリアルタイム通信（Socket.IO）
 //  client -> server : join(roomId) / leave / sit(seatNo) / stand / visibility(true|false)
 //                     chat(text) / stamp({to, type}) / block(userId) / report({to, reason, detail, alsoBlock})
-//  server -> client : state({roomId, capacity, members}) / sat / result({minutes, tickets}) / error_msg(文)
+//  server -> client : state({roomId, capacity, members})  ← members にはアバター(avatar、未作成なら null)も入る / sat / result({minutes, tickets}) / error_msg(文)
 //                     chat({userId, nickname, body, at}) / chat_log([...]) / stamp({from, to, type, fromName})
 //                     survey({questionNo, text, options})  ← 座ったとき、今日まだ答えていなければ
 //  client -> server : survey_answer({questionNo, answerNo}) / survey_skip
@@ -10,6 +10,7 @@ const db = require('./db');
 const live = require('./live');
 const { mask } = require('./filter');
 const { QUESTIONS, pickQuestion } = require('./survey');
+const avatarLib = require('./avatar');
 
 const CHAT_MAX = 40;              // チャット1回の文字数
 const CHAT_GAP_MS = 2000;         // 2秒に1回まで
@@ -25,7 +26,7 @@ const DAILY_CAP_MIN = 12 * 60;   // 1日に数える上限（仮: 12時間）
 function shownName(m, viewerId, anonymous) { return anonymous && m.userId !== viewerId ? '名無しさん' : m.nickname; }
 function publicMember(m, viewerId, anonymous) {
   return { userId: m.userId, nickname: shownName(m, viewerId, anonymous), seat: m.seat, away: m.seat != null && !m.visibleSince,
-    seatedAt: m.seatedAt || null };
+    seatedAt: m.seatedAt || null, avatar: m.avatar };
 }
 // a と b のどちらかがブロックしているか
 const blocked = (a, b) => a.blocks.has(b.userId) || b.blocks.has(a.userId);
@@ -124,7 +125,7 @@ module.exports = (io) => {
         const oldSock = io.sockets.sockets.get(old.socketId);
         if (oldSock) { if (res) oldSock.emit('result', res); oldSock.emit('kicked'); oldSock.leave(`room:${roomId}`); }
       }
-      const me0 = { userId, nickname: u.nickname, socketId: socket.id, seat: null,
+      const me0 = { userId, nickname: u.nickname, avatar: await avatarLib.load(userId), socketId: socket.id, seat: null,
         sessionId: null, visibleMs: 0, visibleSince: null, blocks: await loadBlocks(userId), chatTimes: [], stampAt: new Map() };
       r.members.set(userId, me0);
       // 最近1時間のチャット（ブロックの相手のものはのぞく）
