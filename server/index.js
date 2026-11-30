@@ -21,15 +21,15 @@ app.use(sessionMiddleware);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
-app.use('/api', require('./routes/auth'));
-app.use('/api', require('./routes/rooms'));
-app.use('/api', require('./routes/map'));
-
-// 地区の一覧（新規登録の「住んでいる市町村」で使う）
+// 地区の一覧（新規登録の「住んでいる市町村」で使う。ログイン前に使うので、ログインが必要なルートより前に置く）
 app.get('/api/areas', async (req, res) => {
   const [rows] = await db.query('SELECT area_code, area_name FROM area_table ORDER BY area_code');
   res.json(rows);
 });
+app.use('/api', require('./routes/auth'));
+app.use('/api', require('./routes/rooms'));
+app.use('/api', require('./routes/map'));
+app.use('/api', require('./routes/avatar'));
 
 // Socket.IO でもログイン情報を使えるようにする
 io.engine.use(sessionMiddleware);

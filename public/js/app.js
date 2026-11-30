@@ -1,7 +1,7 @@
 // 画面の切りかえと、サーバーとのやりとり
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['login', 'signup', 'lobby', 'room'];
-const show = (id) => SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id));
+const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room'];
+const show = (id) => { SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
 let toastTimer;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 2400); }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -43,10 +43,42 @@ $('su-btn').onclick = async () => {
 $('logout').onclick = async () => { await api('/logout', {}); location.reload(); };
 
 async function enter(user) {
-  me = { userId: user.userId ?? user.user_id, nickname: user.nickname };
+  me = { userId: user.userId ?? user.user_id, nickname: user.nickname, avatar: null };
   $('me-name').textContent = me.nickname;
+  me.avatar = (await api('/avatar')).avatar;
   connect();
+  if (!me.avatar) return openChara(true); // はじめての人は、先にキャラを作る（G15）
+  drawMeFace();
   await openLobby();
+}
+
+// ---------- G15 キャラ作成 ----------
+function openChara(first) {
+  show('chara');
+  CharaMaker.open({
+    initial: me.avatar, first,
+    async onSave(av) {
+      try {
+        me.avatar = (await api('/avatar', { avatar: av })).avatar;
+        toast(first ? 'キャラができました！' : 'キャラを変えました');
+        drawMeFace();
+        await openLobby();
+      } catch (e) { toast(e.message); }
+    },
+    onCancel: () => openLobby(),
+  });
+}
+$('to-chara').onclick = () => openChara(false);
+// 部屋一覧の左上に、自分のキャラの顔を出す
+function drawMeFace() {
+  const cv = $('me-face'), d = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = 44 * d; cv.height = 44 * d;
+  const c = cv.getContext('2d');
+  c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, 44, 44);
+  c.save(); c.beginPath(); c.arc(22, 22, 22, 0, 7); c.clip();
+  c.translate(22, 66); c.scale(0.62, 0.62);
+  Chara.drawChar(c, Chara.REST, me.avatar);
+  c.restore();
 }
 
 // ---------- 部屋一覧 ----------
