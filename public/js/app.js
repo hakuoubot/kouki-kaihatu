@@ -45,6 +45,7 @@ $('logout').onclick = async () => { await api('/logout', {}); location.reload();
 async function enter(user) {
   me = { userId: user.userId ?? user.user_id, nickname: user.nickname, avatar: null };
   $('me-name').textContent = me.nickname;
+  $('to-admin').hidden = !user.isAdmin;
   me.avatar = (await api('/avatar')).avatar;
   connect();
   if (!me.avatar) return openChara(true); // はじめての人は、先にキャラを作る（G15）
