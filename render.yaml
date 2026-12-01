@@ -1,0 +1,36 @@
+# Render（https://render.com）で公開するための設定。
+# 手順は docs/公開の手順.md。秘密の値（パスワードなど）は Render の画面で入れる。
+services:
+  - type: web
+    name: studynest
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DB_SSL
+        value: "true"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_SSL_CA
+        sync: false
+      - key: SIGNUP_CODE
+        sync: false
+      - key: ADMIN_USERNAMES
+        sync: false

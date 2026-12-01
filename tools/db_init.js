@@ -5,11 +5,7 @@ const path = require('path');
 const mysql = require('mysql2/promise');
 
 (async () => {
-  const conn = await mysql.createConnection({
-    host: process.env.DB_HOST, port: process.env.DB_PORT,
-    user: process.env.DB_USER, password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME, multipleStatements: true,
-  });
+  const conn = await mysql.createConnection(require('../server/dbconfig')({ multipleStatements: true }));
   for (const f of ['schema.sql', 'seed.sql']) {
     await conn.query(fs.readFileSync(path.join(__dirname, '..', 'db', f), 'utf8'));
     console.log(`${f} を流しました`);

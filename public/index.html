@@ -27,6 +27,7 @@
     <h1>StudyNest</h1>
     <section class="card">
       <h2>新規登録</h2>
+      <input id="su-code" placeholder="合言葉（招待してくれた人に聞いてください）" autocomplete="off" hidden>
       <input id="su-id" placeholder="ログインID（ほかの人には見えません）" autocomplete="username">
       <input id="su-pw" type="password" placeholder="パスワード（8文字以上）" autocomplete="new-password">
       <input id="su-user" placeholder="ユーザー名 @（半角4〜15文字）">
@@ -68,6 +69,7 @@
     </section>
     <h2>部屋をえらぶ</h2>
     <ul id="room-list" class="room-list"></ul>
+    <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
     <button id="logout" class="btn ghost">ログアウト</button>
   </main>
 

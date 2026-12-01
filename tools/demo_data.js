@@ -12,8 +12,7 @@ const WHY = { '07202': [4, 4, 4, 5, 6], '07368': [1, 4, 4, 3], '07367': [1, 1, 3
 const NAMES = ['ゆず', 'しずく', 'たろう', 'kei', 'もち', 'そら', 'りん', 'なな', 'はる', 'みお', 'ゆう', 'ひな', 'そうた', 'あおい', 'こはる'];
 
 (async () => {
-  const db = await mysql.createConnection({ host: process.env.DB_HOST, port: process.env.DB_PORT, user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD, database: process.env.DB_NAME });
+  const db = await mysql.createConnection(require('../server/dbconfig')());
   await db.query("SET time_zone = '+09:00'");
   await db.query("DELETE s FROM study_session_table s JOIN user_table u USING (user_id) WHERE u.login_id LIKE 'demo\\_%'");
   await db.query("DELETE a FROM survey_answer_table a JOIN user_table u USING (user_id) WHERE u.login_id LIKE 'demo\\_%'");

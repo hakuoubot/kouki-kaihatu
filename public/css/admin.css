@@ -1,0 +1,49 @@
+/* 管理者の集計画面 */
+body.admin { background: #F7FAF8; }
+.adm { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; }
+.adm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.adm-head h1 { font-size: 24px; }
+.adm-back { color: var(--primary); white-space: nowrap; font-size: 14px; margin-top: 6px; }
+.adm-deny { background: #fff; border-radius: 12px; padding: 20px; margin-top: 16px; }
+.adm-range { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #fff; border-radius: 12px; padding: 12px; margin: 16px 0; }
+.adm-range label { font-size: 13px; color: var(--sub); display: flex; align-items: center; gap: 6px; }
+.adm-range input { padding: 6px 8px; font-size: 14px; }
+.adm-range .btn { padding: 8px 14px; font-size: 14px; }
+.adm-range .btn.ghost-s { background: #fff; margin-left: auto; }
+.adm-quick button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tile { background: #fff; border-radius: 12px; padding: 14px; }
+.tile .lbl { font-size: 12px; color: var(--sub); }
+.tile .val { font-size: 28px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .val small { font-size: 14px; font-weight: 500; color: var(--sub); margin-left: 2px; }
+.tile .note { font-size: 12px; color: var(--sub); margin-top: 2px; }
+.adm-card { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+.adm-card h2 { font-size: 17px; margin: 0 0 4px; }
+.adm-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.small-btn { padding: 6px 12px; font-size: 13px; text-decoration: none; }
+.tbl-wrap { overflow-x: auto; margin-top: 8px; }
+.adm-table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.adm-table th, .adm-table td { padding: 7px 8px; border-bottom: 1px solid #EEF1EF; text-align: right; white-space: nowrap; }
+.adm-table th { font-size: 12px; color: var(--sub); font-weight: 500; }
+.adm-table th:first-child, .adm-table td:first-child { text-align: left; }
+.adm-table td.hide { color: #A0A7A3; font-size: 12px; }
+.adm-table .tag { display: inline-block; font-size: 11px; color: var(--primary); background: var(--surface); border-radius: 4px; padding: 1px 5px; margin-left: 4px; }
+.bar { display: inline-block; height: 10px; border-radius: 0 4px 4px 0; background: #2E9E74; vertical-align: middle; margin-right: 6px; }
+.bar-cell { text-align: left !important; min-width: 150px; }
+.heat-wrap { overflow-x: auto; margin-top: 8px; }
+.heat { display: grid; grid-template-columns: 92px repeat(24, minmax(22px, 1fr)); gap: 2px; font-size: 11px; min-width: 640px; }
+.heat .hn { color: var(--sub); text-align: center; }
+.heat .an { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; align-self: center; }
+.heat .c { height: 22px; border-radius: 3px; background: #F1F4F2; }
+.heat .c.off { background: repeating-linear-gradient(45deg, #F1F4F2 0 4px, #E4E8E6 4px 6px); }
+.heat-legend { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub); margin-top: 8px; flex-wrap: wrap; }
+.heat-legend i { width: 18px; height: 12px; border-radius: 3px; display: inline-block; }
+.adm-q-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.adm-q-tabs button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.adm-q-tabs button[aria-selected="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
+.tip { position: fixed; pointer-events: none; background: #333; color: #fff; font-size: 12px; padding: 6px 8px; border-radius: 6px; z-index: 30; white-space: nowrap; }
+.small-btn { background: var(--surface); color: var(--primary); border: 1px solid #CDEBDD; border-radius: 8px; font-weight: 700; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #333; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 40; }
+.pct { display: inline-flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.pct .bar { height: 8px; }
+.adm-table tr.total td { font-weight: 700; border-top: 2px solid #DDE3E0; }
