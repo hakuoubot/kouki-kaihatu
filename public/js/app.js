@@ -23,6 +23,7 @@ let seatedAt = null, awayMs = 0, awaySince = null, timerId = null;
 // ---------- ログイン・新規登録 ----------
 $('to-signup').onclick = async (e) => {
   e.preventDefault(); show('signup');
+  $('su-code').hidden = !(await api('/signup-config')).codeRequired;
   const areas = await api('/areas');
   $('su-area').innerHTML = '<option value="">住んでいる市町村</option>' +
     areas.map((a) => `<option value="${esc(a.area_code)}">${esc(a.area_name)}</option>`).join('');
@@ -36,7 +37,7 @@ $('su-btn').onclick = async () => {
     await enter(await api('/signup', {
       loginId: $('su-id').value, password: $('su-pw').value, username: $('su-user').value,
       nickname: $('su-nick').value, areaCode: $('su-area').value,
-      parentConsent: $('su-parent').checked, termsAgreed: $('su-terms').checked,
+      parentConsent: $('su-parent').checked, termsAgreed: $('su-terms').checked, code: $('su-code').value,
     }));
   } catch (e) { toast(e.message); }
 };

@@ -7,10 +7,29 @@ const router = express.Router();
 const TERMS_VERSION = '2026-11';
 const MAX_FAIL = 5;       // 5回まちがえたら
 const LOCK_MINUTES = 15;  // 15分ログインできない
+const crypto = require('crypto');
+
+// 合言葉（.env の SIGNUP_CODE）。空なら合言葉なしで登録できる
+// 同じ場所（IP）から合言葉を10回まちがえたら、15分は登録できない
+const codeFails = new Map();
+function checkCode(req, code) {
+  const want = process.env.SIGNUP_CODE;
+  if (!want) return null;
+  const ip = req.ip, now = Date.now(), f = codeFails.get(ip);
+  if (f && f.until > now) return { status: 429, error: '合言葉を何度もまちがえたので、15分ほど待ってください' };
+  const a = crypto.createHash('sha256').update(String(code || '').trim()).digest();
+  const b = crypto.createHash('sha256').update(want.trim()).digest();
+  if (crypto.timingSafeEqual(a, b)) { codeFails.delete(ip); return null; }
+  const n = (f && !f.until ? f.n : 0) + 1; // 待ち時間が終わっていたら数えなおす
+  codeFails.set(ip, n >= 10 ? { n: 0, until: now + 15 * 60000 } : { n, until: 0 });
+  return { status: 403, error: '合言葉がちがいます。招待してくれた人に確かめてください' };
+}
 
 // POST /api/signup  新規登録
 router.post('/signup', async (req, res) => {
-  const { loginId, password, username, nickname, areaCode, grade, parentConsent, termsAgreed } = req.body || {};
+  const { loginId, password, username, nickname, areaCode, grade, parentConsent, termsAgreed, code } = req.body || {};
+  const codeNg = checkCode(req, code);
+  if (codeNg) return res.status(codeNg.status).json({ error: codeNg.error });
   if (!loginId || !password || !username || !nickname || !areaCode) {
     return res.status(400).json({ error: '入力されていない項目があります' });
   }
