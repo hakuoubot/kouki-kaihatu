@@ -354,4 +354,33 @@ CREATE TABLE `area_stat_table` (
   INDEX `idx_stat_date` (`stat_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='地域集計テーブル';
 
+DROP TABLE IF EXISTS `notice_table`;
+CREATE TABLE `notice_table` (
+  `notice_id` INT NOT NULL AUTO_INCREMENT COMMENT 'お知らせID：自動採番',
+  `category` VARCHAR(10) NOT NULL COMMENT '種類：お知らせ / イベント / メンテナンス / アップデート',
+  `title` VARCHAR(40) NOT NULL COMMENT 'タイトル：一覧とバナーに出す。40文字まで',
+  `body` TEXT NOT NULL COMMENT '本文：くわしい画面に出す。1000文字まで。改行そのまま',
+  `color` VARCHAR(10) NOT NULL COMMENT 'バナーの色：green / orange / red / blue / purple / pink',
+  `link_to` VARCHAR(16) COMMENT 'ボタンの行き先：くわしい画面のボタンで開く画面。gacha / closet / friends / profile / log / settings。なしは NULL',
+  `is_pinned` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '上に固定：一覧のいちばん上に出す。初期値 FALSE',
+  `is_important` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '重要：まだ読んでいない人には、アプリを開いたときにポップアップで1回出す。初期値 FALSE',
+  `start_at` DATETIME NOT NULL COMMENT '表示開始日時：この時刻から見える（予約配信）',
+  `end_at` DATETIME COMMENT '表示終了日時：この時刻で見えなくなる。NULL は終わりなし',
+  `created_by` INT NOT NULL COMMENT '書いた人：user_table.user_id を参照（管理者）',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時',
+  `updated_at` DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新日時',
+  PRIMARY KEY (`notice_id`),
+  INDEX `idx_category` (`category`),
+  INDEX `idx_start_at` (`start_at`),
+  INDEX `idx_end_at` (`end_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='お知らせテーブル';
+
+DROP TABLE IF EXISTS `notice_read_table`;
+CREATE TABLE `notice_read_table` (
+  `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照',
+  `notice_id` INT NOT NULL COMMENT 'お知らせID：notice_table.notice_id を参照',
+  `read_at` DATETIME NOT NULL COMMENT '読んだ日時：一覧で開いた・ポップアップを閉じた日時。この行がないお知らせが「未読」（赤い数字）',
+  PRIMARY KEY (`user_id`, `notice_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='お知らせ既読テーブル';
+
 SET FOREIGN_KEY_CHECKS = 1;

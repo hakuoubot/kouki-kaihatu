@@ -59,6 +59,7 @@
     <header class="top">
       <button id="to-chara" class="me-btn" type="button" aria-label="キャラをかえる"><canvas id="me-face" width="44" height="44"></canvas><span><b id="me-name"></b>さん<small>キャラをかえる</small></span></button>
       <div class="today">今日 <b id="today-min">0</b>分 ・ チケット <b id="today-tk">0</b>枚</div>
+      <button id="to-notice" class="nt-bell" type="button" aria-label="お知らせ"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 22zm7-6v-5a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>お知らせ<span id="nt-badge" class="nbadge" hidden></span></button>
     </header>
     <nav class="me-nav">
       <button id="to-profile" class="btn sub" type="button">プロフィール</button>
@@ -87,7 +88,34 @@
     </div>
     <ul id="room-list" class="room-list"></ul>
     <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
+    <a id="to-notice-admin" class="admin-link" href="/notice-admin.html" hidden>管理者：お知らせを書く</a>
   </main>
+
+  <!-- お知らせ（一覧・くわしく） -->
+  <main id="scr-notice" class="form-screen" hidden>
+    <header class="nt-head"><button id="nt-back" class="backbtn" type="button">‹ 部屋一覧</button><h1>お知らせ</h1><button id="nt-all" class="nt-allread" type="button">すべて既読</button></header>
+    <div id="nt-tabs" class="nt-tabs" role="tablist" aria-label="種類"></div>
+    <ul id="nt-list" class="nt-list"></ul>
+    <p id="nt-empty" class="sub nt-empty" hidden>いまお知らせはありません。</p>
+    <article id="nt-detail" class="nt-detail" hidden>
+      <div id="nt-d-banner" class="nt-banner big"></div>
+      <div class="nt-meta"><span id="nt-d-cat" class="nt-cat"></span><span id="nt-d-date"></span></div>
+      <p id="nt-d-body" class="nt-body"></p>
+      <button id="nt-d-go" class="btn" type="button" hidden></button>
+    </article>
+  </main>
+  <!-- 重要なお知らせのポップアップ（アプリを開いたとき、まだ読んでいないものだけ1回） -->
+  <div id="nt-pop" class="dialog" hidden>
+    <div class="dialog-card nt-pop" role="dialog" aria-modal="true" aria-labelledby="nt-p-title">
+      <div id="nt-p-banner" class="nt-banner big"><span id="nt-p-title"></span></div>
+      <div class="nt-pop-body">
+        <p id="nt-p-body" class="nt-body"></p>
+        <p id="nt-p-page" class="nt-page"></p>
+        <button id="nt-p-next" class="btn" type="button"></button>
+        <button id="nt-p-go" class="btn ghost-s" type="button" hidden></button>
+      </div>
+    </div>
+  </div>
 
   <!-- 自習室 -->
   <main id="scr-room" class="room-screen" hidden>
@@ -481,6 +509,7 @@
   <script src="/js/app.js"></script>
   <script src="/js/profile.js"></script>
   <script src="/js/friends.js"></script>
+  <script src="/js/notice.js"></script>
   <script src="/js/gacha.js"></script>
   <script src="/js/settings.js"></script>
   <script src="/js/event.js"></script>

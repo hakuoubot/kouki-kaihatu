@@ -47,3 +47,30 @@ body.admin { background: #F7FAF8; }
 .pct { display: inline-flex; align-items: center; gap: 4px; justify-content: flex-end; }
 .pct .bar { height: 8px; }
 .adm-table tr.total td { font-weight: 700; border-top: 2px solid #DDE3E0; }
+
+/* お知らせを書く画面 */
+.na-grid { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 14px; margin-top: 16px; align-items: start; }
+@media (max-width: 800px) { .na-grid { grid-template-columns: minmax(0, 1fr); } }
+.na-form { display: flex; flex-direction: column; gap: 10px; }
+.na-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--sub); }
+.na-form textarea { padding: 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 16px; resize: vertical; }
+.na-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.na-row input { font-size: 14px; }
+@media (max-width: 500px) { .na-row { grid-template-columns: minmax(0, 1fr); } }
+.na-check { flex-direction: row !important; align-items: center; color: var(--text) !important; font-size: 14px !important; }
+.na-colors { border: 0; padding: 0; margin: 0; font-size: 13px; color: var(--sub); }
+.na-colors div { display: flex; gap: 8px; margin-top: 4px; }
+.na-colors button { width: 36px; height: 36px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--border); cursor: pointer; }
+.na-colors button.on { box-shadow: 0 0 0 3px var(--text); }
+.na-actions { display: flex; gap: 8px; }
+.na-actions .btn { flex: 1; margin: 0; }
+.na-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.na-list li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 10px; align-items: center; border: 1px solid #EEF1EF; border-radius: 10px; padding: 10px; }
+.na-list .sw { width: 10px; align-self: stretch; border-radius: 4px; }
+.na-list b { display: block; overflow-wrap: anywhere; }
+.na-list .meta { font-size: 12px; color: var(--sub); }
+.na-list .st { display: inline-block; font-size: 11px; border-radius: 4px; padding: 0 5px; margin-right: 4px; color: #fff; }
+.na-list .st.now { background: var(--primary); } .na-list .st.yoyaku { background: #1E88E5; } .na-list .st.owari { background: #9E9E9E; }
+.na-list .ops { display: flex; gap: 6px; }
+.na-list .ops button { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 13px; cursor: pointer; }
+.na-list .ops .del { color: #C62828; }

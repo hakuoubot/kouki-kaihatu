@@ -1,6 +1,6 @@
 // 画面の切りかえと、サーバーとのやりとり
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks'];
+const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'notice'];
 const show = (id) => { SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
 let toastTimer;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 2400); }
@@ -46,6 +46,7 @@ async function enter(user) {
   me = { userId: user.userId ?? user.user_id, nickname: user.nickname, avatar: null };
   $('me-name').textContent = me.nickname;
   $('to-admin').hidden = !user.isAdmin;
+  $('to-notice-admin').hidden = !user.isAdmin;
   me.avatar = (await api('/avatar')).avatar;
   connect();
   if (!me.avatar) return openChara(true); // はじめての人は、先にキャラを作る（G15）
@@ -91,6 +92,7 @@ async function openLobby() {
   Friends.refreshBadge();
   $('today-min').textContent = today.minutes;
   $('today-tk').textContent = today.tickets;
+  if (typeof Notice !== 'undefined') Notice.refresh(); // お知らせの赤い数字と、重要なお知らせのポップアップ
   $('room-list').innerHTML = rooms.map((r) => `
     <li class="${r.official ? 'official' : ''} ${r.mine ? 'has-del' : ''}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
       <button class="room" data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}">

@@ -166,6 +166,39 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .me-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .me-nav .btn { position: relative; font-size: 14px; padding: 10px 4px; }
 .nbadge { position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; line-height: 20px; }
+/* お知らせ（ロビー右上のボタン・一覧・くわしく・ポップアップ） */
+.top { gap: 8px; }
+.top .today { flex: 1; text-align: right; word-break: keep-all; font-size: 13px; }
+.nt-bell { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 0; background: #fff; color: var(--text); border-radius: 12px; padding: 6px 8px; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); min-width: 52px; min-height: 44px; }
+.nt-bell svg { color: var(--accent); }
+.nt-bell .nbadge { background: #E53935; }
+.nt-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.nt-head .backbtn { margin: 0; }
+.nt-head h1 { flex: 1; font-size: 20px; }
+.nt-allread { border: 0; background: none; color: var(--primary); font: inherit; font-size: 13px; cursor: pointer; padding: 8px 4px; }
+.nt-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
+.nt-tabs button { flex: none; border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.nt-tabs button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.nt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.nt-item { width: 100%; display: block; padding: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.nt-banner { display: flex; align-items: flex-end; min-height: 64px; padding: 10px 12px; color: #fff; font-weight: 700; font-size: 16px; line-height: 1.3; text-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.nt-banner.big { min-height: 110px; font-size: 20px; border-radius: 12px; }
+.nt-row { display: flex; align-items: center; gap: 6px; padding: 8px 12px; font-size: 13px; }
+.nt-row time { color: var(--sub); }
+.nt-sp { flex: 1; }
+.nt-cat { color: #fff; border-radius: 6px; padding: 1px 7px; font-size: 12px; }
+.nt-pin { color: var(--accent); font-weight: 700; font-size: 12px; }
+.nt-new { background: #E53935; color: #fff; border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: 700; }
+.nt-empty { text-align: center; margin-top: 40px; }
+.nt-detail { display: flex; flex-direction: column; gap: 10px; }
+.nt-meta { display: flex; align-items: center; gap: 8px; color: var(--sub); font-size: 13px; }
+.nt-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.dialog-card.nt-pop { padding: 0; overflow: hidden; text-align: left; max-height: 85vh; display: flex; flex-direction: column; }
+.nt-pop .nt-banner.big { border-radius: 0; flex: none; }
+.nt-pop-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.nt-pop-body .btn.ghost-s { margin-top: 0; }
+.nt-page { margin: 0; text-align: center; color: var(--sub); font-size: 12px; }
+.nt-page:empty { display: none; }
 #scr-friends h2 { font-size: 16px; margin: 18px 0 8px; }
 .fr-head { flex-direction: row; align-items: center; justify-content: space-between; }
 .fr-t { font-size: 18px; }
