@@ -58,6 +58,7 @@ app.use('/api', require('./routes/profile'));
 app.use('/api', require('./routes/friends'));
 app.use('/api', require('./routes/gacha'));
 app.use('/api', require('./routes/settings'));
+app.use('/api', require('./routes/event'));
 
 // Socket.IO でもログイン情報を使えるようにする
 io.engine.use(sessionMiddleware);
