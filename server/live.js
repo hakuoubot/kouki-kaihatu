@@ -17,4 +17,5 @@ function count(roomId) {
 function studiedMs(m, now = Date.now()) {
   return m.visibleMs + (m.visibleSince ? now - m.visibleSince : 0);
 }
-module.exports = { rooms, room, count, studiedMs };
+// io: Socket.IO 本体（socket.js が入れる）。友だち申請などの知らせを送るのに使う
+module.exports = { rooms, room, count, studiedMs, io: null };

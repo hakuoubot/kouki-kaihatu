@@ -63,6 +63,7 @@
     <nav class="me-nav">
       <button id="to-profile" class="btn sub" type="button">プロフィール</button>
       <button id="to-log" class="btn sub" type="button">記録</button>
+      <button id="to-friends" class="btn sub" type="button">友だち<span id="fr-badge" class="nbadge" hidden></span></button>
     </nav>
     <!-- 地区の陣取りマップ -->
     <section class="card jin">
@@ -168,7 +169,46 @@
       <div class="lg-list" id="lg-list"></div>
     </section>
     <label class="card chk"><span><input type="checkbox" id="lg-share"> 自分の記録をタイムラインに出す</span></label>
-    <p class="small">タイムラインに出るのは、なまえ・市町村・勉強した時間と教科だけです。友だちと、同じ目標の人に表示されます（タイムラインは準備中です）。</p>
+    <p class="small">タイムラインに出るのは、なまえ・市町村・勉強した時間と教科だけです。友だちと、同じ目標の人に表示されます（同じ目標の人のタイムラインは準備中です）。</p>
+    <section class="card">
+      <b>友だちの記録（この7日間）</b>
+      <div class="lg-list" id="lg-friends"></div>
+    </section>
+  </main>
+
+  <!-- G10 友だち -->
+  <main id="scr-friends" class="form-screen" hidden>
+    <button type="button" class="backbtn" id="fr-back">‹ 部屋一覧</button>
+    <section class="card fr-head">
+      <div>
+        <b class="fr-t">友だちを追加</b>
+        <div class="fr-id">あなたのユーザー名 <span id="fr-myid"></span><button type="button" id="fr-copy">コピー</button></div>
+      </div>
+      <div class="fr-cnt"><b id="fr-count">0</b><span>友だち</span></div>
+    </section>
+
+    <h2>新しい友だちを追加</h2>
+    <form class="fr-search" id="fr-search" role="search">
+      <input id="fr-q" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@ユーザー名で友だちを探す" aria-label="ユーザー名">
+      <button type="submit">探す</button>
+    </form>
+    <p class="small">ユーザー名をそのまま入れると見つかります（例: @kei_kitakata）。名前の一部では探せません。</p>
+    <div class="fr-list" id="fr-result"></div>
+
+    <h2>届いた申請</h2>
+    <div class="fr-list" id="fr-incoming"></div>
+    <div id="fr-sent-wrap" hidden>
+      <h2>送った申請（返事待ち）</h2>
+      <div class="fr-list" id="fr-sent"></div>
+    </div>
+
+    <h2>知り合いかもしれない人</h2>
+    <p class="small">この2週間に、地域の部屋で同じ時間に勉強した人です。</p>
+    <div class="fr-list" id="fr-suggest"></div>
+
+    <h2>友だちリスト</h2>
+    <div class="fr-list" id="fr-list"></div>
+    <p class="small fr-foot">友だちになると、「友だちだけ」の部屋に入れて、部屋にさそい合えます。友だちになっても、電話番号やSNSなどの連絡先はおたがいに見えません。申請は相手が承認するまで友だちになりません。申請を削除しても相手には知らされません。</p>
   </main>
 
   <!-- ワンタップ調査 -->
@@ -191,6 +231,7 @@
       <button class="btn" data-stamp="1">「がんばれ」を送る</button>
       <button class="btn sub" data-stamp="2">「おつかれ」を送る</button>
       <button class="btn sub" data-stamp="3">「いっしょにがんばろう」を送る</button>
+      <button class="btn sub" id="act-friend" hidden>友だち申請する</button>
       <div class="act-row">
         <button class="btn ghost-s" id="act-block">ブロック</button>
         <button class="btn ghost-s" id="act-report">通報</button>
@@ -228,7 +269,7 @@
         <legend>だれが入れる？</legend>
         <label><input type="radio" name="cr-vis" value="public" checked> みんな（部屋一覧に出ます）</label>
         <label><input type="radio" name="cr-vis" value="code"> ルームコードを知っている人だけ</label>
-        <label class="off"><input type="radio" name="cr-vis" value="friends" disabled> 友だちだけ（友だち機能ができたら）</label>
+        <label><input type="radio" name="cr-vis" value="friends"> 友だちだけ（自分の友だちリストの人だけ）</label>
       </fieldset>
       <p class="small" id="cr-note">部屋の見た目は、いつもの部屋になります。</p>
       <!-- 管理者・部屋をデザインできる人だけ -->
@@ -265,6 +306,25 @@
     </div>
   </div>
 
+  <!-- 友だちを部屋にさそう -->
+  <div id="inv-pick" class="dialog" hidden>
+    <div class="dialog-card act">
+      <h2><span id="inv-name"></span>をさそう</h2>
+      <p class="small">どの部屋にさそう？（相手がいまアプリを開いているときだけ届きます）</p>
+      <div id="inv-rooms" class="inv-rooms"></div>
+      <button class="btn ghost-s" type="button" id="inv-cancel">やめる</button>
+    </div>
+  </div>
+  <!-- さそわれた -->
+  <div id="inv-got" class="dialog" hidden>
+    <div class="dialog-card">
+      <h2>さそわれました</h2>
+      <p id="inv-text"></p>
+      <button class="btn" type="button" id="inv-go">その部屋に入る</button>
+      <button class="btn ghost-s" type="button" id="inv-later">あとで</button>
+    </div>
+  </div>
+
   <!-- G16 勉強おわりの結果 -->
   <div id="result" class="dialog" hidden>
     <div class="dialog-card">
@@ -284,5 +344,6 @@
   <script src="/js/map.js"></script>
   <script src="/js/app.js"></script>
   <script src="/js/profile.js"></script>
+  <script src="/js/friends.js"></script>
 </body>
 </html>

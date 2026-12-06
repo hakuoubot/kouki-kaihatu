@@ -5,6 +5,8 @@
 //                     chat({userId, nickname, body, at}) / chat_log([...]) / stamp({from, to, type, fromName})
 //                     survey({questionNo, text, options, scale}) / survey_help(text)  ← 座ったとき、今日まだ答えていなければ
 //  client -> server : survey_answer({questionNo, answerNo}) / survey_skip
+//                     friend_status(userId, cb) / friend_request(userId, cb)  ← 部屋で人をタップしたときの「友だち申請」（全国の部屋ではできない）
+//  server -> client : friend_update({type, name, toast}) / friend_invite({fromName, roomId, roomName, ...})  ← どの画面にいても届く
 // ブロックした人・された人は、おたがいの画面に出ない（人もチャットもスタンプも）
 const db = require('./db');
 const live = require('./live');
@@ -12,6 +14,7 @@ const { mask } = require('./filter');
 const { QUESTIONS, isActive, pickQuestion, LOW_HAPPY, HELP_TEXT } = require('./survey');
 const avatarLib = require('./avatar');
 const { canJoin } = require('./routes/rooms');
+const friends = require('./friends');
 
 const CHAT_MAX = 40;              // チャット1回の文字数
 const CHAT_GAP_MS = 2000;         // 2秒に1回まで
@@ -33,6 +36,7 @@ function publicMember(m, viewerId, anonymous) {
 const blocked = (a, b) => a.blocks.has(b.userId) || b.blocks.has(a.userId);
 
 module.exports = (io) => {
+  live.io = io; // 友だち申請・さそうの知らせを、routes からも送れるようにする
   // 前回サーバーが止まったときに終わっていない記録を閉じる（時間は数えない）
   db.query(`UPDATE study_session_table SET ended_at = NOW(), study_minutes = COALESCE(study_minutes, 0)
              WHERE ended_at IS NULL`).catch((e) => console.error(e.message));
@@ -90,6 +94,7 @@ module.exports = (io) => {
     if (!userId) return socket.disconnect(true);
     const [[u]] = await db.query('SELECT nickname, share_timeline FROM user_table WHERE user_id = ?', [userId]);
     if (!u) return socket.disconnect(true);
+    socket.join(`user:${userId}`); // この人あての知らせ（友だち申請・さそう）を受けとる
     let roomId = null;
 
     const me = () => live.rooms.get(roomId)?.members.get(userId);
@@ -223,6 +228,7 @@ module.exports = (io) => {
       if (!targetId || targetId === userId) return;
       const [[exists]] = await db.query('SELECT block_id FROM block_table WHERE blocker_user_id = ? AND blocked_user_id = ?', [userId, targetId]);
       if (!exists) await db.query('INSERT INTO block_table (blocker_user_id, blocked_user_id) VALUES (?, ?)', [userId, targetId]);
+      await friends.endBetween(userId, targetId); // ブロックしたら友だち・申請もなくなる
       const r = live.rooms.get(roomId);
       const m = me();
       if (m) m.blocks.add(targetId);
@@ -262,6 +268,27 @@ module.exports = (io) => {
       if (questionNo === LOW_HAPPY.questionNo && answerNo <= LOW_HAPPY.maxAnswerNo) socket.emit('survey_help', HELP_TEXT);
     }));
     socket.on('survey_skip', () => { const m = me(); if (m) m.surveySkipped = true; }); // 今回の入室中はもう聞かない
+
+    // 部屋で人をタップしたときの友だち申請。同じ部屋にいて、全国（名前を出さない）の部屋ではないときだけ
+    const roomPeer = (targetId) => {
+      const r = live.rooms.get(roomId);
+      const t = r?.members.get(Number(targetId));
+      const m = me();
+      if (!r || r.anonymous || !t || !m || t === m || blocked(m, t)) return null;
+      return t;
+    };
+    socket.on('friend_status', safe(async (targetId, cb) => {
+      if (typeof cb !== 'function') return;
+      const t = roomPeer(targetId);
+      cb(t ? (await friends.relation(userId, t.userId)).status : 'unavailable');
+    }));
+    socket.on('friend_request', safe(async (targetId, cb) => {
+      if (typeof cb !== 'function') cb = () => {};
+      const t = roomPeer(targetId);
+      if (!t) return cb({ error: 'この部屋では友だち申請できません' });
+      const res = await friends.request(userId, t.userId, u.nickname);
+      cb(res.error ? { error: res.error } : { status: res.status });
+    }));
 
     socket.on('leave', safe(leave));
     socket.on('disconnect', safe(leave));
