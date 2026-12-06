@@ -7,7 +7,6 @@
 //  POST /api/friends/remove          {userId}   友だちを解除・送った申請を取り消す
 //  POST /api/friends/invite          {userId, roomId} いまつながっている友だちを部屋にさそう
 //  POST /api/friends/invite/accept   {roomId}   さそわれた部屋に入る（ルームコードの部屋でも入れるようにする）
-//  GET  /api/friends/timeline        友だちの記録（本人がタイムラインに出しているものだけ）
 // ブロックした人・された人は、どこにも出ない（探しても「見つかりません」）
 const express = require('express');
 const db = require('../db');
@@ -145,21 +144,6 @@ router.post('/friends/invite/accept', async (req, res) => {
     await db.query('INSERT IGNORE INTO room_member_table (room_id, user_id, joined_at) VALUES (?, ?, NOW())', [roomId, uid]);
   }
   res.json({ room_id: room.room_id, room_name: room.room_name, theme: room.theme, floor_style: room.floor_style });
-});
-
-// 友だちの記録（この7日間。本人が「タイムラインに出す」にしている記録だけ）
-router.get('/friends/timeline', async (req, res) => {
-  const uid = req.session.userId;
-  const ids = await fr.friendIds(uid);
-  if (!ids.length) return res.json([]);
-  const [rows] = await db.query(
-    `SELECT s.session_id AS id, u.user_id AS userId, u.nickname, s.study_minutes AS minutes, s.subject,
-            DATE_FORMAT(COALESCE(s.ended_at, s.started_at), '%Y-%m-%d %H:%i') AS at
-       FROM study_session_table s JOIN user_table u USING (user_id)
-      WHERE s.user_id IN (?) AND s.is_shared = TRUE AND u.share_timeline = TRUE AND s.study_minutes > 0
-        AND s.started_at >= NOW() - INTERVAL 7 DAY
-      ORDER BY s.started_at DESC LIMIT 30`, [ids]);
-  res.json(rows);
 });
 
 module.exports = router;

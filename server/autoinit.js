@@ -1,5 +1,5 @@
 // はじめて公開したとき（テーブルがまだない DB）だけ、db/schema.sql と db/seed.sql を流す。
-// テーブルがもうあれば何もしない（データは消さない）。あとから足したテーブルだけは、ないときに作る。
+// テーブルがもうあれば何もしない（データは消さない）。あとから足したテーブル・カラムだけは、ないときに作る。
 // ただし目標マスタ（goal_table）が空なら、db/goals.sql で選択肢を入れる（あとから足したマスタ）。
 // きせかえマスタ（skin_table）は毎回、足りない分を入れる。
 const fs = require('fs');
@@ -20,6 +20,33 @@ async function createMissingTables(conn) {
   }
 }
 
+// 今あるテーブルに、あとから足したカラム（例: 勉強記録の memo）がなければ ALTER TABLE で足す。
+// 主キー・UNIQUE・自動採番のカラムは足さない（あとから足すことはない想定）
+async function addMissingColumns(conn) {
+  const text = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8');
+  const [rows] = await conn.query('SELECT table_name AS t, column_name AS c FROM information_schema.columns WHERE table_schema = DATABASE()');
+  const have = new Map();
+  for (const r of rows) {
+    const t = String(r.t ?? r.TABLE_NAME).toLowerCase();
+    if (!have.has(t)) have.set(t, new Set());
+    have.get(t).add(String(r.c ?? r.COLUMN_NAME).toLowerCase());
+  }
+  for (const m of text.matchAll(/CREATE TABLE `(\w+)` \(([\s\S]*?)\n\) ENGINE=/g)) {
+    const cols = have.get(m[1].toLowerCase());
+    if (!cols) continue;
+    let prev = null;
+    for (const line of m[2].split('\n')) {
+      const c = line.match(/^\s*`(\w+)` (.+?),?$/);
+      if (!c) continue;
+      if (!cols.has(c[1].toLowerCase()) && !/UNIQUE|AUTO_INCREMENT/.test(c[2])) {
+        await conn.query(`ALTER TABLE \`${m[1]}\` ADD COLUMN \`${c[1]}\` ${c[2]}${prev ? ` AFTER \`${prev}\`` : ''}`);
+        console.log(`${m[1]} に ${c[1]} を足しました`);
+      }
+      prev = c[1];
+    }
+  }
+}
+
 module.exports = async function autoInit() {
   const conn = await mysql.createConnection(config({ multipleStatements: true }));
   try {
@@ -32,7 +59,7 @@ module.exports = async function autoInit() {
       console.log('はじめての起動なので、テーブルを作りました');
       created = true;
     }
-    if (!created) await createMissingTables(conn);
+    if (!created) { await createMissingTables(conn); await addMissingColumns(conn); }
     const [[g]] = await conn.query('SELECT COUNT(*) AS n FROM goal_table');
     if (Number(g.n) === 0) { await sql('goals.sql'); console.log('目標の選択肢を入れました'); }
     // きせかえマスタ（public/js/chara.js の ITEMS）を入れる・前のこものをきせかえに移す

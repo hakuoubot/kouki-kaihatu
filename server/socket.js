@@ -1,10 +1,12 @@
 // 自習室のリアルタイム通信（Socket.IO）
 //  client -> server : join(roomId) / leave / sit(seatNo) / stand / visibility(true|false)
 //                     chat(text) / stamp({to, type}) / block(userId) / report({to, reason, detail, alsoBlock})
-//  server -> client : state({roomId, capacity, members})  ← members にはアバター(avatar、未作成なら null)も入る / sat / result({minutes, tickets}) / error_msg(文)
+//  server -> client : state({roomId, capacity, members})  ← members にはアバター(avatar、未作成なら null)も入る / sat / error_msg(文)
+//                     result({minutes, tickets, sessionId, subject, memo})  ← 勉強おわりの画面で教科・内容を直せる
 //                     chat({userId, nickname, body, at}) / chat_log([...]) / stamp({from, to, type, fromName})
 //                     survey({questionNo, text, options, scale}) / survey_help(text)  ← 座ったとき、今日まだ答えていなければ
 //  client -> server : survey_answer({questionNo, answerNo}) / survey_skip
+//                     subject({subject, memo}, cb)  ← 座っている間に「なにを勉強する？」をえらぶ（cb に保存した値）
 //                     friend_status(userId, cb) / friend_request(userId, cb)  ← 部屋で人をタップしたときの「友だち申請」（全国の部屋ではできない）
 //  server -> client : friend_update({type, name, toast}) / friend_invite({fromName, roomId, roomName, ...})  ← どの画面にいても届く
 // ブロックした人・された人は、おたがいの画面に出ない（人もチャットもスタンプも）
@@ -14,6 +16,7 @@ const { mask } = require('./filter');
 const { QUESTIONS, isActive, pickQuestion, LOW_HAPPY, HELP_TEXT } = require('./survey');
 const avatarLib = require('./avatar');
 const { canJoin } = require('./routes/rooms');
+const { setSubject } = require('./routes/timeline');
 const friends = require('./friends');
 
 const CHAT_MAX = 40;              // チャット1回の文字数
@@ -74,6 +77,7 @@ module.exports = (io) => {
     const ms = live.studiedMs(m);
     m.seat = null; m.seatedAt = null; m.visibleSince = null;
     const sessionId = m.sessionId; m.sessionId = null;
+    if (!sessionId) return null;
     const [[today]] = await db.query(
       `SELECT COALESCE(SUM(study_minutes), 0) AS done FROM study_session_table
         WHERE user_id = ? AND started_at >= CURDATE() AND session_id <> ?`, [m.userId, sessionId]);
@@ -87,7 +91,7 @@ module.exports = (io) => {
         `INSERT INTO wallet_table (user_id, ticket_count) VALUES (?, ?)
          ON DUPLICATE KEY UPDATE ticket_count = ticket_count + VALUES(ticket_count)`, [m.userId, tickets]);
     }
-    return { minutes, tickets };
+    return { minutes, tickets, sessionId, subject: m.subject || null, memo: m.memo || null };
   }
 
   io.on('connection', async (socket) => {
@@ -164,10 +168,21 @@ module.exports = (io) => {
       const [ins] = await db.query(
         `INSERT INTO study_session_table (user_id, room_id, seat_no, started_at, is_shared) VALUES (?, ?, ?, NOW(), ?)`,
         [userId, roomId, seatNo, u.share_timeline ? 1 : 0]);
-      m.sessionId = ins.insertId;
+      m.sessionId = ins.insertId; m.subject = null; m.memo = null;
       socket.emit('sat', { seat: seatNo });
       broadcast(roomId);
       if (!m.surveySkipped) { const q = await pickQuestion(db, userId); if (q) { m.surveyQ = q.questionNo; socket.emit('survey', q); } }
+    }));
+
+    // なにを勉強する？（教科・内容）。座っている間の記録につける。教科と内容は市町への集計には使わない
+    socket.on('subject', safe(async (body, cb) => {
+      if (typeof cb !== 'function') cb = () => {};
+      const m = me();
+      if (!m || !m.sessionId) return cb({ error: '席に座ってからえらんでね' });
+      const v = await setSubject(userId, m.sessionId, body);
+      if (!v) return cb({ error: '教科がちがいます' });
+      m.subject = v.subject; m.memo = v.memo;
+      cb(v);
     }));
 
     socket.on('stand', safe(async () => {

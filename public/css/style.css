@@ -316,3 +316,38 @@ div.set-item { cursor: default; }
 .ev-card.live b, .ev-card.live #ev-desc, .ev-card.live .ev-foot, .ev-card.live .ev-go { color: #fff; }
 .ev-bar { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; font-weight: 700;
   font-size: 13px; padding: 5px 14px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0,0,0,.15); white-space: nowrap; z-index: 2; }
+
+/* 勉強の記録の教科・内容（座っている間・勉強おわり）と、記録のタイムライン */
+.subj-btn { width: 100%; border: 1px dashed var(--primary); background: var(--surface); color: var(--primary); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; font-weight: 700; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subj-btn.set { border-style: solid; }
+.subj-card { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.subj-card h2 { text-align: center; }
+.subj-card label.col { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--sub); }
+.subj-card input { color: var(--text); }
+#res-subj { margin: 4px 0 12px; padding: 12px; background: var(--surface); border-radius: 12px; }
+.lg-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--surface); padding: 4px; border-radius: 12px; margin: 8px 0 12px; }
+.lg-seg button { border: 0; background: none; border-radius: 9px; min-height: 40px; font-size: 14px; color: var(--sub); cursor: pointer; }
+.lg-seg button[aria-pressed="true"] { background: #fff; color: var(--primary); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.lg-subj { display: flex; flex-direction: column; gap: 6px; }
+.lg-subj .row { display: grid; grid-template-columns: 6.5em 1fr auto; gap: 8px; align-items: center; font-size: 13px; }
+.lg-subj .bar { height: 12px; background: var(--primary); border-radius: 6px; min-width: 2px; }
+.lg-subj .none .bar { background: #C9C9C9; }
+.lg-subj .row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lg-list .what { color: var(--text); font-weight: 700; }
+.lg-list .what small { font-weight: 400; color: var(--sub); }
+.lg-list .chr { color: var(--accent); font-size: 12px; margin-left: 4px; }
+.tl-head { font-size: 13px; font-weight: 700; color: var(--primary); background: var(--surface); border-radius: 999px; padding: 6px 12px; display: inline-block; margin-bottom: 8px; }
+.tl-filter { margin-bottom: 10px; }
+.tl { display: flex; flex-direction: column; gap: 8px; }
+.tl-item { display: flex; gap: 10px; background: var(--surface); border-radius: 12px; padding: 10px 12px; }
+.tl-item canvas { width: 44px; height: 44px; border-radius: 50%; background: #fff; flex-shrink: 0; }
+.tl-item .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tl-item .nm { font-weight: 700; font-size: 14px; }
+.tl-item .meta { font-size: 11px; color: var(--sub); margin-left: 6px; font-weight: 400; }
+.tl-item .txt { font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.tl-item .txt b { color: var(--primary); }
+.tl-item .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tl-item .tag { font-size: 11px; color: #B0305A; background: #FFE3EC; border-radius: 999px; padding: 1px 8px; }
+.tl-item .cheer { align-self: flex-start; border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 4px 12px; min-height: 34px; font-size: 13px; font-weight: 700; color: #B0305A; cursor: pointer; }
+.tl-item .cheer[aria-pressed="true"] { background: #E0457B; border-color: #E0457B; color: #fff; }
+#tl-note { margin-top: 12px; }

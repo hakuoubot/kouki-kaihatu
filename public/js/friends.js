@@ -154,25 +154,6 @@ const Friends = (function () {
     if (!$('scr-friends').hidden) load(); else refreshBadge();
   }
 
-  // ---------- 記録の画面に、友だちの記録を出す ----------
-  const WD = ['日', '月', '火', '水', '木', '金', '土'];
-  const mins = (m) => (m >= 60 ? Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : '') : m + '分');
-  async function timeline() {
-    const box = $('lg-friends'); box.textContent = '';
-    let list;
-    try { list = await api('/friends/timeline'); } catch (e) { return; }
-    if (!list.length) { box.innerHTML = '<p class="small">まだありません。友だちが記録をタイムラインに出していると、ここに出ます</p>'; return; }
-    list.forEach((s) => {
-      const [, mo, da] = s.at.slice(0, 10).split('-').map(Number);
-      const wd = WD[new Date(s.at.slice(0, 10) + 'T00:00:00Z').getUTCDay()];
-      const r = document.createElement('div');
-      const l = document.createElement('span'); l.textContent = `${s.nickname} ・ ${mo}月${da}日（${wd}）${s.at.slice(11)}` + (s.subject ? ` ・ ${s.subject}` : '');
-      const b = document.createElement('b'); b.textContent = mins(s.minutes);
-      r.append(l, b); box.append(r);
-    });
-  }
-  $('to-log').addEventListener('click', timeline);
-
   $('to-friends').onclick = open;
   $('fr-back').onclick = () => openLobby();
   $('fr-search').onsubmit = (e) => { e.preventDefault(); lastQuery = $('fr-q').value; search(); };
@@ -181,5 +162,5 @@ const Friends = (function () {
     try { await navigator.clipboard.writeText(t); toast('ユーザー名をコピーしました'); } catch { toast(t); }
   };
 
-  return { open, refreshBadge, update, invited };
+  return { open, refreshBadge, update, invited, face };
 })();
