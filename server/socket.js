@@ -125,7 +125,13 @@ module.exports = (io) => {
         const oldSock = io.sockets.sockets.get(old.socketId);
         if (oldSock) { if (res) oldSock.emit('result', res); oldSock.emit('kicked'); oldSock.leave(`room:${roomId}`); }
       }
-      const me0 = { userId, nickname: u.nickname, avatar: await avatarLib.load(userId), socketId: socket.id, seat: null,
+      // プロフィールを変えていたら反映する。地域の部屋では、本人が許していれば名前のあとに市町村を出す
+      const [[fresh]] = await db.query(
+        `SELECT u.nickname, u.share_timeline, u.show_town, a.area_name FROM user_table u LEFT JOIN area_table a USING (area_code)
+          WHERE u.user_id = ?`, [userId]);
+      if (fresh) Object.assign(u, fresh);
+      const label = room.room_type === 'area' && u.show_town && u.area_name ? `${u.nickname}（${u.area_name}）` : u.nickname;
+      const me0 = { userId, nickname: label, avatar: await avatarLib.load(userId), socketId: socket.id, seat: null,
         sessionId: null, visibleMs: 0, visibleSince: null, blocks: await loadBlocks(userId), chatTimes: [], stampAt: new Map() };
       r.members.set(userId, me0);
       // 最近1時間のチャット（ブロックの相手のものはのぞく）

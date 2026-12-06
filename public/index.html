@@ -60,6 +60,10 @@
       <button id="to-chara" class="me-btn" type="button" aria-label="キャラをかえる"><canvas id="me-face" width="44" height="44"></canvas><span><b id="me-name"></b>さん<small>キャラをかえる</small></span></button>
       <div class="today">今日 <b id="today-min">0</b>分 ・ チケット <b id="today-tk">0</b>枚</div>
     </header>
+    <nav class="me-nav">
+      <button id="to-profile" class="btn sub" type="button">プロフィール</button>
+      <button id="to-log" class="btn sub" type="button">記録</button>
+    </nav>
     <!-- 地区の陣取りマップ -->
     <section class="card jin">
       <div class="jin-top"><b>会津の陣取りマップ</b><span>今週の勉強時間</span></div>
@@ -101,6 +105,66 @@
         <button id="stand-btn" class="btn">立ち上がる（勉強おわり）</button>
       </div>
     </div>
+  </main>
+
+  <!-- G12 プロフィール -->
+  <main id="scr-profile" class="form-screen" hidden>
+    <button type="button" class="backbtn" id="pf-back">‹ 部屋一覧</button>
+    <section class="card pf-head">
+      <canvas id="pf-av" width="120" height="120" aria-hidden="true"></canvas>
+      <div class="pf-name" id="pf-name-show"></div>
+      <div class="pf-id" id="pf-id-show"></div>
+      <div class="pf-bio" id="pf-bio-show"></div>
+      <div class="pf-stats">
+        <div><b id="pf-total">0分</b><span>これまでの勉強</span></div>
+        <div><b id="pf-streak">0日</b><span>連続で勉強</span></div>
+      </div>
+      <button type="button" id="pf-chara" class="btn ghost-s">キャラをかえる</button>
+    </section>
+    <form id="pf-form" class="card pf-form" autocomplete="off">
+      <label>なまえ（部屋で頭の上に出ます）<input id="pf-nick" maxlength="8"></label>
+      <label>ユーザー名（友だち申請に使います）
+        <span class="at-in"><span>@</span><input id="pf-user" maxlength="15" autocapitalize="off" spellcheck="false"></span>
+        <span class="hint">半角の英数字と _ で4〜15文字。ほかの人と同じ名前は使えません</span></label>
+      <label>学年<select id="pf-grade">
+        <option value="">えらばない</option><option value="1">高校1年</option><option value="2">高校2年</option>
+        <option value="3">高校3年</option><option value="4">中学生</option><option value="9">その他</option></select></label>
+      <label>住んでいる市町村<select id="pf-area"></select>
+        <span class="hint">陣取りマップと地区の集計に使います。家の場所や学校名は送りません。</span></label>
+      <label class="chk"><input type="checkbox" id="pf-showtown"> 地域の部屋で、名前のあとに市町村を表示する</label>
+      <label>ひとこと<input id="pf-bio" maxlength="30" placeholder="例: 毎晩21時から数学やってます">
+        <span class="hint">30文字まで。電話番号・SNSのIDなどの連絡先は入れられません</span></label>
+      <div class="pf-goals-wrap">
+        <b class="lbl">いまの目標（いくつでも選べます）<span id="pf-goal-n"></span></b>
+        <div id="pf-goals" class="pf-goals"></div>
+      </div>
+      <p id="pf-err" class="err" hidden></p>
+      <button type="submit" class="btn" id="pf-save">保存する</button>
+    </form>
+  </main>
+
+  <!-- G24 記録 -->
+  <main id="scr-log" class="form-screen" hidden>
+    <button type="button" class="backbtn" id="lg-back">‹ 部屋一覧</button>
+    <h2>自分の記録</h2>
+    <section class="card">
+      <div class="lg-stats">
+        <div><b id="lg-total">0分</b><span>これまでの勉強時間</span></div>
+        <div><b id="lg-week">0分</b><span>この7日間の勉強時間</span></div>
+        <div><b id="lg-streak">0日</b><span>連続で勉強</span></div>
+        <div><b id="lg-best">0分</b><span>いちばん長く勉強した日</span></div>
+      </div>
+    </section>
+    <section class="card">
+      <b>この7日間</b>
+      <div class="week" id="lg-chart" role="img" aria-label="この7日間の日ごとの勉強時間"></div>
+    </section>
+    <section class="card">
+      <b>さいきんの記録</b>
+      <div class="lg-list" id="lg-list"></div>
+    </section>
+    <label class="card chk"><span><input type="checkbox" id="lg-share"> 自分の記録をタイムラインに出す</span></label>
+    <p class="small">タイムラインに出るのは、なまえ・市町村・勉強した時間と教科だけです。友だちと、同じ目標の人に表示されます（タイムラインは準備中です）。</p>
   </main>
 
   <!-- ワンタップ調査 -->
@@ -167,5 +231,6 @@
   <script src="/js/room.js"></script>
   <script src="/js/map.js"></script>
   <script src="/js/app.js"></script>
+  <script src="/js/profile.js"></script>
 </body>
 </html>
