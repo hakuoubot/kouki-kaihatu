@@ -151,7 +151,7 @@
       row.append(n, bar, v); sb.append(row);
     });
     if (r.bySubject.some((b) => !b.subject)) {
-      const p = document.createElement('p'); p.className = 'small'; p.textContent = '席に座っている間に「なにを勉強する？」から教科をえらべます';
+      const p = document.createElement('p'); p.className = 'small'; p.textContent = '教科はえらばなくても記録されます。席に座っている間に、タイマーの下のボタンからえらべます';
       sb.append(p);
     }
     // さいきんの記録: なにを勉強したか（教科・内容）を先に出す

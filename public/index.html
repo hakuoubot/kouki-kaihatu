@@ -143,7 +143,7 @@
       <div id="timer-box" hidden>
         <div class="timer" id="timer">0:00:00</div>
         <div class="tsub" id="timer-sub">次のチケットまで 30分</div>
-        <button type="button" id="subj-btn" class="subj-btn">なにを勉強する？（タップしてえらぶ）</button>
+        <button type="button" id="subj-btn" class="subj-btn">教科なし（タップでえらべます）</button>
         <button id="stand-btn" class="btn">立ち上がる（勉強おわり）</button>
       </div>
     </div>
@@ -469,11 +469,12 @@
   <div id="subj" class="dialog" hidden>
     <form class="dialog-card subj-card" id="subj-form">
       <h2>なにを勉強する？</h2>
+      <p class="small">教科も内容も、えらばなくて大丈夫です。</p>
       <div class="gl-chips" id="subj-chips" role="group" aria-label="教科"></div>
       <label class="col">内容（なくてもOK・20文字まで）<input id="subj-memo" maxlength="20" placeholder="例: 二次関数、英単語" autocomplete="off"></label>
       <p class="small">教科と内容は、自分の記録と、タイムライン（友だち・同じ目標の人）にだけ出ます。電話番号・SNSのID・NGワードは自動でかくれます。</p>
       <button class="btn" type="submit">これにする</button>
-      <button class="btn ghost-s" type="button" id="subj-cancel">あとで</button>
+      <button class="btn ghost-s" type="button" id="subj-cancel">とじる</button>
     </form>
   </div>
 
@@ -484,7 +485,7 @@
       <p class="big"><b id="res-min">0</b>分 勉強しました</p>
       <p id="res-tk"></p>
       <div id="res-subj" class="subj-card" hidden>
-        <b>なにを勉強した？</b>
+        <b>なにを勉強した？<span class="small">（えらばなくてもOK）</span></b>
         <div class="gl-chips" id="res-chips" role="group" aria-label="教科"></div>
         <input id="res-memo" maxlength="20" placeholder="内容（なくてもOK）例: 二次関数" autocomplete="off" aria-label="内容">
       </div>

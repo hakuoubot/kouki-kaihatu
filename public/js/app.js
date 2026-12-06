@@ -259,30 +259,29 @@ $('res-ok').onclick = async () => {
   try {
     await api(`/records/${resultRec.id}/subject`, { subject, memo });
     if (subject) localStorage.setItem('sn-subject', subject);
-    toast('記録に教科をつけました');
+    toast('保存しました');
   } catch (e) { toast(e.message); }
 };
 
 // ---------- なにを勉強する？（教科・内容） ----------
 let studying = { subject: null, memo: null }, resultRec = null, resultPick = () => null, subjPick = () => null;
-// 教科のチップを box に出す。もう一度押すと外れる。えらんでいる教科を返す関数を返す
+// 教科のチップを box に出す。教科はえらばなくてもよい（いちばん左の「教科なし」）。えらんでいる教科を返す関数を返す
 function subjectChips(box, selected) {
   let cur = selected || null;
   box.textContent = '';
-  Subjects.LIST.forEach((name) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
-    b.setAttribute('aria-pressed', String(name === cur));
-    b.onclick = () => {
-      cur = cur === name ? null : name;
-      box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.textContent === cur)));
-    };
+  const chips = [[null, '教科なし'], ...Subjects.LIST.map((n) => [n, n])];
+  const paint = () => box.querySelectorAll('button').forEach((x, i) => x.setAttribute('aria-pressed', String(chips[i][0] === cur)));
+  chips.forEach(([value, label]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+    b.onclick = () => { cur = cur === value ? null : value; paint(); };
     box.append(b);
   });
+  paint();
   return () => cur;
 }
 function showStudying() {
   const b = $('subj-btn'), t = [studying.subject, studying.memo].filter(Boolean).join(' ・ ');
-  b.textContent = t ? `${t}（タップで変える）` : 'なにを勉強する？（タップしてえらぶ）';
+  b.textContent = t ? `${t}（タップで変える）` : '教科なし（タップでえらべます）';
   b.classList.toggle('set', !!t);
 }
 $('subj-btn').onclick = () => {
@@ -300,7 +299,7 @@ $('subj-form').onsubmit = (e) => {
     if (r.subject) localStorage.setItem('sn-subject', r.subject); else localStorage.removeItem('sn-subject');
     showStudying();
     $('subj').hidden = true;
-    toast(r.memo && r.memo !== body.memo ? '連絡先などをかくして保存しました' : '記録に教科をつけました');
+    toast(r.memo && r.memo !== body.memo ? '連絡先などをかくして保存しました' : '保存しました');
   });
 };
 
