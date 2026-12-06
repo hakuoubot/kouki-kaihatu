@@ -50,7 +50,8 @@
     catch (er) { e.target.checked = !on; toast(er.message); }
   };
   document.querySelectorAll('[data-notify]').forEach((c) => (c.onchange = async () => {
-    try { await api('/settings/notify', { key: c.dataset.notify, on: c.checked }); toast(c.checked ? 'お知らせをオンにしました' : 'お知らせをオフにしました'); }
+    try { await api('/settings/notify', { key: c.dataset.notify, on: c.checked }); toast(c.checked ? 'お知らせをオンにしました' : 'お知らせをオフにしました');
+      if (c.dataset.notify === 'event' && window.EventTime) EventTime.setNotify(c.checked); }
     catch (er) { c.checked = !c.checked; toast(er.message); }
   }));
   $('st-logout').onclick = async () => { await api('/logout', {}).catch(() => {}); location.reload(); };

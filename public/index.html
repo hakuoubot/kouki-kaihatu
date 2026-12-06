@@ -67,6 +67,12 @@
       <button id="to-gacha" class="btn sub" type="button">ガチャ</button>
       <button id="to-closet" class="btn sub" type="button">きせかえ</button>
     </nav>
+    <!-- 21時のみんなで勉強タイム（event.js） -->
+    <button id="ev-card" class="ev-card" type="button" hidden>
+      <b id="ev-title"></b>
+      <span id="ev-desc"></span>
+      <span class="ev-foot"><span id="ev-people"></span><span id="ev-go" class="ev-go"></span></span>
+    </button>
     <!-- 地区の陣取りマップ -->
     <section class="card jin">
       <div class="jin-top"><b>会津の陣取りマップ</b><span>今週の勉強時間</span></div>
@@ -91,6 +97,7 @@
       <b id="room-title"></b>
       <span id="room-count" class="chip"></span>
     </div>
+    <div id="ev-bar" class="ev-bar" hidden></div>
     <div class="room-bottom">
       <!-- チャット -->
       <section id="chat" class="chat">
@@ -170,7 +177,7 @@
       <label class="set-item">「がんばれ」が届いたとき<input type="checkbox" data-notify="cheer"></label>
       <label class="set-item">21時のみんなで勉強タイム<input type="checkbox" data-notify="event"></label>
     </div>
-    <p class="small st-note">お知らせは、アプリを開いているときに画面に出ます。21時の勉強タイムのお知らせはじゅんび中です（設定は保存されます）。</p>
+    <p class="small st-note">お知らせは、アプリを開いているときに画面に出ます。21時の勉強タイムは、はじまる5分前と、はじまったときにお知らせします。</p>
     <h2 class="st-h">このアプリについて</h2>
     <div class="set-list">
       <button type="button" class="set-item" data-doc="terms">利用規約<span class="chev">›</span></button>
@@ -476,5 +483,6 @@
   <script src="/js/friends.js"></script>
   <script src="/js/gacha.js"></script>
   <script src="/js/settings.js"></script>
+  <script src="/js/event.js"></script>
 </body>
 </html>
