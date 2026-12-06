@@ -61,6 +61,7 @@ module.exports = (io) => {
     if (!r) return;
     for (const m of r.members.values()) if (m === from || !blocked(m, from)) io.to(m.socketId).emit(event, makePayload(m));
   };
+  live.broadcast = broadcast; // ブロック解除（routes/settings.js）から部屋の様子を送りなおす
   async function loadBlocks(userId) {
     const [rows] = await db.query(
       'SELECT blocker_user_id AS a, blocked_user_id AS b FROM block_table WHERE blocker_user_id = ? OR blocked_user_id = ?', [userId, userId]);
@@ -92,7 +93,7 @@ module.exports = (io) => {
   io.on('connection', async (socket) => {
     const userId = socket.request.session?.userId;
     if (!userId) return socket.disconnect(true);
-    const [[u]] = await db.query('SELECT nickname, share_timeline FROM user_table WHERE user_id = ?', [userId]);
+    const [[u]] = await db.query('SELECT nickname, share_timeline FROM user_table WHERE user_id = ? AND is_deleted = FALSE', [userId]);
     if (!u) return socket.disconnect(true);
     socket.join(`user:${userId}`); // この人あての知らせ（友だち申請・さそう）を受けとる
     let roomId = null;
@@ -215,10 +216,13 @@ module.exports = (io) => {
       m.stampAt.set(target.userId, Date.now());
       await db.query('INSERT INTO stamp_table (from_user_id, to_user_id, room_id, stamp_type, sent_at) VALUES (?, ?, ?, ?, NOW())',
         [userId, target.userId, roomId, type]);
+      const [[tn]] = await db.query('SELECT notify_cheer FROM user_table WHERE user_id = ?', [target.userId]);
+      const cheerOn = !!tn?.notify_cheer;
       // 送った人・受けた人の両方が見える人にだけ、きらきらを見せる
       for (const v of r.members.values()) {
         if ((v !== m && blocked(v, m)) || (v !== target && blocked(v, target))) continue;
-        io.to(v.socketId).emit('stamp', { from: userId, to: target.userId, type, label: STAMP_TYPES[type], fromName: shownName(m, v.userId, r.anonymous) });
+        io.to(v.socketId).emit('stamp', { from: userId, to: target.userId, type, label: STAMP_TYPES[type], fromName: shownName(m, v.userId, r.anonymous),
+          quiet: v === target && !cheerOn }); // 受けた人が「がんばれが届いたとき」をオフにしていたら、お知らせ（トースト）を出さない
       }
     }));
 
@@ -291,6 +295,7 @@ module.exports = (io) => {
     }));
 
     socket.on('leave', safe(leave));
+    socket.data.leave = leave; // 退会のとき（routes/settings.js）、先に立ち上がらせて記録を閉じる
     socket.on('disconnect', safe(leave));
   });
 };

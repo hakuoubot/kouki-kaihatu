@@ -36,7 +36,9 @@ router.post('/signup', async (req, res) => {
   if (!/^[A-Za-z0-9_]{4,15}$/.test(username)) {
     return res.status(400).json({ error: 'ユーザー名は半角英数字と_で4〜15文字です' });
   }
-  if (password.length < 8) return res.status(400).json({ error: 'パスワードは8文字以上です' });
+  if (password.length < 8 || password.length > 64 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return res.status(400).json({ error: 'パスワードは8文字以上で、英字と数字をまぜてください' });
+  }
   if (nickname.length > 8) return res.status(400).json({ error: 'なまえは8文字までです' });
   if (!parentConsent || !termsAgreed) {
     return res.status(400).json({ error: '保護者の同意と利用規約への同意が必要です' });
