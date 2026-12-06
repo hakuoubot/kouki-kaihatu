@@ -88,6 +88,7 @@ async function openLobby() {
   show('lobby');
   const [rooms, today, map] = await Promise.all([api('/rooms'), api('/me/today'), api('/map')]);
   JinMap.show(map);
+  if (window.EventTime) EventTime.refresh(); // 21時のみんなで勉強タイムのカード
   Friends.refreshBadge();
   $('today-min').textContent = today.minutes;
   $('today-tk').textContent = today.tickets;
@@ -312,7 +313,7 @@ new MutationObserver(resetBlockBtn).observe($('act'), { attributes: true, attrib
 
 JinMap.init($('jin-map'), $('jin-info'));
 Room.init($('room-canvas'), {
-  insets: () => ({ top: 56, bottom: document.querySelector('.room-bottom').offsetHeight + 8 }),
+  insets: () => ({ top: 56 + (window.EventTime ? EventTime.barHeight() : 0), bottom: document.querySelector('.room-bottom').offsetHeight + 8 }),
   onPersonTap: openAct,
   onSeatTap(seatNo, taken) {
     if (seatedAt) return toast('いまは勉強中です。立ち上がってから移動してね');

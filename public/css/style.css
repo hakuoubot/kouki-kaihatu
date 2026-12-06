@@ -304,3 +304,15 @@ div.set-item { cursor: default; }
 .del-note { font-size: 14px; margin: 0; line-height: 1.6; }
 .dialog-card.doc { text-align: left; max-height: 80vh; overflow-y: auto; }
 .doc-body p { font-size: 14px; line-height: 1.7; margin: 0 0 8px; }
+/* 21時のみんなで勉強タイム */
+.ev-card { width: 100%; margin-top: 12px; display: flex; flex-direction: column; gap: 4px; text-align: left; border: 0; border-radius: 12px;
+  padding: 14px 16px; background: #FFF4D6; color: var(--text); font: inherit; cursor: pointer; box-shadow: 0 2px 0 rgba(0,0,0,.06); }
+.ev-card b { font-size: 16px; color: #8A5A00; }
+.ev-card #ev-desc { font-size: 13px; color: var(--sub); }
+.ev-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; margin-top: 2px; }
+.ev-go { color: #8A5A00; font-weight: 700; white-space: nowrap; }
+.ev-card.soon { box-shadow: 0 0 0 2px #F5B700 inset; }
+.ev-card.live { background: var(--accent); }
+.ev-card.live b, .ev-card.live #ev-desc, .ev-card.live .ev-foot, .ev-card.live .ev-go { color: #fff; }
+.ev-bar { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; font-weight: 700;
+  font-size: 13px; padding: 5px 14px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0,0,0,.15); white-space: nowrap; z-index: 2; }
