@@ -1,6 +1,6 @@
 // 画面の切りかえと、サーバーとのやりとり
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log'];
+const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends'];
 const show = (id) => { SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
 let toastTimer;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 2400); }
@@ -88,13 +88,14 @@ async function openLobby() {
   show('lobby');
   const [rooms, today, map] = await Promise.all([api('/rooms'), api('/me/today'), api('/map')]);
   JinMap.show(map);
+  Friends.refreshBadge();
   $('today-min').textContent = today.minutes;
   $('today-tk').textContent = today.tickets;
   $('room-list').innerHTML = rooms.map((r) => `
     <li class="${r.official ? 'official' : ''} ${r.mine ? 'has-del' : ''}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
       <button class="room" data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}">
       <span class="num">${r.here}人</span>
-      ${r.official ? '<span class="badge off">公式</span>' : ''}${r.mine ? '<span class="badge mine">自分の部屋</span>' : ''}${r.visibility === 'code' ? '<span class="badge lock">コード</span>' : ''}<span class="cat">${esc(r.category)}</span><b>${esc(r.room_name)}</b>
+      ${r.official ? '<span class="badge off">公式</span>' : ''}${r.mine ? '<span class="badge mine">自分の部屋</span>' : ''}${r.visibility === 'code' ? '<span class="badge lock">コード</span>' : ''}${r.visibility === 'friends' ? `<span class="badge fri">${r.owner_name ? esc(r.owner_name) + 'さんの友だちだけ' : '友だちだけ'}</span>` : ''}<span class="cat">${esc(r.category)}</span><b>${esc(r.room_name)}</b>
       <span class="desc">${r.description ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code ? ` ・ コード <span class="code">${esc(r.room_code)}</span>` : ''}</span>
     </button>${r.mine ? `<button class="del" type="button" data-del="${r.room_id}" aria-label="${esc(r.room_name)}を消す">消す</button>` : ''}</li>`).join('');
   $('room-list').querySelectorAll('button.room').forEach((b) => (b.onclick = () => openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor)));
@@ -208,6 +209,8 @@ function connect() {
     if (s.to === me.userId) toast(`${s.fromName}さんから「${s.label}」が届きました`);
     if (s.from === me.userId) toast(`「${s.label}」を送りました`);
   });
+  socket.on('friend_update', (u) => Friends.update(u));
+  socket.on('friend_invite', (v) => Friends.invited(v));
   socket.on('kicked', () => { toast('別の画面でこの部屋に入りました'); leaveRoom(); });
   socket.on('connect', () => { if (currentRoom != null) socket.emit('join', currentRoom); }); // つながり直したら入り直す
 }
@@ -264,7 +267,23 @@ $('chat-min').onclick = () => {
 };
 
 // ---------- 人をタップ → がんばれ / ブロック / 通報 ----------
-function openAct(userId, name) { actTarget = { userId, name }; $('act-name').textContent = name + 'さん'; $('act').hidden = false; }
+function openAct(userId, name) {
+  actTarget = { userId, name }; $('act-name').textContent = name + 'さん'; $('act').hidden = false;
+  // 友だち申請（全国の部屋ではできない）。いまの関係をサーバーに聞いてボタンを出す
+  const fb = $('act-friend'); fb.hidden = true;
+  socket.emit('friend_status', userId, (st) => {
+    if (actTarget?.userId !== userId || st === 'unavailable') return;
+    fb.hidden = false; fb.disabled = st === 'friend' || st === 'sent';
+    fb.textContent = { friend: 'もう友だちです', sent: '友だち申請中です', incoming: '友だち申請を承認する', none: '友だち申請する' }[st];
+  });
+}
+$('act-friend').onclick = () => {
+  const t = actTarget; $('act').hidden = true;
+  socket.emit('friend_request', t.userId, (r) => {
+    if (r.error) return toast(r.error);
+    toast(r.status === 'friend' ? `${t.name}さんと友だちになりました` : `${t.name}さんに友だち申請を送りました`);
+  });
+};
 document.querySelectorAll('#act [data-stamp]').forEach((b) => (b.onclick = () => {
   socket.emit('stamp', { to: actTarget.userId, type: Number(b.dataset.stamp) }); $('act').hidden = true;
 }));
