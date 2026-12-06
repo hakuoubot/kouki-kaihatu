@@ -11,6 +11,7 @@ const live = require('./live');
 const { mask } = require('./filter');
 const { QUESTIONS, isActive, pickQuestion, LOW_HAPPY, HELP_TEXT } = require('./survey');
 const avatarLib = require('./avatar');
+const { canJoin } = require('./routes/rooms');
 
 const CHAT_MAX = 40;              // チャット1回の文字数
 const CHAT_GAP_MS = 2000;         // 2秒に1回まで
@@ -113,8 +114,8 @@ module.exports = (io) => {
 
     socket.on('join', safe(async (id) => {
       await leave();
-      const [[room]] = await db.query('SELECT room_id, capacity, visibility, room_type FROM room_table WHERE room_id = ?', [Number(id)]);
-      if (!room || room.visibility !== 'public') return socket.emit('error_msg', 'その部屋には入れません');
+      const [[room]] = await db.query('SELECT room_id, capacity, visibility, room_type, owner_user_id FROM room_table WHERE room_id = ?', [Number(id)]);
+      if (!room || !(await canJoin(room, userId))) return socket.emit('error_msg', 'その部屋には入れません');
       roomId = room.room_id;
       const r = live.room(roomId, room.capacity);
       r.anonymous = room.room_type === 'anonymous';

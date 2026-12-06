@@ -34,3 +34,5 @@ services:
         sync: false
       - key: ADMIN_USERNAMES
         sync: false
+      - key: ROOM_DESIGNER_USERNAMES
+        sync: false

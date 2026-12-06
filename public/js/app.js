@@ -91,13 +91,85 @@ async function openLobby() {
   $('today-min').textContent = today.minutes;
   $('today-tk').textContent = today.tickets;
   $('room-list').innerHTML = rooms.map((r) => `
-    <li><button data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}">
+    <li class="${r.official ? 'official' : ''} ${r.mine ? 'has-del' : ''}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
+      <button class="room" data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}">
       <span class="num">${r.here}人</span>
-      <span class="cat">${esc(r.category)}</span><b>${esc(r.room_name)}</b>
-      <span class="desc">${esc(r.description)}（勉強中 ${r.seated}/${r.capacity}席）</span>
-    </button></li>`).join('');
-  $('room-list').querySelectorAll('button').forEach((b) => (b.onclick = () => openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor)));
+      ${r.official ? '<span class="badge off">公式</span>' : ''}${r.mine ? '<span class="badge mine">自分の部屋</span>' : ''}${r.visibility === 'code' ? '<span class="badge lock">コード</span>' : ''}<span class="cat">${esc(r.category)}</span><b>${esc(r.room_name)}</b>
+      <span class="desc">${r.description ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code ? ` ・ コード <span class="code">${esc(r.room_code)}</span>` : ''}</span>
+    </button>${r.mine ? `<button class="del" type="button" data-del="${r.room_id}" aria-label="${esc(r.room_name)}を消す">消す</button>` : ''}</li>`).join('');
+  $('room-list').querySelectorAll('button.room').forEach((b) => (b.onclick = () => openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor)));
+  $('room-list').querySelectorAll('button[data-del]').forEach((b) => (b.onclick = async () => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '本当に消す？'; return; } // 2回目のタップで実行
+    try { await api(`/rooms/${b.dataset.del}/delete`, {}); toast('部屋を消しました'); openLobby(); } catch (e) { toast(e.message); }
+  }));
 }
+
+// ---------- 部屋を作る・ルームコードで入る ----------
+const THEME_NAMES = { classic: 'いまの部屋', aizu: '会津の雪の夜', washitsu: '和室', library: '図書館', cafe: 'カフェ', attic: '屋根裏',
+  school: '夜の教室', train: '只見線の車内', rooftop: '屋上の星空', spring: '春の桜' };
+const FLOOR_NAMES = { '': '内装のまま', planks: 'フローリング', parquet: '寄木', stone: '石のタイル', hex: '六角タイル', checker: '白黒の市松',
+  carpet: 'じゅうたん', rug: '丸いラグ', concrete: 'コンクリート', grass: '芝生' };
+let previewing = false;
+const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+$('open-create').onclick = async () => {
+  try {
+    const o = await api('/rooms/options');
+    if (!o.canDesign && o.ownCount >= o.ownMax) return toast(`作れる部屋は${o.ownMax}つまでです。使わない部屋を消してね`);
+    $('create-form').reset();
+    $('cr-cat').innerHTML = opt('', 'カテゴリをえらぶ') + o.categories.map((c) => opt(c, c)).join('');
+    $('cr-design').hidden = !o.canDesign;
+    $('cr-note').hidden = o.canDesign;
+    if (o.canDesign) {
+      $('cr-theme').innerHTML = o.themes.map((t) => opt(t, THEME_NAMES[t] || t)).join('');
+      $('cr-floor').innerHTML = ['', ...o.floors].map((f) => opt(f, FLOOR_NAMES[f] || f)).join('');
+    }
+    $('create').hidden = false; $('cr-name').focus();
+  } catch (e) { toast(e.message); }
+};
+$('cr-cancel').onclick = () => ($('create').hidden = true);
+$('cr-preview').onclick = () => {
+  // 管理者が選んだ内装と床を、だれもいない部屋でためしに見る（‹ でもどる）
+  previewing = true; $('create').hidden = true;
+  $('room-title').textContent = 'ためしに見る：' + THEME_NAMES[$('cr-theme').value];
+  $('room-count').textContent = '';
+  $('scr-room').classList.add('preview');
+  show('room');
+  Room.start($('cr-theme').value, $('cr-floor').value);
+  Room.setState([], me.userId); Room.setHiddenSeats([]);
+};
+$('create-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const design = !$('cr-design').hidden;
+  try {
+    const r = await api('/rooms', {
+      name: $('cr-name').value, description: $('cr-desc').value, category: $('cr-cat').value,
+      visibility: document.querySelector('#create-form input[name=cr-vis]:checked').value,
+      ...(design ? { official: $('cr-official').checked, theme: $('cr-theme').value, floor: $('cr-floor').value } : {}),
+    });
+    $('create').hidden = true;
+    if (r.room_code) { // ルームコードの部屋は、コードを見せてから入る
+      $('made-code').textContent = r.room_code;
+      $('made-go').onclick = () => { $('made').hidden = true; openRoom(r.room_id, r.room_name, r.theme, r.floor_style); };
+      $('made').hidden = false; openLobby();
+    } else {
+      toast(r.official ? '公式の部屋を作りました' : '部屋を作りました');
+      openRoom(r.room_id, r.room_name, r.theme, r.floor_style);
+    }
+  } catch (err) { toast(err.message); }
+};
+$('made-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('made-code').textContent); toast('コピーしました'); } catch { toast('コピーできませんでした'); }
+};
+$('open-code').onclick = () => { $('code-form').reset(); $('code').hidden = false; $('code-in').focus(); };
+$('code-cancel').onclick = () => ($('code').hidden = true);
+$('code-form').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const r = await api('/rooms/code', { code: $('code-in').value });
+    $('code').hidden = true;
+    openRoom(r.room_id, r.room_name, r.theme, r.floor_style);
+  } catch (err) { toast(err.message); }
+};
 
 // ---------- 自習室 ----------
 function connect() {
@@ -157,7 +229,11 @@ function leaveRoom() {
   setSeated(false);
   openLobby();
 }
-$('back-lobby').onclick = leaveRoom;
+$('back-lobby').onclick = () => {
+  if (!previewing) return leaveRoom();
+  previewing = false; Room.stop(); $('scr-room').classList.remove('preview');
+  show('lobby'); $('create').hidden = false; // 作る画面にもどる（入力はそのまま）
+};
 $('stand-btn').onclick = () => socket.emit('stand');
 $('res-ok').onclick = () => ($('result').hidden = true);
 

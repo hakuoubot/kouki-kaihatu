@@ -72,6 +72,10 @@
       <div class="jin-info" id="jin-info"></div>
     </section>
     <h2>部屋をえらぶ</h2>
+    <div class="lobby-actions">
+      <button id="open-create" class="btn sub" type="button">＋ 部屋を作る</button>
+      <button id="open-code" class="btn ghost-s" type="button">ルームコードで入る</button>
+    </div>
     <ul id="room-list" class="room-list"></ul>
     <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
     <button id="logout" class="btn ghost">ログアウト</button>
@@ -211,6 +215,54 @@
       <button class="btn" type="submit">通報する</button>
       <button class="btn ghost-s" type="button" id="rep-cancel">やめる</button>
     </form>
+  </div>
+
+  <!-- 部屋を作る -->
+  <div id="create" class="dialog" hidden>
+    <form class="dialog-card report" id="create-form">
+      <h2>部屋を作る</h2>
+      <input id="cr-name" maxlength="16" placeholder="部屋の名前（16文字まで）" autocomplete="off" required>
+      <input id="cr-desc" maxlength="40" placeholder="ひとこと説明（なくてもOK・40文字まで）" autocomplete="off">
+      <select id="cr-cat" aria-label="カテゴリ"></select>
+      <fieldset class="cr-vis">
+        <legend>だれが入れる？</legend>
+        <label><input type="radio" name="cr-vis" value="public" checked> みんな（部屋一覧に出ます）</label>
+        <label><input type="radio" name="cr-vis" value="code"> ルームコードを知っている人だけ</label>
+        <label class="off"><input type="radio" name="cr-vis" value="friends" disabled> 友だちだけ（友だち機能ができたら）</label>
+      </fieldset>
+      <p class="small" id="cr-note">部屋の見た目は、いつもの部屋になります。</p>
+      <!-- 管理者・部屋をデザインできる人だけ -->
+      <fieldset id="cr-design" class="cr-design" hidden>
+        <legend>公式の部屋（管理者だけ）</legend>
+        <label><input type="checkbox" id="cr-official" checked> 「公式」として出す</label>
+        <label>内装 <select id="cr-theme"></select></label>
+        <label>床 <select id="cr-floor"></select></label>
+        <button type="button" class="btn ghost-s" id="cr-preview">この見た目をためしに見る</button>
+      </fieldset>
+      <button class="btn" type="submit">作る</button>
+      <button class="btn ghost-s" type="button" id="cr-cancel">やめる</button>
+    </form>
+  </div>
+
+  <!-- ルームコードで入る -->
+  <div id="code" class="dialog" hidden>
+    <form class="dialog-card report" id="code-form">
+      <h2>ルームコードで入る</h2>
+      <input id="code-in" maxlength="8" placeholder="6けたのコード（例 AB3K7Q）" autocomplete="off" autocapitalize="characters">
+      <button class="btn" type="submit">入る</button>
+      <button class="btn ghost-s" type="button" id="code-cancel">やめる</button>
+    </form>
+  </div>
+
+  <!-- 作った部屋のルームコード -->
+  <div id="made" class="dialog" hidden>
+    <div class="dialog-card">
+      <h2>部屋ができました</h2>
+      <p class="small">このコードを教えた人だけが入れます</p>
+      <p class="room-code" id="made-code"></p>
+      <button class="btn sub" type="button" id="made-copy">コードをコピー</button>
+      <button class="btn" type="button" id="made-go">部屋に入る</button>
+    </div>
   </div>
 
   <!-- G16 勉強おわりの結果 -->

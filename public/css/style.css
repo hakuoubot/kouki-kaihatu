@@ -103,6 +103,26 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .me-btn small { display: block; font-size: 11px; color: var(--primary); }
 .admin-link { display: block; margin-top: 20px; text-align: center; color: var(--primary); font-size: 14px; }
 
+/* 部屋を作る・ルームコード・公式の部屋 */
+.lobby-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+.lobby-actions .btn { flex: 1; margin: 0; padding: 10px 8px; font-size: 14px; }
+.room-list li { position: relative; }
+.room-list li button.room { border-left: 6px solid var(--theme, var(--border)); }
+.room-list li.official button.room { background: linear-gradient(100deg, #FFF8E6, #fff 60%); border-color: #E8C873; border-left-color: var(--theme, #E8C873); box-shadow: 0 2px 8px rgba(200,150,30,.18); }
+.room-list .badge { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 6px; margin-right: 6px; vertical-align: 1px; }
+.room-list .badge.off { background: #E8B931; color: #4A3500; }
+.room-list .badge.mine { background: #333; color: #fff; }
+.room-list .badge.lock { background: var(--surface); color: var(--sub); }
+.room-list .code { font-family: ui-monospace, monospace; letter-spacing: .1em; }
+.room-list li button.del { width: auto; padding: 4px; text-align: right; position: absolute; right: 10px; bottom: 8px; background: none; border: 0; color: var(--sub); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.room-list li.has-del .desc { padding-right: 44px; }
+.cr-vis, .cr-design { border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.cr-vis legend, .cr-design legend { font-size: 13px; color: var(--sub); padding: 0 4px; }
+.cr-vis .off { color: #aaa; }
+.cr-design { border-color: #E8C873; background: #FFFBEF; }
+.cr-design select { margin-left: 6px; }
+.room-code { font-size: 32px; font-weight: 700; letter-spacing: .15em; font-family: ui-monospace, monospace; color: var(--primary); margin: 8px 0 14px; }
+.room-screen.preview .room-bottom, .room-screen.preview #room-count { display: none; }
 /* G12 プロフィール / G24 記録 */
 .me-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
 .me-nav .btn { padding: 10px; font-size: 15px; }
