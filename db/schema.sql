@@ -290,7 +290,7 @@ CREATE TABLE `survey_answer_table` (
   `answer_id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '回答ID：自動採番',
   `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照(集計にだけ使い、公開しない)',
   `area_code` VARCHAR(11) NOT NULL COMMENT '地区コード：回答時点の area_table.area_code。地区ごとの集計に使う',
-  `question_no` TINYINT NOT NULL COMMENT '質問番号：1=なぜ家で勉強 2=図書館まで何で何分 3=開いていたら行きたい場所',
+  `question_no` TINYINT NOT NULL COMMENT '質問番号：【変更】server/survey.js の番号。1=なぜ家で勉強(週1) 3=開いていたら行きたい場所 4=町が好きか 5=これからも暮らしたいか 6=卒業後の進路 7=何時まで開いていたら行くか 8=幸せ度0〜10(月1) 9=相談できる人。2=図書館まで何で何分 はもう聞かない。番号は使い回さない',
   `answer_no` TINYINT NOT NULL COMMENT '選んだ答え：選択肢の番号(自由入力はなし)',
   `session_id` BIGINT COMMENT '勉強記録ID：study_session_table を参照。座ったときに答えた記録',
   `answered_at` DATETIME NOT NULL COMMENT '回答日時：1日1問まで',

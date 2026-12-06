@@ -9,6 +9,10 @@ const PEOPLE = { '07202': 60, '07208': 25, '07421': 14, '07447': 12, '07408': 9,
   '07367': 3, '07402': 2, '07422': 2, '07407': 3, '07444': 1, '07445': 1, '07446': 1, '07364': 1 };
 // 質問1の答えの出やすさ（1=雪・天気 2=バスがない 3=遠い 4=施設が閉まってる 5=家のほうが楽 6=その他）
 const WHY = { '07202': [4, 4, 4, 5, 6], '07368': [1, 4, 4, 3], '07367': [1, 1, 3], '07362': [1, 2, 3], '07421': [2, 2, 3, 5], '07423': [2, 2, 3], '07208': [3, 4, 4, 5] };
+// 質問1以外の答えの出やすさ（選択肢ごとの重み。番号は server/survey.js）
+const OTHER = { 4: [3, 4, 3, 1, 1], 5: [2, 4, 2, 3], 6: [3, 4, 2, 1, 2], 7: [1, 3, 4, 2, 1], 3: [4, 2, 3, 2, 1, 1],
+  8: [0, 0, 1, 1, 1, 3, 3, 5, 5, 3, 4, 1], 9: [4, 2, 4, 1, 1, 1] };
+const pickW = (w) => { let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return i + 1; } return w.length; };
 const NAMES = ['ゆず', 'しずく', 'たろう', 'kei', 'もち', 'そら', 'りん', 'なな', 'はる', 'みお', 'ゆう', 'ひな', 'そうた', 'あおい', 'こはる'];
 
 (async () => {
@@ -48,6 +52,16 @@ const NAMES = ['ゆず', 'しずく', 'たろう', 'kei', 'もち', 'そら', '�
             `INSERT INTO survey_answer_table (user_id, area_code, question_no, answer_no, answered_at) VALUES (?, ?, 1, ?, ?)`,
             [r.insertId, area, why[Math.floor(Math.random() * why.length)], fmt(start)]);
         }
+      }
+      // ほかの質問（町が好きか・進路・幸せ度など）にも8割くらいの人が答えたことにする
+      for (const [q, weights] of Object.entries(OTHER)) {
+        if (Math.random() < 0.2) continue;
+        const day = Math.floor(Math.random() * (dow + 1));
+        const at = midnight - (dow - day) * 86400000 + (19 * 60 + Math.floor(Math.random() * 180)) * 60000;
+        if (at > now) continue;
+        await db.query(
+          `INSERT INTO survey_answer_table (user_id, area_code, question_no, answer_no, answered_at) VALUES (?, ?, ?, ?, ?)`,
+          [r.insertId, area, Number(q), pickW(weights), fmt(at)]);
       }
     }
   }

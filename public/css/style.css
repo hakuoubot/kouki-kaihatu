@@ -75,6 +75,9 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .sv-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--primary); font-weight: 700; }
 .sv-head button { border: 0; background: none; color: var(--sub); font-size: 12px; cursor: pointer; }
 .sv-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sv-opts.scale { grid-template-columns: repeat(6, 1fr); }
+.sv-opts.scale button { padding: 8px 0; }
+.sv-opts.scale button:last-child { grid-column: 1 / -1; font-size: 12px; }
 .sv-opts button { border: 1px solid var(--primary); background: var(--surface); color: var(--text); border-radius: 10px; padding: 10px 6px; font-size: 14px; cursor: pointer; }
 
 /* G15 キャラ作成 */
