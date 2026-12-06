@@ -34,7 +34,7 @@
       <input id="su-nick" placeholder="なまえ（8文字まで・本名はNG）" maxlength="8">
       <select id="su-area"></select>
       <label><input type="checkbox" id="su-parent"> 保護者の同意をもらいました</label>
-      <label><input type="checkbox" id="su-terms"> 利用規約とプライバシーポリシーに同意します</label>
+      <label><input type="checkbox" id="su-terms"> <span><a href="#" data-doc="terms">利用規約</a>と<a href="#" data-doc="privacy">プライバシーポリシー</a>に同意します</span></label>
       <button id="su-btn" class="btn">登録する</button>
       <a href="#" id="to-login">ログインにもどる</a>
     </section>
@@ -81,7 +81,6 @@
     </div>
     <ul id="room-list" class="room-list"></ul>
     <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
-    <button id="logout" class="btn ghost">ログアウト</button>
   </main>
 
   <!-- 自習室 -->
@@ -118,6 +117,7 @@
   <main id="scr-profile" class="form-screen" hidden>
     <button type="button" class="backbtn" id="pf-back">‹ 部屋一覧</button>
     <section class="card pf-head">
+      <button type="button" class="pf-gear" id="to-settings">⚙ 設定</button>
       <canvas id="pf-av" width="120" height="120" aria-hidden="true"></canvas>
       <div class="pf-name" id="pf-name-show"></div>
       <div class="pf-id" id="pf-id-show"></div>
@@ -148,6 +148,48 @@
       <p id="pf-err" class="err" hidden></p>
       <button type="submit" class="btn" id="pf-save">保存する</button>
     </form>
+  </main>
+
+  <!-- G18 設定 -->
+  <main id="scr-settings" class="form-screen" hidden>
+    <button type="button" class="backbtn" id="st-back">‹ プロフィール</button>
+    <h2 class="st-h">アカウント</h2>
+    <div class="set-list">
+      <div class="set-item">ログインID<span class="v" id="st-login"></span></div>
+      <div class="set-item">ユーザー名<span class="v" id="st-user"></span></div>
+      <button type="button" class="set-item" id="st-pw">パスワードを変える<span class="chev">›</span></button>
+    </div>
+    <h2 class="st-h">安全</h2>
+    <div class="set-list">
+      <button type="button" class="set-item" id="st-blocks">ブロックした人<span class="v" id="st-block-n"></span><span class="chev">›</span></button>
+      <label class="set-item">タイムラインに自分の記録を出す<input type="checkbox" id="st-share"></label>
+    </div>
+    <h2 class="st-h">お知らせ</h2>
+    <div class="set-list">
+      <label class="set-item">友だち申請が届いたとき<input type="checkbox" data-notify="friend"></label>
+      <label class="set-item">「がんばれ」が届いたとき<input type="checkbox" data-notify="cheer"></label>
+      <label class="set-item">21時のみんなで勉強タイム<input type="checkbox" data-notify="event"></label>
+    </div>
+    <p class="small st-note">お知らせは、アプリを開いているときに画面に出ます。21時の勉強タイムのお知らせはじゅんび中です（設定は保存されます）。</p>
+    <h2 class="st-h">このアプリについて</h2>
+    <div class="set-list">
+      <button type="button" class="set-item" data-doc="terms">利用規約<span class="chev">›</span></button>
+      <button type="button" class="set-item" data-doc="privacy">プライバシーポリシー<span class="chev">›</span></button>
+      <button type="button" class="set-item" data-doc="contact">お問い合わせ<span class="chev">›</span></button>
+      <div class="set-item">バージョン<span class="v">0.1.0</span></div>
+    </div>
+    <div class="set-list">
+      <button type="button" class="set-item" id="st-logout">ログアウト</button>
+      <button type="button" class="set-item danger" id="st-delete">退会する</button>
+    </div>
+  </main>
+
+  <!-- G21 ブロックした人 -->
+  <main id="scr-blocks" class="form-screen" hidden>
+    <button type="button" class="backbtn" id="bk-back">‹ 設定</button>
+    <h2>ブロックした人</h2>
+    <p class="small">ブロックした人とは、おたがいのアバター・チャット・記録が見えなくなります。ブロックしたことも、解除したことも、相手には知らされません。</p>
+    <div class="fr-list" id="bk-list"></div>
   </main>
 
   <!-- G24 記録 -->
@@ -385,6 +427,43 @@
     </div>
   </div>
 
+  <!-- G19 パスワードを変える -->
+  <div id="pw" class="dialog" hidden>
+    <form class="dialog-card report" id="pw-form">
+      <h2>パスワードを変える</h2>
+      <input type="text" autocomplete="username" id="pw-user" hidden>
+      <label class="col">いまのパスワード<input id="pw-old" type="password" maxlength="64" autocomplete="current-password"></label>
+      <label class="col">新しいパスワード<input id="pw-new" type="password" maxlength="64" autocomplete="new-password"></label>
+      <label class="col">新しいパスワード（もう一度）<input id="pw-new2" type="password" maxlength="64" autocomplete="new-password"></label>
+      <p class="small">8文字以上で、英字と数字をまぜてください。</p>
+      <p class="err" id="pw-err" hidden></p>
+      <button class="btn" type="submit">変える</button>
+      <button class="btn ghost-s" type="button" id="pw-cancel">やめる</button>
+    </form>
+  </div>
+
+  <!-- G20 退会する -->
+  <div id="del" class="dialog" hidden>
+    <form class="dialog-card report" id="del-form">
+      <h2>退会する</h2>
+      <p class="del-note">退会すると、キャラ・きせかえ・チケット・ジェム・友だちがすべて消えて、もとに戻せません。勉強した時間は、だれのものか分からない形にして地区の集計にだけ残ります。</p>
+      <label class="col">パスワード<input id="del-pw" type="password" maxlength="64" autocomplete="current-password"></label>
+      <label><input type="checkbox" id="del-ok"> 消えることを分かったうえで退会します</label>
+      <p class="err" id="del-err" hidden></p>
+      <button class="btn danger" type="submit">退会する</button>
+      <button class="btn ghost-s" type="button" id="del-cancel">やめる</button>
+    </form>
+  </div>
+
+  <!-- 利用規約など -->
+  <div id="doc" class="dialog" hidden>
+    <div class="dialog-card doc">
+      <h2 id="doc-title"></h2>
+      <div id="doc-body" class="doc-body"></div>
+      <button class="btn" type="button" id="doc-close">とじる</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden></div>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -396,5 +475,6 @@
   <script src="/js/profile.js"></script>
   <script src="/js/friends.js"></script>
   <script src="/js/gacha.js"></script>
+  <script src="/js/settings.js"></script>
 </body>
 </html>

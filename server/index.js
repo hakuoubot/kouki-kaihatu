@@ -40,6 +40,15 @@ app.get('/api/areas', async (req, res) => {
 app.get('/healthz', (req, res) => res.send('ok'));
 // 新規登録に合言葉がいるかどうか（ログイン前に使う）
 app.get('/api/signup-config', (req, res) => res.json({ codeRequired: !!process.env.SIGNUP_CODE }));
+// 退会したあと、ほかの端末に残っているログイン状態は使えないようにする
+app.use('/api', async (req, res, next) => {
+  if (!req.session.userId) return next();
+  try {
+    const [[u]] = await db.query('SELECT is_deleted FROM user_table WHERE user_id = ?', [req.session.userId]);
+    if (u && !u.is_deleted) return next();
+    req.session.destroy(() => res.status(401).json({ error: 'ログインしていません' }));
+  } catch (e) { next(e); }
+});
 app.use('/api', require('./routes/admin').router); // 管理者だけ（/api/admin/...）
 app.use('/api', require('./routes/auth'));
 app.use('/api', require('./routes/rooms'));
@@ -48,6 +57,7 @@ app.use('/api', require('./routes/avatar'));
 app.use('/api', require('./routes/profile'));
 app.use('/api', require('./routes/friends'));
 app.use('/api', require('./routes/gacha'));
+app.use('/api', require('./routes/settings'));
 
 // Socket.IO でもログイン情報を使えるようにする
 io.engine.use(sessionMiddleware);

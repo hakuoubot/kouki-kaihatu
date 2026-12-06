@@ -1,6 +1,6 @@
 // 画面の切りかえと、サーバーとのやりとり
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet'];
+const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks'];
 const show = (id) => { SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
 let toastTimer;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 2400); }
@@ -41,7 +41,6 @@ $('su-btn').onclick = async () => {
     }));
   } catch (e) { toast(e.message); }
 };
-$('logout').onclick = async () => { await api('/logout', {}); location.reload(); };
 
 async function enter(user) {
   me = { userId: user.userId ?? user.user_id, nickname: user.nickname, avatar: null };
@@ -206,7 +205,7 @@ function connect() {
   socket.on('chat', (c) => { addChat(c); Room.say(c.userId, c.body); });
   socket.on('stamp', (s) => {
     Room.fx(s.to, 'cheer');
-    if (s.to === me.userId) toast(`${s.fromName}さんから「${s.label}」が届きました`);
+    if (s.to === me.userId && !s.quiet) toast(`${s.fromName}さんから「${s.label}」が届きました`);
     if (s.from === me.userId) toast(`「${s.label}」を送りました`);
   });
   socket.on('friend_update', (u) => Friends.update(u));
