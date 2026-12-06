@@ -50,7 +50,7 @@ router.post('/settings/notify', need, async (req, res) => {
 router.post('/settings/password', need, async (req, res) => {
   const { oldPassword, newPassword } = req.body || {};
   const pw = String(newPassword || '');
-  // 新規登録と同じルール（8文字以上）に、英字と数字をまぜるルールを足す（画面設計書 G19）
+  // 新規登録と同じルール（8文字以上・英字と数字をまぜる。画面設計書 G19）
   if (pw.length < 8 || pw.length > 64 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) {
     return res.status(400).json({ error: '新しいパスワードは8文字以上で、英字と数字をまぜてください' });
   }
