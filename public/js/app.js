@@ -186,11 +186,22 @@ function connect() {
     const seated = s.members.filter((m) => m.seat != null).length;
     $('room-count').textContent = `${s.members.length}人 ・ 勉強中${seated}`;
   });
-  socket.on('sat', () => { seatedAt = Date.now(); awayMs = 0; awaySince = null; setSeated(true); toast('着席しました。タイマーが動きはじめます'); });
+  socket.on('sat', () => {
+    seatedAt = Date.now(); awayMs = 0; awaySince = null; setSeated(true); toast('着席しました。タイマーが動きはじめます');
+    // 前回えらんだ教科をそのまま使う（内容は毎回からっぽ。ボタンからいつでも変えられる）
+    studying = { subject: localStorage.getItem('sn-subject') || null, memo: null };
+    showStudying();
+    if (studying.subject) socket.emit('subject', studying, () => {});
+  });
   socket.on('result', (r) => {
     setSeated(false);
+    $('subj').hidden = true;
     $('res-min').textContent = r.minutes;
     $('res-tk').textContent = r.tickets > 0 ? `チケットを ${r.tickets}枚 もらいました` : '30分ごとにチケットがもらえます';
+    // 記録が残るとき（1分以上）だけ、教科・内容をここでも直せる
+    resultRec = r.minutes > 0 && r.sessionId ? { id: r.sessionId, subject: r.subject, memo: r.memo || '' } : null;
+    $('res-subj').hidden = !resultRec;
+    if (resultRec) { resultPick = subjectChips($('res-chips'), r.subject); $('res-memo').value = r.memo || ''; }
     $('result').hidden = false;
   });
   socket.on('error_msg', (t) => toast(t));
@@ -240,7 +251,58 @@ $('back-lobby').onclick = () => {
   show('lobby'); $('create').hidden = false; // 作る画面にもどる（入力はそのまま）
 };
 $('stand-btn').onclick = () => socket.emit('stand');
-$('res-ok').onclick = () => ($('result').hidden = true);
+$('res-ok').onclick = async () => {
+  $('result').hidden = true;
+  if (!resultRec) return;
+  const subject = resultPick(), memo = $('res-memo').value.trim();
+  if (subject === resultRec.subject && memo === resultRec.memo) return;
+  try {
+    await api(`/records/${resultRec.id}/subject`, { subject, memo });
+    if (subject) localStorage.setItem('sn-subject', subject);
+    toast('記録に教科をつけました');
+  } catch (e) { toast(e.message); }
+};
+
+// ---------- なにを勉強する？（教科・内容） ----------
+let studying = { subject: null, memo: null }, resultRec = null, resultPick = () => null, subjPick = () => null;
+// 教科のチップを box に出す。もう一度押すと外れる。えらんでいる教科を返す関数を返す
+function subjectChips(box, selected) {
+  let cur = selected || null;
+  box.textContent = '';
+  Subjects.LIST.forEach((name) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+    b.setAttribute('aria-pressed', String(name === cur));
+    b.onclick = () => {
+      cur = cur === name ? null : name;
+      box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.textContent === cur)));
+    };
+    box.append(b);
+  });
+  return () => cur;
+}
+function showStudying() {
+  const b = $('subj-btn'), t = [studying.subject, studying.memo].filter(Boolean).join(' ・ ');
+  b.textContent = t ? `${t}（タップで変える）` : 'なにを勉強する？（タップしてえらぶ）';
+  b.classList.toggle('set', !!t);
+}
+$('subj-btn').onclick = () => {
+  subjPick = subjectChips($('subj-chips'), studying.subject);
+  $('subj-memo').value = studying.memo || '';
+  $('subj').hidden = false;
+};
+$('subj-cancel').onclick = () => ($('subj').hidden = true);
+$('subj-form').onsubmit = (e) => {
+  e.preventDefault();
+  const body = { subject: subjPick(), memo: $('subj-memo').value.trim() };
+  socket.emit('subject', body, (r) => {
+    if (!r || r.error) return toast(r?.error || 'エラーが起きました');
+    studying = { subject: r.subject, memo: r.memo };
+    if (r.subject) localStorage.setItem('sn-subject', r.subject); else localStorage.removeItem('sn-subject');
+    showStudying();
+    $('subj').hidden = true;
+    toast(r.memo && r.memo !== body.memo ? '連絡先などをかくして保存しました' : '記録に教科をつけました');
+  });
+};
 
 // ---------- チャット ----------
 function addChat(c) {

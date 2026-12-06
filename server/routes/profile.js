@@ -1,7 +1,7 @@
 // プロフィール（G12）と 記録（G24）の API
 //  GET  /api/profile          自分のプロフィール + 目標の選択肢 + これまでの勉強
 //  POST /api/profile          プロフィールを保存（なまえ・@ユーザー名・学年・市町村・市町村表示・ひとこと・目標）
-//  GET  /api/records          自分の記録（合計・この7日間・連続日数・いちばん長い日・さいきんの記録）
+//  GET  /api/records          自分の記録（合計・この7日間・連続日数・いちばん長い日・さいきんの記録（教科・内容）・教科ごとの時間）
 //  POST /api/records/share    記録をタイムラインに出すか
 const express = require('express');
 const db = require('../db');
@@ -123,14 +123,23 @@ router.get('/records', need, async (req, res) => {
     const d = stats.ymd(t0 - i * 86400000);
     week.push({ date: d, minutes: s.days.get(d) || 0 });
   }
+  // さいきんの記録は「なにを勉強したか」（教科・内容）を出す。部屋の名前は出さない
   const [recent] = await db.query(
-    `SELECT DATE_FORMAT(s.started_at, '%Y-%m-%d %H:%i') AS startedAt, s.study_minutes AS minutes, r.room_name AS roomName
-       FROM study_session_table s LEFT JOIN room_table r USING (room_id)
+    `SELECT s.session_id AS id, DATE_FORMAT(s.started_at, '%Y-%m-%d %H:%i') AS startedAt, s.study_minutes AS minutes, s.subject, s.memo,
+            (SELECT COUNT(*) FROM cheer_table c WHERE c.session_id = s.session_id) AS cheers
+       FROM study_session_table s
       WHERE s.user_id = ? AND s.study_minutes > 0 ORDER BY s.started_at DESC LIMIT 10`, [uid]);
+  // 教科ごとの時間（この30日間）。教科をえらばなかった記録は「教科なし」
+  const [bySubject] = await db.query(
+    `SELECT COALESCE(subject, '') AS subject, SUM(study_minutes) AS minutes FROM study_session_table
+      WHERE user_id = ? AND study_minutes > 0 AND started_at >= CURDATE() - INTERVAL 29 DAY
+      GROUP BY COALESCE(subject, '') ORDER BY minutes DESC`, [uid]);
   const [[u]] = await db.query('SELECT share_timeline FROM user_table WHERE user_id = ?', [uid]);
   res.json({
     totalMinutes: s.totalMinutes, streakDays: s.streakDays, bestDayMinutes: s.bestDayMinutes,
-    weekMinutes: week.reduce((a, w) => a + w.minutes, 0), week, recent, shareTimeline: !!u?.share_timeline,
+    weekMinutes: week.reduce((a, w) => a + w.minutes, 0), week, shareTimeline: !!u?.share_timeline,
+    recent: recent.map((r) => ({ ...r, cheers: Number(r.cheers) })),
+    bySubject: bySubject.map((b) => ({ subject: b.subject, minutes: Number(b.minutes) })),
   });
 });
 

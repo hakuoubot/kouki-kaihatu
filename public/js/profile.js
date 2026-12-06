@@ -139,15 +139,121 @@
       ch.append(col);
     });
     ch.setAttribute('aria-label', 'この7日間の日ごとの勉強時間: ' + r.week.map((w) => `${w.date.slice(5)} ${mins(w.minutes)}`).join('、'));
+    // 教科ごと（この30日間）
+    const sb = $('lg-subj'); sb.textContent = '';
+    const smax = Math.max(1, ...r.bySubject.map((b) => b.minutes));
+    if (!r.bySubject.length) sb.innerHTML = '<p class="small">この30日間の記録はまだありません</p>';
+    r.bySubject.forEach((b) => {
+      const row = document.createElement('div'); row.className = 'row' + (b.subject ? '' : ' none');
+      const n = document.createElement('span'); n.textContent = b.subject || '教科なし';
+      const bar = document.createElement('div'); bar.className = 'bar'; bar.style.width = Math.round((b.minutes / smax) * 100) + '%';
+      const v = document.createElement('b'); v.textContent = mins(b.minutes);
+      row.append(n, bar, v); sb.append(row);
+    });
+    if (r.bySubject.some((b) => !b.subject)) {
+      const p = document.createElement('p'); p.className = 'small'; p.textContent = '席に座っている間に「なにを勉強する？」から教科をえらべます';
+      sb.append(p);
+    }
+    // さいきんの記録: なにを勉強したか（教科・内容）を先に出す
     const list = $('lg-list'); list.textContent = '';
     if (!r.recent.length) list.innerHTML = '<p class="small">まだ記録がありません。部屋で席に座ると記録されます</p>';
     r.recent.forEach((s) => {
       const [, mo, da] = s.startedAt.slice(0, 10).split('-').map(Number);
       const row = document.createElement('div');
       const label = document.createElement('span');
-      label.textContent = `${mo}月${da}日（${WD[weekday(s.startedAt.slice(0, 10))]}）${s.startedAt.slice(11)} ・ ${s.roomName || '部屋'}`;
+      const what = document.createElement('span'); what.className = 'what';
+      what.textContent = s.subject || '教科なし';
+      if (s.memo) { const m = document.createElement('small'); m.textContent = ' ・ ' + s.memo; what.append(m); }
+      label.append(what, document.createElement('br'),
+        document.createTextNode(`${mo}月${da}日（${WD[weekday(s.startedAt.slice(0, 10))]}）${s.startedAt.slice(11)}`));
+      if (s.cheers) { const c = document.createElement('span'); c.className = 'chr'; c.textContent = `がんばれ ${s.cheers}`; label.append(c); }
       const b = document.createElement('b'); b.textContent = mins(s.minutes);
       row.append(label, b); list.append(row);
+    });
+  }
+
+  // ---------- タイムライン（同じ目標の人・友だち） ----------
+  let lseg = 'me', tlGoal = 0;
+  function setSeg(seg) {
+    lseg = seg;
+    document.querySelectorAll('[data-lseg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lseg === seg)));
+    $('lg-me').hidden = seg !== 'me';
+    $('lg-tl').hidden = seg === 'me';
+    if (seg === 'me') openLog(); else loadTimeline();
+  }
+  document.querySelectorAll('[data-lseg]').forEach((b) => (b.onclick = () => setSeg(b.dataset.lseg)));
+  function when(at) {
+    const [, mo, da] = at.slice(0, 10).split('-').map(Number);
+    const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+    const yest = new Date(Date.now() + 9 * 3600000 - 86400000).toISOString().slice(0, 10);
+    const d = at.slice(0, 10) === today ? '今日' : at.slice(0, 10) === yest ? '昨日' : `${mo}月${da}日（${WD[weekday(at.slice(0, 10))]}）`;
+    return `${d} ${at.slice(11)}`;
+  }
+  async function loadTimeline() {
+    const seg = lseg, box = $('tl-list'), head = $('tl-head'), filter = $('tl-filter'), note = $('tl-note');
+    box.innerHTML = '<p class="small">読みこみ中…</p>';
+    let r;
+    try { r = await api(`/timeline?kind=${seg}` + (seg === 'goal' && tlGoal ? `&goal=${tlGoal}` : '')); } catch (e) { box.textContent = ''; return toast(e.message); }
+    if (seg !== lseg) return; // 読みこみ中に切りかえた
+    box.textContent = ''; filter.textContent = '';
+    if (seg === 'goal') {
+      if (tlGoal && !r.goals.some((g) => g.id === tlGoal)) tlGoal = 0;
+      head.textContent = 'あなたの目標: ' + (r.goals.length ? r.goals.length + '個' : 'まだ選んでいません');
+      filter.hidden = !r.goals.length;
+      [{ id: 0, name: 'すべて' }, ...r.goals].forEach((g) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = g.name;
+        b.setAttribute('aria-pressed', String(g.id === tlGoal));
+        b.onclick = () => { tlGoal = g.id; loadTimeline(); };
+        filter.append(b);
+      });
+      note.textContent = '目標はプロフィールでいくつでも選べます。記録をタイムラインに出している人の、この7日間の記録だけが出ます。';
+      if (!r.goals.length) {
+        box.innerHTML = '<p class="fr-empty">プロフィールで目標を選ぶと、同じ目標の人の記録が見られます</p>';
+        const go = document.createElement('button'); go.type = 'button'; go.className = 'btn'; go.textContent = 'プロフィールで目標をえらぶ';
+        go.onclick = openProfile; box.append(go);
+        return;
+      }
+    } else {
+      head.textContent = '友だちの記録';
+      filter.hidden = true;
+      note.textContent = '友だちの記録は、本人がタイムラインに出しているときだけ、この7日間の分が出ます。';
+    }
+    if (!r.items.length) {
+      box.innerHTML = `<p class="fr-empty">${r.noFriends ? 'まだ友だちがいません。「友だち」から追加しよう' : 'この7日間の記録はまだありません'}</p>`;
+      return;
+    }
+    r.items.forEach((it) => {
+      const row = document.createElement('div'); row.className = 'tl-item';
+      row.append(Friends.face(it.avatar));
+      const body = document.createElement('div'); body.className = 'body';
+      const top = document.createElement('div');
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = it.nickname;
+      const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = [it.town, when(it.at)].filter(Boolean).join(' ・ ');
+      top.append(nm, meta);
+      const txt = document.createElement('div'); txt.className = 'txt';
+      const what = (it.subject || '') + (it.memo ? (it.subject ? '（' + it.memo + '）' : it.memo) : '');
+      txt.append(document.createTextNode(what ? what + 'を ' : ''));
+      const m = document.createElement('b'); m.textContent = mins(it.minutes);
+      txt.append(m, document.createTextNode(' 勉強しました'));
+      body.append(top, txt);
+      if (it.goals.length) {
+        const tags = document.createElement('div'); tags.className = 'tags';
+        it.goals.forEach((g) => { const t = document.createElement('span'); t.className = 'tag'; t.textContent = g; tags.append(t); });
+        body.append(tags);
+      }
+      const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cheer';
+      const paint = () => { cb.setAttribute('aria-pressed', String(it.cheered)); cb.textContent = `がんばれ ${it.cheers}`; };
+      paint();
+      cb.onclick = async () => {
+        cb.disabled = true;
+        try {
+          const res = await api(`/timeline/${it.id}/cheer`, {});
+          it.cheered = res.cheered; it.cheers = res.cheers; paint();
+          if (res.cheered) toast(`${it.nickname}さんに「がんばれ」を送りました`);
+        } catch (e) { toast(e.message); } finally { cb.disabled = false; }
+      };
+      body.append(cb);
+      row.append(body); box.append(row);
     });
   }
   $('lg-share').onchange = async (e) => {
@@ -156,6 +262,6 @@
       toast(r.shareTimeline ? '記録をタイムラインに出します' : '記録をタイムラインに出さないようにしました');
     } catch (err) { e.target.checked = !e.target.checked; toast(err.message); }
   };
-  $('to-log').onclick = openLog;
+  $('to-log').onclick = () => setSeg('me');
   $('lg-back').onclick = () => openLobby();
 })();

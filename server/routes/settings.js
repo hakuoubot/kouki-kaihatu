@@ -63,7 +63,7 @@ router.post('/settings/password', need, async (req, res) => {
 
 // 退会（user_table は消さずに is_deleted を立てる）
 //  消すもの: ログインID・ユーザー名・なまえ・ひとこと・パスワード（ほかの人が同じIDを使えるように別の値に置きかえる）、
-//            キャラ・きせかえ・チケット・ジェム・目標・友だち・ブロック・参加中の部屋・自分が作った部屋
+//            キャラ・きせかえ・チケット・ジェム・目標・友だち・ブロック・送ったがんばれ・参加中の部屋・自分が作った部屋
 //  残すもの: 勉強の記録・調査の答え・学年・市町村（だれのものか分からない形で、地区の集計にだけ使う）、
 //            チャット・通報（運営が通報を確認するため）、購入の記録
 router.post('/settings/delete', need, async (req, res) => {
@@ -90,6 +90,7 @@ router.post('/settings/delete', need, async (req, res) => {
     await conn.query(
       `UPDATE friend_table SET status = 3, responded_at = NOW() WHERE status IN (1, 2) AND (from_user_id = ? OR to_user_id = ?)`, [uid, uid]);
     await conn.query('DELETE FROM block_table WHERE blocker_user_id = ? OR blocked_user_id = ?', [uid, uid]);
+    await conn.query('DELETE FROM cheer_table WHERE from_user_id = ?', [uid]); // 送った「がんばれ」
     for (const t of ['avatar_table', 'user_skin_table', 'wallet_table', 'user_goal_table', 'room_member_table', 'notice_read_table']) {
       await conn.query(`DELETE FROM ${t} WHERE user_id = ?`, [uid]);
     }
