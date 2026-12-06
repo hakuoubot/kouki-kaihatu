@@ -15,7 +15,7 @@ router.post('/avatar', need, async (req, res) => {
   const av = avatar.validate(req.body && req.body.avatar);
   if (!av) return res.status(400).json({ error: 'えらべない見た目がふくまれています' });
   await avatar.save(req.session.userId, av);
-  res.json({ avatar: av });
+  res.json({ avatar: await avatar.load(req.session.userId) }); // 着ているきせかえもいっしょに返す
 });
 
 module.exports = router;

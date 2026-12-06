@@ -1,4 +1,5 @@
-// G15 キャラ作成（かみ・かお・ふく・こもの）。見た目と選択肢は chara.js
+// G15 キャラ作成（かみ・かお・ふく）。見た目と選択肢は chara.js。
+// こものは最初は無し（ガチャで手に入れて、きせかえ画面で着る）。ここではガチャのふくを脱いだ制服の姿を見せる
 // 使い方: CharaMaker.open({ initial, first, onSave(avatar), onCancel() })
 window.CharaMaker = (function () {
   const $ = (id) => document.getElementById(id);
@@ -60,10 +61,10 @@ window.CharaMaker = (function () {
     const el = $('ch-presets'); el.textContent = '';
     Chara.PRESETS.forEach((p) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ch-chip'; b.textContent = p.name;
-      b.onclick = () => { cur = Chara.normalize(p); pv.greet = 1.2; buildOpts(); }; el.append(b);
+      b.onclick = () => { cur = Object.assign(Chara.normalize(p), { acc: cur.acc }); pv.greet = 1.2; buildOpts(); }; el.append(b);
     });
     const r = document.createElement('button'); r.type = 'button'; r.className = 'ch-chip'; r.textContent = '🎲 おまかせ';
-    r.onclick = () => { cur = Chara.random(); pv.greet = 1.2; buildOpts(); }; el.append(r);
+    r.onclick = () => { cur = Object.assign(Chara.random(), { acc: cur.acc }); pv.greet = 1.2; buildOpts(); }; el.append(r);
   }
 
   function init() {
@@ -83,6 +84,7 @@ window.CharaMaker = (function () {
       if (!ready) { init(); ready = true; }
       o = opts || {};
       cur = Chara.normalize(o.initial || Chara.random());
+      cur.outfit = 'none'; // 制服・私服の選択が見えるように、ガチャのふくはここでは着ない（保存しても、着ているきせかえはそのまま）
       tab = 0; pv.greet = 1.2;
       $('ch-title').textContent = o.first ? 'キャラをつくろう' : 'キャラをかえる';
       $('ch-cancel').hidden = !!o.first;

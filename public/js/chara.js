@@ -3,7 +3,8 @@
 //   Chara.drawChar(ctx, pose, ch) : 足もとが (0,0)、上がマイナス。頭のてっぺんは約 -83
 //   Chara.pose(state, t, opts)    : state = 'stand' | 'walk' | 'sit' のポーズ
 //   Chara.normalize(obj)          : 選べる値だけにそろえる（ちがう値は初期値に）
-//   Chara.SCHEMA                  : キャラ作成画面のタブと選択肢
+//   Chara.SCHEMA                  : キャラ作成画面のタブと選択肢（こものは無し。こもの・ふくはガチャで手に入れる）
+//   Chara.ITEMS                   : ガチャで出るきせかえ（cat: 'fuku' | 'komono'）。ch.acc / ch.outfit に key を入れると着る
 (function (root) {
 const OL='#3A2620', LW=1.9;
 function mixc(a,b,t){const p=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');}
@@ -18,7 +19,7 @@ const PAL={
   sock:['#2E3550','#FFFFFF','#272A35','#B04A4A']
 };
 const PRESETS=[
- {id:'haruka',name:'はるか',style:'bob',hair:'#C86A3C',eyeShape:'anime',eye:'#8A4421',mouth:'open',skin:'#FFE6D2',top:'blazer',topC:'#4A78B8',bottom:'plaid',bottomC:'#8C90A6',sock:'#2E3550',acc:'pin'},
+ {id:'haruka',name:'はるか',style:'bob',hair:'#C86A3C',eyeShape:'anime',eye:'#8A4421',mouth:'open',skin:'#FFE6D2',top:'blazer',topC:'#4A78B8',bottom:'plaid',bottomC:'#8C90A6',sock:'#2E3550',acc:'none'},
  {id:'sota',name:'そうた',style:'spiky',hair:'#2E2C3C',eyeShape:'dot',eye:'#2E2C3C',mouth:'grin',skin:'#F6D2B4',top:'gakuran',topC:'#272A35',bottom:'pants',bottomC:'#272A35',sock:'#272A35',acc:'none'},
  {id:'mio',name:'みお',style:'twin',hair:'#54406A',eyeShape:'anime',eye:'#3B6FD8',mouth:'small',skin:'#FFE6D2',top:'sailor',topC:'#27375F',bottom:'skirt',bottomC:'#27375F',sock:'#FFFFFF',acc:'none'}
 ];
@@ -36,13 +37,20 @@ function drawLeg(c,ch){
 }
 function drawArm(c,ch){
   const d=shade(ch.topC,-0.25);
-  rr(c,-3.3,-2,6.6,14,3.2);fs(c,ch.topC);
+  const base=ch.top==='vest'||ch.top==='border'?'#F7F7F4':ch.topC;
+  if(ch.top==='idol'){ell(c,0,1,5.2,4.6);fs(c,'#FFFFFF');}
+  rr(c,-3.3,-2,6.6,14,3.2);fs(c,base);
+  if(ch.top==='border')[1.5,5,8.5].forEach(y=>ln(c,[[-3,y],[3,y]],ch.topC,1.5));
+  if(ch.top==='cardigan'||ch.top==='pajama'||ch.top==='robe')ln(c,[[-3,9.6],[3,9.6]],ch.top==='robe'?'#E8C25A':ch.top==='pajama'?'#FFFFFF':d,1.6);
+  if(ch.top==='happi'){rr(c,-4.6,-2,9.2,11,3);fs(c,ch.topC);ln(c,[[-4.2,8.6],[4.2,8.6]],'#FFFFFF',1.3);}
   if(ch.top==='sailor')ln(c,[[-3,9.5],[3,9.5]],'#FFFFFF',1.4);
   if(ch.top==='blazer'||ch.top==='hoodie')ln(c,[[-3,9.8],[3,9.8]],d,1.6);
   if(ch.top==='gakuran'){ell(c,1.6,9.6,0.9,0.9);c.fillStyle='#E8C25A';c.fill();}
   if(ch.top==='jersey'){ln(c,[[-1.2,-1],[-1.2,10]],'#FFFFFF',1.3);ln(c,[[1.2,-1],[1.2,10]],'#FFFFFF',1.3);}
   ell(c,0,14.6,3.7,3.7);fs(c,ch.skin);
 }
+function torsoPath(c){c.beginPath();c.moveTo(-10,1);c.lineTo(10,1);c.quadraticCurveTo(10.6,-11,8.6,-22.5);c.lineTo(-8.6,-22.5);c.quadraticCurveTo(-10.6,-11,-10,1);c.closePath();}
+function star(c,x,y,r){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*0.45:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}c.closePath();}
 function drawTorso(c,ch){ // origin hip, up negative
   const d=shade(ch.topC,-0.25), light=shade(ch.topC,0.5)==='#ffffff';
   if(!skirtish(ch)){rr(c,-10,-3,20,5,2);fs(c,ch.bottomC);}
@@ -70,9 +78,44 @@ function drawTorso(c,ch){ // origin hip, up negative
     c.beginPath();c.moveTo(-5,-22.5);c.lineTo(0,-17);c.lineTo(5,-22.5);c.closePath();fs(c,'#FFFFFF');
     ln(c,[[0,-17],[0,0]],light?OL:'#FFFFFF',1.2);
   }
+  else if(ch.top==='cardigan'){
+    c.beginPath();c.moveTo(-5,-22.5);c.lineTo(0,-13);c.lineTo(5,-22.5);c.closePath();fs(c,'#FFFFFF');
+    ln(c,[[-4.6,-22],[0,-13],[0,0]],d,1.3);ln(c,[[4.6,-22],[0,-13]],d,1.3);
+    [-10,-5.5,-1].forEach(y=>{ell(c,-1.8,y,1.1,1.1);c.fillStyle='#FFFFFF';c.fill();c.strokeStyle=OL;c.lineWidth=0.8;c.stroke();});
+    ln(c,[[-9.6,-2],[9.6,-2]],d,1.4);
+  } else if(ch.top==='border'){
+    c.save();torsoPath(c);c.clip();c.fillStyle='#F7F7F4';c.fillRect(-12,-24,24,26);
+    [-19,-14,-9,-4].forEach(y=>{c.fillStyle=ch.topC;c.fillRect(-12,y,24,2.4);});c.restore();
+    torsoPath(c);c.strokeStyle=OL;c.lineWidth=LW;c.stroke();
+    c.beginPath();c.arc(0,-22.5,4.5,0,Math.PI);c.strokeStyle=OL;c.lineWidth=1.2;c.stroke();
+  } else if(ch.top==='vest'){
+    c.save();torsoPath(c);c.clip();c.fillStyle='#F7F7F4';c.fillRect(-12,-24,24,26);c.restore();torsoPath(c);c.strokeStyle=OL;c.lineWidth=LW;c.stroke();
+    c.beginPath();c.moveTo(-9.4,-17);c.lineTo(-6,-22.5);c.lineTo(0,-11);c.lineTo(6,-22.5);c.lineTo(9.4,-17);c.quadraticCurveTo(10.6,-8,10,1);c.lineTo(-10,1);c.quadraticCurveTo(-10.6,-8,-9.4,-17);c.closePath();fs(c,ch.topC);
+    for(let y=-14;y<=-2;y+=3)ln(c,[[-8,y],[-3,y]],d,0.8),ln(c,[[3,y],[8,y]],d,0.8);
+    c.beginPath();c.moveTo(-1.6,-21);c.lineTo(1.6,-21);c.lineTo(1.2,-13);c.lineTo(0,-11.5);c.lineTo(-1.2,-13);c.closePath();fs(c,'#B04A4A');
+  } else if(ch.top==='pajama'){
+    c.beginPath();c.moveTo(-6,-22.5);c.lineTo(0,-14);c.lineTo(6,-22.5);c.strokeStyle='#FFFFFF';c.lineWidth=1.8;c.stroke();
+    ln(c,[[0,-14],[0,0]],'#FFFFFF',1.2);ln(c,[[-9.8,-1],[9.8,-1]],'#FFFFFF',1.4);
+    rr(c,3,-10,5,5,1);c.strokeStyle='#FFFFFF';c.lineWidth=1;c.stroke();
+    c.fillStyle='#FFF3B0';[[-6,-17],[-4,-7],[5,-17.5]].forEach(([x,y])=>{star(c,x,y,1.8);c.fill();});
+  } else if(ch.top==='happi'){
+    c.beginPath();c.moveTo(-6.5,-22.5);c.lineTo(-1,-3);c.lineTo(1,-3);c.lineTo(6.5,-22.5);c.lineTo(3.5,-22.5);c.lineTo(0,-8);c.lineTo(-3.5,-22.5);c.closePath();fs(c,'#FFFFFF');
+    rr(c,-10.2,-6.5,20.4,4.5,1.5);fs(c,'#C83C3C');
+    c.fillStyle='#FFFFFF';[[-7,-14],[6.5,-15],[-6,-1],[6,0]].forEach(([x,y])=>{ell(c,x,y,1.2,1.2);c.fill();});
+  } else if(ch.top==='idol'){
+    c.beginPath();for(let i=0;i<=6;i++){const x=-7+i*2.33;c.lineTo(x,i%2?-19:-22.5);}c.strokeStyle='#FFFFFF';c.lineWidth=2.4;c.stroke();
+    c.beginPath();c.moveTo(0,-16);c.lineTo(-6,-19.5);c.lineTo(-6,-12.5);c.closePath();fs(c,'#FFFFFF');
+    c.beginPath();c.moveTo(0,-16);c.lineTo(6,-19.5);c.lineTo(6,-12.5);c.closePath();fs(c,'#FFFFFF');ell(c,0,-16,1.8,1.8);fs(c,'#FFD25A');
+    [-9,-5].forEach(y=>{ell(c,0,y,1.1,1.1);fs(c,'#FFD25A');});
+  } else if(ch.top==='robe'){
+    c.beginPath();c.moveTo(-11,-22);c.quadraticCurveTo(0,-12,11,-22);c.lineTo(9,-24);c.lineTo(-9,-24);c.closePath();fs(c,shade(ch.topC,-0.3));
+    ln(c,[[-9,-21.5],[0,-14.5],[9,-21.5]],'#E8C25A',1.3);ln(c,[[0,-14.5],[0,0]],'#E8C25A',1.3);ln(c,[[-9.8,-1],[9.8,-1]],'#E8C25A',1.3);
+    c.fillStyle='#FFE27A';star(c,-5,-8,2.4);c.fill();star(c,5.5,-5,1.6);c.fill();
+  }
   if(skirtish(ch)){
     c.beginPath();c.moveTo(-10,-1.5);c.lineTo(10,-1.5);c.lineTo(13.5,8);c.lineTo(-13.5,8);c.closePath();fs(c,ch.bottomC);
     const pl=shade(ch.bottomC,-0.3);
+    if(ch.top==='idol'){c.beginPath();for(let i=0;i<=10;i++){const x=-13.5+i*2.7;c.lineTo(x,i%2?6:9);}c.strokeStyle='#FFFFFF';c.lineWidth=2.2;c.stroke();}
     if(ch.bottom==='plaid'){ln(c,[[-12,3.2],[12,3.2]],pl,1.2);[-6,0,6].forEach(x=>ln(c,[[x*0.95,-1],[x*1.25,7.5]],pl,1.1));}
     else{[-6,0,6].forEach(x=>ln(c,[[x*0.95,-1],[x*1.25,7.5]],pl,1.1));}
   }
@@ -349,6 +392,24 @@ function drawHead(c,ch,blink){ // origin neck, up negative
   if(a==='band'){c.beginPath();c.arc(0.5,-21,24.5,Math.PI*1.08,Math.PI*1.92);c.strokeStyle=OL;c.lineWidth=6.4;c.stroke();c.strokeStyle='#FFFFFF';c.lineWidth=3.6;c.stroke();}
   if(a==='knit'){c.beginPath();c.arc(0.5,-28,25,Math.PI,Math.PI*2);c.closePath();fs(c,'#E5534B');rr(c,-25.5,-31,52,7,3.5);fs(c,'#F4F4F4');ell(c,0.5,-55,5,5);fs(c,'#F4F4F4');
     [-14,-6,2,10,18].forEach(x=>ln(c,[[x,-34],[x+1,-46]],shade('#E5534B',-0.25),1.2));}
+  if(a==='flower'){c.save();c.translate(-16,-31);for(let i=0;i<5;i++){const q=i*Math.PI*2/5;ell(c,Math.cos(q)*3.6,Math.sin(q)*3.6,2.8,2.8);fs(c,'#FFB7CC');}ell(c,0,0,1.8,1.8);c.fillStyle='#F2B33D';c.fill();c.restore();}
+  if(a==='hachimaki'){rr(c,-24.5,-36,50,7.5,3);fs(c,'#FFFFFF');
+    c.save();c.translate(23,-32);[[-0.5,1],[0.4,1]].forEach(([r,k])=>{c.save();c.rotate(r);rr(c,0,-2,11,4,2);fs(c,'#FFFFFF');c.restore();});c.restore();
+    c.fillStyle='#D8283A';c.font='bold 6px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('合格',0.5,-32);}
+  if(a==='nightcap'){c.beginPath();c.moveTo(-25,-30);c.quadraticCurveTo(-18,-58,6,-56);c.quadraticCurveTo(30,-56,36,-34);c.lineTo(31,-33);c.quadraticCurveTo(24,-46,14,-40);c.quadraticCurveTo(24,-34,26,-30);c.closePath();fs(c,'#A08CE0');
+    rr(c,-26,-33,53,6.5,3.2);fs(c,'#FFFFFF');ell(c,35,-31,4.4,4.4);fs(c,'#FFFFFF');
+    c.fillStyle='#FFF3B0';star(c,-8,-44,2.4);c.fill();star(c,4,-50,1.8);c.fill();}
+  if(a==='cat'){[1,-1].forEach(m=>{c.save();c.translate(0.5+m*14,-42);c.scale(m,1);c.rotate(0.25);
+    c.beginPath();c.moveTo(-7,4);c.lineTo(2,-13);c.lineTo(8,3);c.closePath();fs(c,ch.hair);
+    c.beginPath();c.moveTo(-3.5,2.5);c.lineTo(1.8,-7.5);c.lineTo(5,2);c.closePath();c.fillStyle='#FFB7CC';c.fill();c.restore();});}
+  if(a==='ribbon'){c.save();c.translate(15,-44);c.rotate(0.35);
+    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-10,-12,-13,-2);c.quadraticCurveTo(-10,7,0,0);c.closePath();fs(c,'#E5534B');
+    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(10,-12,13,-2);c.quadraticCurveTo(10,7,0,0);c.closePath();fs(c,'#E5534B');
+    ln(c,[[-2,2],[-5,10]],OL,3.6);ln(c,[[-2,2],[-5,10]],'#E5534B',1.8);ln(c,[[2,2],[5,10]],OL,3.6);ln(c,[[2,2],[5,10]],'#E5534B',1.8);
+    ell(c,0,0,3,2.8);fs(c,'#F07A70');c.restore();}
+  if(a==='wizard'){c.beginPath();c.moveTo(-17,-40);c.quadraticCurveTo(-4,-60,4,-82);c.quadraticCurveTo(10,-70,22,-66);c.quadraticCurveTo(14,-60,18,-40);c.closePath();fs(c,'#2E3F78');
+    ell(c,0.5,-39,31,6.5);fs(c,'#2E3F78');rr(c,-16,-46,34,5.5,1.5);fs(c,'#E8C25A');
+    c.fillStyle='#FFE27A';star(c,2,-58,3.2);c.fill();star(c,-6,-50,1.8);c.fill();star(c,9,-70,1.6);c.fill();}
   if(a==='phones'){c.beginPath();c.arc(0.5,-22,28,Math.PI*1.05,Math.PI*1.95);c.strokeStyle=OL;c.lineWidth=5.4;c.stroke();c.strokeStyle='#3A3F57';c.lineWidth=3;c.stroke();
     rr(c,-30,-24,8,13,3.5);fs(c,'#7FD0E8');rr(c,23,-24,8,13,3.5);fs(c,'#7FD0E8');}
 }
@@ -393,16 +454,45 @@ const SCHEMA=[
    {key:'topC',label:'上の色',colors:PAL.top},
    {key:'bottom',label:'下',opts:[['plaid','チェックスカート'],['skirt','スカート'],['pants','ズボン']]},
    {key:'bottomC',label:'下の色',colors:PAL.bottom},
-   {key:'sock',label:'くつした',colors:PAL.sock,when:ch=>ch.bottom!=='pants'}]},
- {tab:'こもの',groups:[
-   {key:'acc',label:'こもの',opts:[['none','なし'],['pin','ヘアピン'],['glasses','メガネ'],['band','カチューシャ'],['knit','ニット帽'],['phones','ヘッドホン']]}]}
+   {key:'sock',label:'くつした',colors:PAL.sock,when:ch=>ch.bottom!=='pants'}]}
 ];
+// ガチャで出るきせかえ。rarity 1=N 2=R 3=SR 4=SSR、limited=勉強限定（チケットで引いたときだけ出る）
+// komono は ch.acc に key、fuku は ch.outfit に key を入れると着る（fuku は上の服・下の服をまるごと置きかえる）
+const ITEMS=[
+ {key:'pin',cat:'komono',name:'ヘアピン',rarity:1},
+ {key:'glasses',cat:'komono',name:'メガネ',rarity:1},
+ {key:'flower',cat:'komono',name:'桜のかみかざり',rarity:1},
+ {key:'band',cat:'komono',name:'カチューシャ',rarity:2},
+ {key:'knit',cat:'komono',name:'ニット帽',rarity:2},
+ {key:'nightcap',cat:'komono',name:'ナイトキャップ',rarity:2},
+ {key:'phones',cat:'komono',name:'ヘッドホン',rarity:3},
+ {key:'cat',cat:'komono',name:'ねこみみ',rarity:3},
+ {key:'ribbon',cat:'komono',name:'大きなリボン',rarity:3},
+ {key:'hachimaki',cat:'komono',name:'合格ハチマキ',rarity:3,limited:true},
+ {key:'wizard',cat:'komono',name:'魔法使いのぼうし',rarity:4,limited:true},
+ {key:'cardigan',cat:'fuku',name:'カーディガン',rarity:1,set:{top:'cardigan',topC:'#E8B27E',bottom:'plaid',bottomC:'#8C90A6',sock:'#2E3550'}},
+ {key:'border',cat:'fuku',name:'ボーダーT',rarity:1,set:{top:'border',topC:'#27375F',bottom:'pants',bottomC:'#6E8CB8'}},
+ {key:'vest',cat:'fuku',name:'ニットベスト',rarity:2,set:{top:'vest',topC:'#3E8F6E',bottom:'plaid',bottomC:'#6E4A3A',sock:'#272A35'}},
+ {key:'pajama',cat:'fuku',name:'夜ふかしパジャマ',rarity:3,set:{top:'pajama',topC:'#A08CE0',bottom:'pants',bottomC:'#A08CE0'}},
+ {key:'happi',cat:'fuku',name:'会津のはっぴ',rarity:3,set:{top:'happi',topC:'#27375F',bottom:'pants',bottomC:'#272A35'}},
+ {key:'idol',cat:'fuku',name:'ステージ衣装',rarity:4,set:{top:'idol',topC:'#FF8FB5',bottom:'skirt',bottomC:'#FF8FB5',sock:'#FFFFFF'}},
+ {key:'robe',cat:'fuku',name:'図書館の魔法使い',rarity:4,limited:true,set:{top:'robe',topC:'#2E3F78',bottom:'pants',bottomC:'#2E3F78'}}
+];
+const ITEM=Object.fromEntries(ITEMS.map(i=>[i.key,i]));
+const ACC_KEYS=['none',...ITEMS.filter(i=>i.cat==='komono').map(i=>i.key)];
+const OUTFIT_KEYS=['none',...ITEMS.filter(i=>i.cat==='fuku').map(i=>i.key)];
 
 const KEYS=[];SCHEMA.forEach(t=>t.groups.forEach(g=>KEYS.push(g.key)));
-const DEFAULT=(()=>{const p=Object.assign({},PRESETS[0]);delete p.id;delete p.name;return p;})();
+const DEFAULT=(()=>{const p=Object.assign({},PRESETS[0]);delete p.id;delete p.name;p.acc='none';p.outfit='none';return p;})();
 function choices(g){return g.opts?g.opts.map(o=>o[0]):g.colors;}
-function normalize(o){const n={};o=o||{};SCHEMA.forEach(t=>t.groups.forEach(g=>{const v=o[g.key];n[g.key]=choices(g).includes(v)?v:DEFAULT[g.key];}));return n;}
-function random(){const n={};SCHEMA.forEach(t=>t.groups.forEach(g=>{const a=choices(g);n[g.key]=a[Math.floor(Math.random()*a.length)];}));if(n.acc!=='none'&&Math.random()<0.4)n.acc='none';return n;}
+// キャラ作成で選んだ見た目 + 着ているきせかえ（acc / outfit）
+function normalize(o){const n={};o=o||{};SCHEMA.forEach(t=>t.groups.forEach(g=>{const v=o[g.key];n[g.key]=choices(g).includes(v)?v:DEFAULT[g.key];}));
+  n.acc=ACC_KEYS.includes(o.acc)?o.acc:'none';n.outfit=OUTFIT_KEYS.includes(o.outfit)?o.outfit:'none';return n;}
+function random(){const n={};SCHEMA.forEach(t=>t.groups.forEach(g=>{const a=choices(g);n[g.key]=a[Math.floor(Math.random()*a.length)];}));n.acc='none';n.outfit='none';return n;}
+// きせかえを着せた見た目（プレビュー用）。key が無ければそのまま
+function wear(ch,key){const it=ITEM[key];if(!it)return ch;return Object.assign({},ch,it.cat==='komono'?{acc:key}:{outfit:key});}
+// 描くときに fuku の上下で置きかえる
+function dressed(ch){const it=ch.outfit&&ITEM[ch.outfit];return it&&it.set?Object.assign({},ch,it.set):ch;}
 // ポーズ（キャラデモの「B パーツ+ボーン」の動きと同じ）
 //   opts: {phase: 歩きの位相, blink: true/false, greet: true/false}
 function pose(state,t,o){o=o||{};const p=Object.assign({},REST);const breath=Math.sin(t*2.4);
@@ -415,6 +505,6 @@ function pose(state,t,o){o=o||{};const p=Object.assign({},REST);const breath=Mat
   else{p.headRot=Math.sin(t*1.2)*0.03;p.headY=Math.sin(t*2.4-0.7)*0.6;p.armL=0.08+breath*0.03;p.armR=-0.08-breath*0.03;}
   if(o.greet){p.armR=-2.7+Math.sin(t*14)*0.35;p.armRX=0;p.headRot=-0.1;}
   return p;}
-const Chara={SCHEMA,PRESETS,DEFAULT,KEYS,normalize,random,pose,REST,drawChar:(c,p,ch)=>drawChar(c,p,false,normalize(ch))};
+const Chara={SCHEMA,PRESETS,DEFAULT,KEYS,ITEMS,ITEM,normalize,random,wear,pose,REST,drawChar:(c,p,ch)=>drawChar(c,p,false,dressed(normalize(ch)))};
 if(typeof module!=='undefined'&&module.exports)module.exports=Chara;else root.Chara=Chara;
 })(typeof window!=='undefined'?window:globalThis);

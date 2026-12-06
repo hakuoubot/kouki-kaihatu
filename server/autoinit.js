@@ -1,6 +1,7 @@
 // はじめて公開したとき（テーブルがまだない DB）だけ、db/schema.sql と db/seed.sql を流す。
 // テーブルがもうあれば何もしない（データは消さない）。
 // ただし目標マスタ（goal_table）が空なら、db/goals.sql で選択肢を入れる（あとから足したマスタ）。
+// きせかえマスタ（skin_table）は毎回、足りない分を入れる。
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
@@ -20,6 +21,10 @@ module.exports = async function autoInit() {
     }
     const [[g]] = await conn.query('SELECT COUNT(*) AS n FROM goal_table');
     if (Number(g.n) === 0) { await sql('goals.sql'); console.log('目標の選択肢を入れました'); }
+    // きせかえマスタ（public/js/chara.js の ITEMS）を入れる・前のこものをきせかえに移す
+    const gacha = require('./gacha');
+    await gacha.seedSkins(conn);
+    await gacha.migrateOldAccessories(conn);
     return created;
   } finally {
     await conn.end();

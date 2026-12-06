@@ -64,6 +64,8 @@
       <button id="to-profile" class="btn sub" type="button">プロフィール</button>
       <button id="to-log" class="btn sub" type="button">記録</button>
       <button id="to-friends" class="btn sub" type="button">友だち<span id="fr-badge" class="nbadge" hidden></span></button>
+      <button id="to-gacha" class="btn sub" type="button">ガチャ</button>
+      <button id="to-closet" class="btn sub" type="button">きせかえ</button>
     </nav>
     <!-- 地区の陣取りマップ -->
     <section class="card jin">
@@ -211,6 +213,54 @@
     <p class="small fr-foot">友だちになると、「友だちだけ」の部屋に入れて、部屋にさそい合えます。友だちになっても、電話番号やSNSなどの連絡先はおたがいに見えません。申請は相手が承認するまで友だちになりません。申請を削除しても相手には知らされません。</p>
   </main>
 
+  <!-- G08 ガチャ -->
+  <main id="scr-gacha" class="form-screen" hidden>
+    <button type="button" class="backbtn" id="ga-back">‹ 部屋一覧</button>
+    <div class="ga-wallet"><span>チケット <b id="ga-tk">0</b>枚</span><span>ジェム <b id="ga-gem">0</b></span></div>
+    <section class="card pk" id="pk" aria-live="polite">
+      <div class="pk-top"><div><div class="pk-k" id="pk-k">ピックアップガチャ</div><div class="pk-t" id="pk-title"></div></div><span class="pk-cd" id="pk-cd"></span></div>
+      <div class="pk-main">
+        <canvas id="pk-av" width="200" height="240" style="width:100px;height:120px" aria-hidden="true"></canvas>
+        <div><span class="pk-badge">目玉</span><div class="pk-nm" id="pk-name"></div><div class="pk-r" id="pk-rar"></div><div class="pk-note" id="pk-note"></div></div>
+      </div>
+      <div class="pk-subs" id="pk-subs"></div>
+      <div class="pk-foot"><div class="pk-dots" id="pk-dots"></div><button type="button" class="pk-next" id="pk-next">次のピックアップを見る</button></div>
+    </section>
+    <section class="card ga-stage" id="ga-stage" hidden>
+      <div id="ga-idle" class="ga-idle">ガラガラ…</div>
+      <div id="ga-result" hidden>
+        <div class="ga-rar" id="ga-rar"></div>
+        <canvas id="ga-av" width="240" height="288" style="width:120px;height:144px" aria-hidden="true"></canvas>
+        <div class="ga-nm" id="ga-name"></div>
+        <div><span class="ga-lim" id="ga-lim" hidden>勉強限定</span></div>
+        <p class="small" id="ga-note"></p>
+        <button type="button" class="btn sub" id="ga-wear" hidden>着てみる</button>
+      </div>
+    </section>
+    <button type="button" class="btn ga-pull" id="ga-pull-t">チケットで引く（1枚）</button>
+    <button type="button" class="btn ga-pull gem" id="ga-pull-g">ジェムで引く（150）</button>
+    <p class="small">チケットは30分勉強するごとに1枚もらえます。「勉強限定」のきせかえはチケットで引いたときだけ出ます。持っているきせかえが出たら、ジェム20に変わります。ジェムの購入はじゅんび中です。</p>
+    <h2>ラインナップと出る確率</h2>
+    <p class="small" id="ga-rates"></p>
+    <div class="ga-lineup" id="ga-lineup"></div>
+  </main>
+
+  <!-- G13 きせかえ（ふく・こもの） -->
+  <main id="scr-closet" class="form-screen" hidden>
+    <button type="button" class="backbtn" id="cl-back">‹ 部屋一覧</button>
+    <section class="card cl-head">
+      <canvas id="cl-av" width="280" height="336" style="width:140px;height:168px" aria-hidden="true"></canvas>
+      <div class="small" id="cl-count"></div>
+    </section>
+    <div class="ch-tabs" role="tablist" id="cl-tabs">
+      <button type="button" role="tab" data-cat="fuku" aria-selected="true">ふく</button>
+      <button type="button" role="tab" data-cat="komono" aria-selected="false">こもの</button>
+    </div>
+    <div class="cl-grid" id="cl-grid"></div>
+    <p class="small">タップすると着がえます。もう一度タップするとはずします。きせかえはガチャで手に入ります。かみ・かお・制服は「キャラをかえる」から変えられます。</p>
+    <button type="button" class="btn sub" id="cl-to-gacha">ガチャへ</button>
+  </main>
+
   <!-- ワンタップ調査 -->
   <div id="survey" class="survey" hidden role="dialog" aria-labelledby="sv-q">
     <div class="sv-head"><span>ひとこと調査 ・ 答えるとチケット+1</span><button id="sv-skip" type="button">スキップ</button></div>
@@ -345,5 +395,6 @@
   <script src="/js/app.js"></script>
   <script src="/js/profile.js"></script>
   <script src="/js/friends.js"></script>
+  <script src="/js/gacha.js"></script>
 </body>
 </html>
