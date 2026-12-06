@@ -228,7 +228,7 @@
       const body = document.createElement('div'); body.className = 'body';
       const top = document.createElement('div');
       const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = it.nickname;
-      const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = [it.town, when(it.at)].filter(Boolean).join(' ・ ');
+      const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = when(it.at);
       top.append(nm, meta);
       const txt = document.createElement('div'); txt.className = 'txt';
       const what = (it.subject || '') + (it.memo ? (it.subject ? '（' + it.memo + '）' : it.memo) : '');

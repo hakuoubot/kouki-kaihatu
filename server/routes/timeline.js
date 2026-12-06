@@ -4,7 +4,7 @@
 //  GET  /api/timeline?kind=friends        友だちの記録
 //  POST /api/timeline/:id/cheer           記録に「がんばれ」（もう一度押すと取り消し）
 // タイムラインに出るのは、この7日間の、本人が「タイムラインに出す」にしている記録だけ。
-// ブロックした人・された人の記録は出ない。教科と内容は市町への集計には使わない。
+// ブロックした人・された人の記録は出ない。住んでいる市町村は出さない。教科と内容は市町への集計には使わない。
 const express = require('express');
 const db = require('../db');
 const avatarLib = require('../avatar');
@@ -67,9 +67,8 @@ router.get('/timeline', need, async (req, res) => {
     who = 's.user_id IN (SELECT user_id FROM user_goal_table WHERE goal_id IN (?))'; whoParams = [gids];
   }
   const [rows] = await db.query(
-    `SELECT s.session_id AS id, s.user_id AS userId, u.nickname, IF(u.show_town, a.area_name, NULL) AS town,
-            s.study_minutes AS minutes, s.subject, s.memo, DATE_FORMAT(COALESCE(s.ended_at, s.started_at), '%Y-%m-%d %H:%i') AS at
-       FROM study_session_table s JOIN user_table u USING (user_id) LEFT JOIN area_table a ON a.area_code = u.area_code
+    `SELECT s.session_id AS id, s.user_id AS userId, u.nickname, s.study_minutes AS minutes, s.subject, s.memo, DATE_FORMAT(COALESCE(s.ended_at, s.started_at), '%Y-%m-%d %H:%i') AS at
+       FROM study_session_table s JOIN user_table u USING (user_id)
       WHERE ${VISIBLE} AND ${who}
       ORDER BY s.started_at DESC LIMIT ${LIMIT}`, [uid, uid, uid, ...whoParams]);
   if (!rows.length) return res.json({ kind, goals, items: [] });
