@@ -4,7 +4,7 @@
 const express = require('express');
 const db = require('../db');
 const stats = require('../stats');
-const { QUESTIONS } = require('../survey');
+const { QUESTIONS, ORDER, isActive } = require('../survey');
 
 const router = express.Router();
 const admins = () => new Set((process.env.ADMIN_USERNAMES || '').split(',').map((s) => s.trim()).filter(Boolean));
@@ -29,16 +29,46 @@ function range(q) {
   return { from, to };
 }
 
+const GRADES = { 1: '高1', 2: '高2', 3: '高3' };
+const DOW = ['日', '月', '火', '水', '木', '金', '土'];
+
+// 答えの数をまとめる。合計が5件未満なら数字を出さない
+const cell = (counts, MIN) => {
+  const total = counts ? counts.reduce((x, y) => x + y, 0) : 0;
+  return total >= MIN ? { total, counts } : { total: null, counts: null };
+};
+
 async function summary(from, to) {
   const MIN = stats.MIN_PEOPLE;
+  const days = Math.round((stats.dayStart(to) - stats.dayStart(from)) / 86400000) + 1;
+  const weeks = Math.max(1, days / 7);
   const [areas] = await db.query(
     `SELECT a.area_code, a.area_name, a.is_target_area, f.facility_name, TIME_FORMAT(f.close_time, '%H:%i') AS close_time
        FROM area_table a LEFT JOIN facility_table f ON f.facility_id = a.nearest_facility_id ORDER BY a.area_code`);
-  // 期間中に勉強した人数（ちがう人の数）
-  const [people] = await db.query(
-    `SELECT u.area_code, COUNT(DISTINCT s.user_id) AS n FROM study_session_table s JOIN user_table u USING (user_id)
-      WHERE s.study_minutes > 0 AND s.started_at >= ? AND s.started_at < ? + INTERVAL 1 DAY GROUP BY u.area_code`, [from, to]);
-  const peopleBy = Object.fromEntries(people.map((r) => [r.area_code, Number(r.n)]));
+
+  // 1人ずつの「勉強した日数と時間」（学年・習慣を出すため。外には1人ずつの数字は出さない）
+  const [users] = await db.query(
+    `SELECT u.area_code, u.grade, s.user_id, COUNT(DISTINCT DATE(s.started_at)) AS days, SUM(s.study_minutes) AS m
+       FROM study_session_table s JOIN user_table u USING (user_id)
+      WHERE s.study_minutes > 0 AND s.started_at >= ? AND s.started_at < ? + INTERVAL 1 DAY
+      GROUP BY u.area_code, u.grade, s.user_id`, [from, to]);
+  // 町ごと・学年ごとに、人数・合計時間・週3日以上勉強した人数を数える
+  const grp = {};
+  const add = (k, u) => {
+    const g = (grp[k] ||= { people: 0, minutes: 0, habit: 0 });
+    g.people++; g.minutes += Number(u.m); if (u.days / weeks >= 3) g.habit++;
+  };
+  users.forEach((u) => {
+    add(u.area_code, u); add('all', u);
+    if (GRADES[u.grade]) { add(`${u.area_code}|${u.grade}`, u); add(`all|${u.grade}`, u); }
+  });
+  const study = (k) => {
+    const g = grp[k];
+    if (!g || g.people < MIN) return null;
+    return { people: g.people, minutes: g.minutes, perWeek: Math.round(g.minutes / g.people / weeks), habitPct: Math.round(g.habit / g.people * 100) };
+  };
+  const studyRow = (k) => ({ all: study(k), grades: Object.fromEntries(Object.keys(GRADES).map((gr) => [gr, study(`${k}|${gr}`)])) });
+
   const [sums] = await db.query(
     `SELECT area_code, SUM(total_minutes) AS m, SUM(after_close_minutes) AS a FROM area_stat_table
       WHERE stat_date BETWEEN ? AND ? GROUP BY area_code`, [from, to]);
@@ -49,30 +79,52 @@ async function summary(from, to) {
       WHERE stat_date BETWEEN ? AND ? AND is_public = TRUE GROUP BY area_code, hour`, [from, to]);
   const hourBy = {};
   hours.forEach((r) => ((hourBy[r.area_code] ||= Array(24).fill(null))[r.hour] = Number(r.m)));
-  // ワンタップ調査の答え（地区ごとに5件以上のときだけ）
+  // 曜日×時間帯（5人以上いたマスだけを足す。曜日の数でならして「1日あたり」にする）
+  const [wk] = await db.query(
+    `SELECT DAYOFWEEK(stat_date) - 1 AS dow, hour, SUM(total_minutes) AS m, COUNT(DISTINCT stat_date) AS nd FROM area_stat_table
+      WHERE stat_date BETWEEN ? AND ? AND is_public = TRUE GROUP BY dow, hour`, [from, to]);
+  const weekday = DOW.map(() => Array(24).fill(null));
+  wk.forEach((r) => (weekday[r.dow][r.hour] = Math.round(Number(r.m) / Number(r.nd))));
+
+  // ワンタップ調査の答え（町ごと・学年ごと。それぞれ5件以上のときだけ）
   const [ans] = await db.query(
-    `SELECT area_code, question_no, answer_no, COUNT(*) AS n FROM survey_answer_table
-      WHERE answered_at >= ? AND answered_at < ? + INTERVAL 1 DAY GROUP BY area_code, question_no, answer_no`, [from, to]);
-  const ansBy = {};
-  ans.forEach((r) => { const q = ((ansBy[r.area_code] ||= {})[r.question_no] ||= Array(QUESTIONS[r.question_no].options.length).fill(0)); q[r.answer_no - 1] = Number(r.n); });
+    `SELECT a.area_code, u.grade, a.question_no, a.answer_no, COUNT(*) AS n
+       FROM survey_answer_table a JOIN user_table u USING (user_id)
+      WHERE a.answered_at >= ? AND a.answered_at < ? + INTERVAL 1 DAY
+      GROUP BY a.area_code, u.grade, a.question_no, a.answer_no`, [from, to]);
+  const raw = {}; // raw[q][key] = counts。key は 町コード / 町コード|学年 / all / all|学年
+  ans.forEach((r) => {
+    const Q = QUESTIONS[r.question_no];
+    if (!Q) return;
+    const keys = [r.area_code, 'all'];
+    if (Q.byGrade && GRADES[r.grade]) keys.push(`${r.area_code}|${r.grade}`, `all|${r.grade}`);
+    keys.forEach((k) => { const c = ((raw[r.question_no] ||= {})[k] ||= Array(Q.options.length).fill(0)); c[r.answer_no - 1] += Number(r.n); });
+  });
+  const surveyRow = (q, k) => {
+    const c = (key) => cell(raw[q]?.[key] || null, MIN);
+    return { all: c(k), grades: QUESTIONS[q].byGrade ? Object.fromEntries(Object.keys(GRADES).map((g) => [g, c(`${k}|${g}`)])) : null };
+  };
+  const questions = ORDER.filter(isActive).map((no) => {
+    const { text, options, rank, theme, freq, byGrade, compare } = QUESTIONS[no];
+    return { no, text, options, rank, theme, freq, byGrade, compare: compare || null };
+  });
 
   const list = areas.map((a) => {
-    const n = peopleBy[a.area_code] || 0, open = n >= MIN, s = sumBy[a.area_code];
-    const survey = {};
-    for (const q of Object.keys(QUESTIONS)) {
-      const counts = ansBy[a.area_code]?.[q] || null, total = counts ? counts.reduce((x, y) => x + y, 0) : 0;
-      survey[q] = total >= MIN ? { total, counts } : { total: null, counts: null };
-    }
+    const st = studyRow(a.area_code), open = !!st.all, s = sumBy[a.area_code];
     return {
       code: a.area_code, name: a.area_name, target: !!a.is_target_area, facility: a.facility_name, closeTime: a.close_time,
-      open, people: open ? n : null,
+      open, people: open ? st.all.people : null,
       minutes: open && s ? Number(s.m) : open ? 0 : null,
       afterClose: open && s ? Number(s.a) : open ? 0 : null,
       hours: open ? hourBy[a.area_code] || Array(24).fill(null) : null,
-      survey,
+      study: st,
+      survey: Object.fromEntries(questions.map((q) => [q.no, surveyRow(q.no, a.area_code)])),
     };
   });
-  return { from, to, minPeople: MIN, questions: QUESTIONS, areas: list };
+  return {
+    from, to, days, minPeople: MIN, grades: GRADES, questions, areas: list, weekday, dow: DOW,
+    total: { study: studyRow('all'), survey: Object.fromEntries(questions.map((q) => [q.no, surveyRow(q.no, 'all')])) },
+  };
 }
 
 // GET /api/admin/summary?from=YYYY-MM-DD&to=YYYY-MM-DD
@@ -111,17 +163,37 @@ router.get('/admin/area_stat.csv', async (req, res) => {
     rows.map((x) => [x.area_code, x.area_name, x.d, x.hour, x.user_count, x.total_minutes, x.after_close_minutes, x.answer_count]));
 });
 
-// GET /api/admin/survey.csv  地区×質問×答え（回答5件以上の地区・質問だけ）
+// GET /api/admin/study.csv  町×学年の勉強時間と習慣（5人以上の行だけ）
+router.get('/admin/study.csv', async (req, res) => {
+  const r = range(req.query);
+  if (!r) return res.status(400).json({ error: '期間が正しくありません' });
+  const s = await summary(r.from, r.to);
+  const rows = [];
+  const push = (code, name, label, v) => v && rows.push([code, name, label, v.people, v.minutes, v.perWeek, v.habitPct]);
+  [...s.areas.map((a) => [a.code, a.name, a.study]), ['', '全体', s.total.study]].forEach(([code, name, st]) => {
+    push(code, name, '全学年', st.all);
+    Object.entries(s.grades).forEach(([g, label]) => push(code, name, label, st.grades[g]));
+  });
+  sendCsv(res, `町別_学年別_勉強時間_${r.from}_${r.to}.csv`,
+    ['地区コード', '地区名', '学年', '勉強した人数', '勉強時間の合計(分)', '1人あたり1週間の勉強時間(分)', '週3日以上勉強した人の割合(%)'], rows);
+});
+
+// GET /api/admin/survey.csv  町×学年×質問×答え（回答5件以上だけ）
 router.get('/admin/survey.csv', async (req, res) => {
   const r = range(req.query);
   if (!r) return res.status(400).json({ error: '期間が正しくありません' });
   const s = await summary(r.from, r.to);
   const rows = [];
-  s.areas.forEach((a) => Object.entries(a.survey).forEach(([q, v]) => {
-    if (!v.counts) return;
-    v.counts.forEach((n, i) => rows.push([a.code, a.name, q, QUESTIONS[q].text, QUESTIONS[q].options[i], n, v.total, Math.round(n / v.total * 1000) / 10]));
-  }));
-  sendCsv(res, `地区別_調査の答え_${r.from}_${r.to}.csv`, ['地区コード', '地区名', '質問番号', '質問', '答え', '回答数', '地区の回答数', '割合(%)'], rows);
+  const push = (code, name, label, q, v) => v.counts && v.counts.forEach((n, i) => rows.push(
+    [code, name, label, q.rank, q.theme, q.no, q.text, q.options[i], n, v.total, Math.round(n / v.total * 1000) / 10, q.compare || '']));
+  [...s.areas.map((a) => [a.code, a.name, a.survey]), ['', '全体', s.total.survey]].forEach(([code, name, sv]) => {
+    s.questions.forEach((q) => {
+      push(code, name, '全学年', q, sv[q.no].all);
+      if (sv[q.no].grades) Object.entries(s.grades).forEach(([g, label]) => push(code, name, label, q, sv[q.no].grades[g]));
+    });
+  });
+  sendCsv(res, `町別_調査の答え_${r.from}_${r.to}.csv`,
+    ['地区コード', '地区名', '学年', '順位', 'テーマ', '質問番号', '質問', '答え', '回答数', '回答数の合計', '割合(%)', 'くらべられる調査'], rows);
 });
 
 module.exports = { router, isAdmin };

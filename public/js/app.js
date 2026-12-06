@@ -122,11 +122,13 @@ function connect() {
   socket.on('done_msg', (t) => toast(t));
   socket.on('survey', (q) => {
     $('sv-q').textContent = q.text; $('sv-opts').textContent = '';
+    $('sv-opts').classList.toggle('scale', !!q.scale); // 0〜10点の質問は小さいボタンを横にならべる
     q.options.forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o;
       b.onclick = () => { socket.emit('survey_answer', { questionNo: q.questionNo, answerNo: i + 1 }); $('survey').hidden = true; };
       $('sv-opts').append(b); });
     setTimeout(() => ($('survey').hidden = false), 900); // 座ってひと息ついてから出す
   });
+  socket.on('survey_help', (t) => { $('sv-help-text').textContent = t; $('sv-help').hidden = false; });
   socket.on('chat_log', (list) => { $('chat-log').innerHTML = ''; list.forEach(addChat); });
   socket.on('chat', (c) => { addChat(c); Room.say(c.userId, c.body); });
   socket.on('stamp', (s) => {
@@ -169,6 +171,7 @@ function addChat(c) {
   while ($('chat-log').children.length > 50) $('chat-log').firstChild.remove();
   $('chat-log').scrollTop = $('chat-log').scrollHeight;
 }
+$('sv-help-close').onclick = () => ($('sv-help').hidden = true);
 $('sv-skip').onclick = () => { socket.emit('survey_skip'); $('survey').hidden = true; };
 $('chat-form').onsubmit = (e) => {
   e.preventDefault();
