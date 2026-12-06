@@ -6,7 +6,7 @@ const mysql = require('mysql2/promise');
 
 (async () => {
   const conn = await mysql.createConnection(require('../server/dbconfig')({ multipleStatements: true }));
-  for (const f of ['schema.sql', 'seed.sql']) {
+  for (const f of ['schema.sql', 'seed.sql', 'goals.sql']) {
     await conn.query(fs.readFileSync(path.join(__dirname, '..', 'db', f), 'utf8'));
     console.log(`${f} を流しました`);
   }
