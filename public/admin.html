@@ -35,27 +35,41 @@
 
       <section class="adm-card">
         <div class="adm-card-head">
-          <h2>地区ごとの勉強時間</h2>
-          <a id="csv-stat" class="btn sub small-btn" download>CSV（地区×日×時間帯）</a>
+          <h2>高校生の声（ワンタップ調査）</h2>
+          <a id="csv-survey" class="btn sub small-btn" download>CSV（町×学年×質問×答え）</a>
         </div>
-        <p class="small">「閉館後」は、その地区のいちばん近い自習場所が閉まったあとに勉強した時間です。アプリがなければ、家で一人だった時間とみなせます。</p>
-        <div class="tbl-wrap"><table id="t-area" class="adm-table"></table></div>
-      </section>
-
-      <section class="adm-card">
-        <h2>時間帯ごとの勉強時間</h2>
-        <p class="small">色がこいほど、その時間帯に勉強した時間が長い地区です。5人以上いた時間帯だけ色をつけています。マスにふれると分数が出ます。</p>
-        <div class="heat-wrap"><div id="heat" class="heat" role="table" aria-label="地区と時間帯ごとの勉強時間"></div></div>
-        <div class="heat-legend" id="heat-legend"></div>
+        <p class="small">市や町がほしい順にならべています。A1 地元への気持ち、A2 進路、A4 夜の居場所、B 幸せ度と相談。幸せ度と相談は、人数が少ない町で推測されないように学年では分けません。</p>
+        <div class="adm-q-tabs" id="q-tabs" role="tablist"></div>
+        <p class="small" id="q-note"></p>
+        <div class="adm-q-tabs" id="g-tabs" role="tablist" aria-label="学年"></div>
+        <div class="tbl-wrap"><table id="t-survey" class="adm-table"></table></div>
       </section>
 
       <section class="adm-card">
         <div class="adm-card-head">
-          <h2>ワンタップ調査の答え</h2>
-          <a id="csv-survey" class="btn sub small-btn" download>CSV（地区×質問×答え）</a>
+          <h2>家での勉強時間（A3）</h2>
+          <a id="csv-study" class="btn sub small-btn" download>CSV（町×学年）</a>
         </div>
-        <div class="adm-q-tabs" id="q-tabs" role="tablist"></div>
-        <div class="tbl-wrap"><table id="t-survey" class="adm-table"></table></div>
+        <p class="small">アプリで実際に勉強した時間です（座って画面を開いていた時間だけ）。「週3日以上」は、期間中に平均して週3日以上勉強した人の割合で、家で勉強する習慣があるかの目安です。</p>
+        <div class="tbl-wrap"><table id="t-study" class="adm-table"></table></div>
+      </section>
+
+      <section class="adm-card">
+        <h2>曜日と時間帯</h2>
+        <p class="small">その曜日・時間帯に、1日あたり何分勉強されたか（5人以上いたマスだけ）。</p>
+        <div class="heat-wrap"><div id="heat-week" class="heat" role="table" aria-label="曜日と時間帯ごとの勉強時間"></div></div>
+      </section>
+
+      <section class="adm-card">
+        <div class="adm-card-head">
+          <h2>夜の居場所（A4）</h2>
+          <a id="csv-stat" class="btn sub small-btn" download>CSV（地区×日×時間帯）</a>
+        </div>
+        <p class="small">「閉館後」は、その町のいちばん近い自習場所が閉まったあとに勉強した時間です。調査の「なぜ家で勉強」「何時まで開いていたら行きたい」とあわせて見ると、どこを何時まで開けるとよいかが分かります。</p>
+        <div class="tbl-wrap"><table id="t-area" class="adm-table"></table></div>
+        <h3 class="small" style="margin-top:12px">町ごとの時間帯</h3>
+        <div class="heat-wrap"><div id="heat" class="heat" role="table" aria-label="地区と時間帯ごとの勉強時間"></div></div>
+        <div class="heat-legend" id="heat-legend"></div>
       </section>
     </div>
   </main>

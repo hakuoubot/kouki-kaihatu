@@ -3,13 +3,13 @@
 //                     chat(text) / stamp({to, type}) / block(userId) / report({to, reason, detail, alsoBlock})
 //  server -> client : state({roomId, capacity, members})  ← members にはアバター(avatar、未作成なら null)も入る / sat / result({minutes, tickets}) / error_msg(文)
 //                     chat({userId, nickname, body, at}) / chat_log([...]) / stamp({from, to, type, fromName})
-//                     survey({questionNo, text, options})  ← 座ったとき、今日まだ答えていなければ
+//                     survey({questionNo, text, options, scale}) / survey_help(text)  ← 座ったとき、今日まだ答えていなければ
 //  client -> server : survey_answer({questionNo, answerNo}) / survey_skip
 // ブロックした人・された人は、おたがいの画面に出ない（人もチャットもスタンプも）
 const db = require('./db');
 const live = require('./live');
 const { mask } = require('./filter');
-const { QUESTIONS, pickQuestion } = require('./survey');
+const { QUESTIONS, isActive, pickQuestion, LOW_HAPPY, HELP_TEXT } = require('./survey');
 const avatarLib = require('./avatar');
 const { canJoin } = require('./routes/rooms');
 
@@ -126,7 +126,13 @@ module.exports = (io) => {
         const oldSock = io.sockets.sockets.get(old.socketId);
         if (oldSock) { if (res) oldSock.emit('result', res); oldSock.emit('kicked'); oldSock.leave(`room:${roomId}`); }
       }
-      const me0 = { userId, nickname: u.nickname, avatar: await avatarLib.load(userId), socketId: socket.id, seat: null,
+      // プロフィールを変えていたら反映する。地域の部屋では、本人が許していれば名前のあとに市町村を出す
+      const [[fresh]] = await db.query(
+        `SELECT u.nickname, u.share_timeline, u.show_town, a.area_name FROM user_table u LEFT JOIN area_table a USING (area_code)
+          WHERE u.user_id = ?`, [userId]);
+      if (fresh) Object.assign(u, fresh);
+      const label = room.room_type === 'area' && u.show_town && u.area_name ? `${u.nickname}（${u.area_name}）` : u.nickname;
+      const me0 = { userId, nickname: label, avatar: await avatarLib.load(userId), socketId: socket.id, seat: null,
         sessionId: null, visibleMs: 0, visibleSince: null, blocks: await loadBlocks(userId), chatTimes: [], stampAt: new Map() };
       r.members.set(userId, me0);
       // 最近1時間のチャット（ブロックの相手のものはのぞく）
@@ -155,7 +161,7 @@ module.exports = (io) => {
       m.sessionId = ins.insertId;
       socket.emit('sat', { seat: seatNo });
       broadcast(roomId);
-      if (!m.surveySkipped) { const q = await pickQuestion(db, userId); if (q) socket.emit('survey', q); }
+      if (!m.surveySkipped) { const q = await pickQuestion(db, userId); if (q) { m.surveyQ = q.questionNo; socket.emit('survey', q); } }
     }));
 
     socket.on('stand', safe(async () => {
@@ -241,7 +247,7 @@ module.exports = (io) => {
     socket.on('survey_answer', safe(async ({ questionNo, answerNo } = {}) => {
       questionNo = Number(questionNo); answerNo = Number(answerNo);
       const q = QUESTIONS[questionNo];
-      if (!q || !Number.isInteger(answerNo) || answerNo < 1 || answerNo > q.options.length) return;
+      if (!q || !isActive(questionNo) || me()?.surveyQ !== questionNo || !Number.isInteger(answerNo) || answerNo < 1 || answerNo > q.options.length) return;
       const [[today]] = await db.query(
         'SELECT COUNT(*) AS n FROM survey_answer_table WHERE user_id = ? AND answered_at >= CURDATE()', [userId]);
       if (today.n > 0) return socket.emit('error_msg', '今日の質問はもう答えています');
@@ -252,6 +258,8 @@ module.exports = (io) => {
       await db.query(
         `INSERT INTO wallet_table (user_id, ticket_count) VALUES (?, 1) ON DUPLICATE KEY UPDATE ticket_count = ticket_count + 1`, [userId]);
       socket.emit('done_msg', '回答ありがとう！チケット+1');
+      // 幸せ度がとても低いときは、本人の画面に相談先だけを出す（記録や通知はしない）
+      if (questionNo === LOW_HAPPY.questionNo && answerNo <= LOW_HAPPY.maxAnswerNo) socket.emit('survey_help', HELP_TEXT);
     }));
     socket.on('survey_skip', () => { const m = me(); if (m) m.surveySkipped = true; }); // 今回の入室中はもう聞かない
 
