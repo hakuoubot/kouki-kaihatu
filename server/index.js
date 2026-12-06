@@ -56,6 +56,7 @@ app.use('/api', require('./routes/map'));
 app.use('/api', require('./routes/avatar'));
 app.use('/api', require('./routes/profile'));
 app.use('/api', require('./routes/friends'));
+app.use('/api', require('./routes/notices')); // お知らせ
 app.use('/api', require('./routes/gacha'));
 app.use('/api', require('./routes/settings'));
 

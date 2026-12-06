@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>お知らせを書く - StudyNest 管理</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin">
+  <main class="adm">
+    <header class="adm-head">
+      <div>
+        <h1>お知らせを書く</h1>
+        <p class="sub">管理者だけが使える画面です。書いたお知らせは、ロビー右上の「お知らせ」に出ます。「重要」にしたものは、まだ読んでいない人がアプリを開いたときにポップアップで1回出ます。</p>
+      </div>
+      <a href="/" class="adm-back">‹ アプリにもどる</a>
+    </header>
+
+    <p id="adm-deny" class="adm-deny" hidden>この画面は管理者だけが見られます。</p>
+
+    <div id="adm-body" class="na-grid" hidden>
+      <form id="na-form" class="adm-card na-form">
+        <h2 id="na-h">新しいお知らせ</h2>
+        <label>種類 <select id="na-cat" required></select></label>
+        <label>タイトル（40文字まで） <input id="na-title" maxlength="40" required autocomplete="off"></label>
+        <label>本文（1000文字まで・改行できます） <textarea id="na-body" maxlength="1000" rows="7" required></textarea></label>
+        <fieldset class="na-colors"><legend>バナーの色</legend><div id="na-colors"></div></fieldset>
+        <label>くわしい画面のボタン <select id="na-link"></select></label>
+        <div class="na-row">
+          <label>表示をはじめる <input type="datetime-local" id="na-start" required></label>
+          <label>おわる（空なら終わりなし） <input type="datetime-local" id="na-end"></label>
+        </div>
+        <label class="na-check"><input type="checkbox" id="na-pin"> 一覧のいちばん上に固定する</label>
+        <label class="na-check"><input type="checkbox" id="na-imp"> 重要（アプリを開いたときにポップアップで出す）</label>
+        <label class="na-check" id="na-reset-l" hidden><input type="checkbox" id="na-reset"> もう読んだ人にも、もう一度ポップアップで出す</label>
+        <p class="small">プレビュー</p>
+        <div id="na-prev" class="nt-banner big"></div>
+        <div class="na-actions">
+          <button type="submit" class="btn" id="na-save">公開する</button>
+          <button type="button" class="btn ghost-s" id="na-cancel" hidden>直すのをやめる</button>
+        </div>
+      </form>
+      <section class="adm-card">
+        <h2>書いたお知らせ</h2>
+        <p class="small">「読んだ人」は、一覧で開いたかポップアップを閉じた人の数です。</p>
+        <ul id="na-list" class="na-list"></ul>
+      </section>
+    </div>
+  </main>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/js/notice-admin.js"></script>
+</body>
+</html>

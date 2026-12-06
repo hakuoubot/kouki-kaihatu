@@ -90,7 +90,7 @@ router.post('/settings/delete', need, async (req, res) => {
     await conn.query(
       `UPDATE friend_table SET status = 3, responded_at = NOW() WHERE status IN (1, 2) AND (from_user_id = ? OR to_user_id = ?)`, [uid, uid]);
     await conn.query('DELETE FROM block_table WHERE blocker_user_id = ? OR blocked_user_id = ?', [uid, uid]);
-    for (const t of ['avatar_table', 'user_skin_table', 'wallet_table', 'user_goal_table', 'room_member_table']) {
+    for (const t of ['avatar_table', 'user_skin_table', 'wallet_table', 'user_goal_table', 'room_member_table', 'notice_read_table']) {
       await conn.query(`DELETE FROM ${t} WHERE user_id = ?`, [uid]);
     }
     // 自分が作った部屋（公式の部屋は運営のものなので残す）
