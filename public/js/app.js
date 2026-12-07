@@ -1,7 +1,7 @@
 // 画面の切りかえと、サーバーとのやりとり
 const $ = (id) => document.getElementById(id);
 const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'notice', 'puzzle'];
-const show = (id) => { SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
+const show = (id) => { document.body.dataset.scr = id; if (window.PcNav) PcNav.mark(id); SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
 let toastTimer;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 2400); }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -377,6 +377,20 @@ const resetBlockBtn = () => { $('act-block').dataset.sure = ''; $('act-block').t
 new MutationObserver(resetBlockBtn).observe($('act'), { attributes: true, attributeFilter: ['hidden'] });
 
 // ---------- パソコン（横に広い画面）のとき ----------
+// 左のメニュー（#pc-nav）。押すと、スマホで部屋一覧のボタンを押したときと同じ画面を開く
+window.PcNav = (() => {
+  const GO = { profile: 'to-profile', log: 'to-log', friends: 'to-friends', gacha: 'to-gacha', closet: 'to-closet', puzzle: 'to-puzzle', notice: 'to-notice' };
+  const PARENT = { settings: 'profile', blocks: 'profile' }; // 設定などはプロフィールの中の画面
+  const btns = [...document.querySelectorAll('#pc-nav [data-go]')];
+  btns.forEach((b) => (b.onclick = () => { const g = b.dataset.go; if (g === 'lobby') openLobby(); else $(GO[g]).onclick(); }));
+  // バッジ（友だち申請・パズルのさそい・お知らせ）は部屋一覧のバッジと同じにする
+  document.querySelectorAll('#pc-nav [data-badge]').forEach((nb) => {
+    const src = $(nb.dataset.badge);
+    const sync = () => { nb.hidden = src.hidden; nb.textContent = src.textContent; };
+    new MutationObserver(sync).observe(src, { attributes: true, childList: true, characterData: true, subtree: true }); sync();
+  });
+  return { mark(id) { const k = PARENT[id] || id; btns.forEach((b) => (b.dataset.go === k ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); } };
+})();
 // 自習室の右に「いまいる人」とチャットを出す。スマホでは今までどおり下にチャット
 const wide = window.matchMedia('(min-width: 960px)');
 function placeChat() {

@@ -9,6 +9,19 @@
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
+  <!-- パソコン（横幅960px以上）のときだけ左に出るメニュー。押すと右の画面が切りかわる -->
+  <nav id="pc-nav" class="pc-nav" aria-label="メニュー">
+    <div class="pc-logo">StudyNest<small>地域みんなの自習室。</small></div>
+    <button type="button" data-go="lobby">部屋をえらぶ</button>
+    <button type="button" data-go="profile">プロフィール</button>
+    <button type="button" data-go="log">記録</button>
+    <button type="button" data-go="friends">友だち<span class="nbadge" data-badge="fr-badge" hidden></span></button>
+    <button type="button" data-go="gacha">ガチャ</button>
+    <button type="button" data-go="closet">きせかえ</button>
+    <button type="button" data-go="puzzle">パズル<span class="nbadge" data-badge="pz-badge" hidden></span></button>
+    <button type="button" data-go="notice">お知らせ<span class="nbadge" data-badge="nt-badge" hidden></span></button>
+  </nav>
+
   <!-- G01 ログイン -->
   <main id="scr-login" class="form-screen" hidden>
     <h1>StudyNest</h1>
