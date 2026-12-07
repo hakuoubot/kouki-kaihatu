@@ -243,25 +243,23 @@
         it.goals.forEach((g) => { const t = document.createElement('span'); t.className = 'tag'; t.textContent = g; tags.append(t); });
         body.append(tags);
       }
-      if (it.mine) { // 自分の記録には「がんばれ」の数と「消す」だけ出す
-        const foot = document.createElement('div'); foot.className = 'tl-foot';
-        if (it.cheers) { const c = document.createElement('span'); c.className = 'cheer-n'; c.textContent = `がんばれ ${it.cheers}`; foot.append(c); }
-        const del = document.createElement('button'); del.type = 'button'; del.className = 'tl-del'; del.textContent = 'タイムラインから消す';
-        del.onclick = async () => {
-          if (del.dataset.sure !== '1') { // 1回目は確認だけ（もう一度押すと消す）
-            del.dataset.sure = '1'; del.textContent = 'もう一度押すと消します'; del.classList.add('sure');
-            setTimeout(() => { if (del.isConnected) { del.dataset.sure = ''; del.textContent = 'タイムラインから消す'; del.classList.remove('sure'); } }, 4000);
-            return;
-          }
-          del.disabled = true;
-          try {
-            await api(`/records/${it.id}/unshare`, {});
-            row.remove();
-            toast('タイムラインから消しました（勉強の記録は残っています）');
-          } catch (e) { toast(e.message); del.disabled = false; }
+      if (it.mine) { // 自分の記録には「がんばれ」の数と、右上の × （消す）だけ出す
+        if (it.cheers) { const c = document.createElement('span'); c.className = 'cheer-n'; c.textContent = `がんばれ ${it.cheers}`; body.append(c); }
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'tl-del'; del.textContent = '×';
+        del.setAttribute('aria-label', 'タイムラインから消す');
+        del.onclick = () => {
+          $('tl-del-dlg').hidden = false;
+          $('tl-del-ok').onclick = async () => {
+            $('tl-del-ok').disabled = true;
+            try {
+              await api(`/records/${it.id}/unshare`, {});
+              row.remove();
+              $('tl-del-dlg').hidden = true;
+              toast('タイムラインから消しました');
+            } catch (e) { toast(e.message); } finally { $('tl-del-ok').disabled = false; }
+          };
         };
-        foot.append(del); body.append(foot);
-        row.append(body); box.append(row); return;
+        row.classList.add('mine'); row.append(body, del); box.append(row); return;
       }
       const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cheer';
       const paint = () => { cb.setAttribute('aria-pressed', String(it.cheered)); cb.textContent = `がんばれ ${it.cheers}`; };
@@ -278,6 +276,8 @@
       row.append(body); box.append(row);
     });
   }
+  $('tl-del-no').onclick = () => ($('tl-del-dlg').hidden = true);
+  $('tl-del-dlg').addEventListener('click', (e) => { if (e.target.id === 'tl-del-dlg') $('tl-del-dlg').hidden = true; });
   $('lg-share').onchange = async (e) => {
     try {
       const r = await api('/records/share', { share: e.target.checked });

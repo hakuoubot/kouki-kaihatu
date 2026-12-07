@@ -352,9 +352,10 @@ div.set-item { cursor: default; }
 .tl-item .post { font-size: 14px; line-height: 1.6; background: #fff; border-radius: 8px; padding: 6px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tl-item .me-tag { font-size: 11px; color: var(--primary); margin-left: 4px; }
 .tl-item .cheer-n { font-size: 12px; color: #B0305A; font-weight: 700; }
-.tl-foot { display: flex; align-items: center; gap: 10px; }
-.tl-del { margin-left: auto; border: 1px solid var(--border); background: #fff; color: var(--sub); border-radius: 999px; padding: 4px 12px; min-height: 34px; font-size: 12px; cursor: pointer; }
-.tl-del.sure { border-color: #D33; color: #fff; background: #D33; font-weight: 700; }
+.tl-item.mine { position: relative; padding-right: 44px; }
+.tl-del { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border: 0; background: none; color: var(--sub); border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; }
+.tl-del:hover { background: #fff; color: #D33; }
+.btn.danger { background: #D33; }
 #res-subj { margin: 4px 0 12px; padding: 12px; background: var(--surface); border-radius: 12px; }
 .lg-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--surface); padding: 4px; border-radius: 12px; margin: 8px 0 12px; }
 .lg-seg button { border: 0; background: none; border-radius: 9px; min-height: 40px; font-size: 14px; color: var(--sub); cursor: pointer; }

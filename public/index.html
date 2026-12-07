@@ -362,6 +362,18 @@
     <p class="small">チケットは30分勉強するごとに1枚もらえます。「勉強限定」のきせかえはチケットで引いたときだけ出ます。持っているきせかえが出たら、ジェム20に変わります。ジェムの購入はじゅんび中です。</p>
   </main>
 
+  <!-- タイムラインの自分の投稿を消す確認 -->
+  <div id="tl-del-dlg" class="dialog" hidden>
+    <div class="dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="tl-del-h">
+      <h2 id="tl-del-h">タイムラインから消しますか？</h2>
+      <p class="small">勉強の記録（時間・教科・内容）は「自分の記録」に残ります。この投稿へのがんばれは消えます。</p>
+      <div class="res-btns">
+        <button type="button" id="tl-del-ok" class="btn danger">消す</button>
+        <button type="button" id="tl-del-no" class="btn sub">やめる</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ガチャの提供割合（「提供割合」ボタンで開く） -->
   <div id="ga-rate-dlg" class="dialog" hidden>
     <div class="dialog-card ga-rate" role="dialog" aria-modal="true" aria-labelledby="ga-rate-h">
