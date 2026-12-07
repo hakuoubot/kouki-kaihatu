@@ -379,8 +379,8 @@ new MutationObserver(resetBlockBtn).observe($('act'), { attributes: true, attrib
 // ---------- パソコン（横に広い画面）のとき ----------
 // 左のメニュー（#pc-nav）。押すと、スマホで部屋一覧のボタンを押したときと同じ画面を開く
 window.PcNav = (() => {
-  const GO = { profile: 'to-profile', log: 'to-log', friends: 'to-friends', gacha: 'to-gacha', closet: 'to-closet', puzzle: 'to-puzzle', notice: 'to-notice' };
-  const PARENT = { settings: 'profile', blocks: 'profile' }; // 設定などはプロフィールの中の画面
+  const GO = { profile: 'to-profile', log: 'to-log', friends: 'to-friends', gacha: 'to-gacha', closet: 'to-closet' };
+  const PARENT = { settings: 'profile', blocks: 'profile', puzzle: 'lobby', notice: 'lobby' }; // 設定などはプロフィールの中の画面
   const btns = [...document.querySelectorAll('#pc-nav [data-go]')];
   btns.forEach((b) => (b.onclick = () => { const g = b.dataset.go; if (g === 'lobby') openLobby(); else $(GO[g]).onclick(); }));
   // バッジ（友だち申請・パズルのさそい・お知らせ）は部屋一覧のバッジと同じにする
