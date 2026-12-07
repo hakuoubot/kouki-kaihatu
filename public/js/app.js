@@ -1,7 +1,7 @@
 // 画面の切りかえと、サーバーとのやりとり
 const $ = (id) => document.getElementById(id);
 const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'notice', 'puzzle'];
-const show = (id) => { SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
+const show = (id) => { document.body.dataset.scr = id; if (window.PcNav) PcNav.mark(id); SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
 let toastTimer;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 2400); }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -186,6 +186,7 @@ function connect() {
     names = new Map(s.members.map((m) => [m.userId, m.nickname]));
     const seated = s.members.filter((m) => m.seat != null).length;
     $('room-count').textContent = `${s.members.length}人 ・ 勉強中${seated}`;
+    renderSide(s.members);
   });
   socket.on('sat', () => {
     seatedAt = Date.now(); awayMs = 0; awaySince = null; setSeated(true); toast('着席しました。タイマーが動きはじめます');
@@ -375,6 +376,47 @@ $('report-form').onsubmit = (e) => {
 const resetBlockBtn = () => { $('act-block').dataset.sure = ''; $('act-block').textContent = 'ブロック'; };
 new MutationObserver(resetBlockBtn).observe($('act'), { attributes: true, attributeFilter: ['hidden'] });
 
+// ---------- パソコン（横に広い画面）のとき ----------
+// 左のメニュー（#pc-nav）。押すと、スマホで部屋一覧のボタンを押したときと同じ画面を開く
+window.PcNav = (() => {
+  const GO = { profile: 'to-profile', log: 'to-log', friends: 'to-friends', gacha: 'to-gacha', closet: 'to-closet', puzzle: 'to-puzzle', notice: 'to-notice' };
+  const PARENT = { settings: 'profile', blocks: 'profile' }; // 設定などはプロフィールの中の画面
+  const btns = [...document.querySelectorAll('#pc-nav [data-go]')];
+  btns.forEach((b) => (b.onclick = () => { const g = b.dataset.go; if (g === 'lobby') openLobby(); else $(GO[g]).onclick(); }));
+  // バッジ（友だち申請・パズルのさそい・お知らせ）は部屋一覧のバッジと同じにする
+  document.querySelectorAll('#pc-nav [data-badge]').forEach((nb) => {
+    const src = $(nb.dataset.badge);
+    const sync = () => { nb.hidden = src.hidden; nb.textContent = src.textContent; };
+    new MutationObserver(sync).observe(src, { attributes: true, childList: true, characterData: true, subtree: true }); sync();
+  });
+  return { mark(id) { const k = PARENT[id] || id; btns.forEach((b) => (b.dataset.go === k ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); } };
+})();
+// 自習室の右に「いまいる人」とチャットを出す。スマホでは今までどおり下にチャット
+const wide = window.matchMedia('(min-width: 960px)');
+function placeChat() {
+  const chat = $('chat');
+  if (wide.matches) $('room-side').appendChild(chat);
+  else document.querySelector('.room-bottom').prepend(chat);
+  Room.relayout();
+}
+wide.addEventListener('change', placeChat);
+function renderSide(members) {
+  const ul = $('side-list'); ul.innerHTML = '';
+  $('side-count').textContent = members.length + '人';
+  const order = (m) => (m.userId === me.userId ? 0 : m.seat != null && !m.away ? 1 : m.seat != null ? 2 : 3);
+  [...members].sort((x, y) => order(x) - order(y)).forEach((m) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button'); b.type = 'button';
+    const st = m.seat == null ? ['立っている', 'stand'] : m.away ? ['離席中', 'away'] : ['勉強中', 'on'];
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = m.nickname + (m.userId === me.userId ? '（あなた）' : '');
+    const tag = document.createElement('span'); tag.className = 'st ' + st[1]; tag.textContent = st[0];
+    b.append(nm, tag);
+    if (m.userId === me.userId) b.disabled = true;
+    else { b.onclick = () => openAct(m.userId, m.nickname); b.setAttribute('aria-label', `${m.nickname}さん（${st[0]}）。がんばれ・友だち申請など`); }
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+
 JinMap.init($('jin-map'), $('jin-info'));
 Room.init($('room-canvas'), {
   insets: () => ({ top: 56 + (window.EventTime ? EventTime.barHeight() : 0), bottom: document.querySelector('.room-bottom').offsetHeight + 8 }),
@@ -413,4 +455,5 @@ document.addEventListener('visibilitychange', () => {
 });
 
 api('/me').then(enter).catch(() => show('login'));
+placeChat();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');

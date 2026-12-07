@@ -443,3 +443,125 @@ div.set-item { cursor: default; }
 .pz-confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: pzfall 2.4s linear forwards; }
 @keyframes pzfall { to { transform: translateY(110vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .pz-dots i { animation: none; } }
+
+/* ============================================================
+   パソコン（横幅 960px 以上）のときのレイアウト
+   スマホの見た目は変えない。ここから下は広い画面のときだけ効く
+   ============================================================ */
+.room-side, .pc-nav { display: none; }
+@media (min-width: 960px) {
+  .form-screen { max-width: 1040px; padding: 32px 32px 48px; }
+  #scr-login, #scr-signup { max-width: 480px; padding-top: 10vh; }
+  #scr-settings, #scr-blocks { max-width: 640px; }
+  #scr-notice, #scr-friends, #scr-puzzle { max-width: 860px; }
+  .card { padding: 20px; }
+  .backbtn { margin-bottom: 16px; }
+
+
+  /* 左のメニュー。ログイン・新規登録・キャラ作成・自習室の中では出さない */
+  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=puzzle],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) { padding-left: 232px; }
+  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=puzzle],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) .pc-nav { display: flex; }
+  .pc-nav { position: fixed; top: 0; left: 0; bottom: 0; width: 232px; flex-direction: column; gap: 10px; padding: 24px 16px; background: var(--surface); border-right: 1px solid var(--border); z-index: 5; overflow-y: auto; }
+  .pc-logo { font-size: 22px; font-weight: 700; color: var(--primary); padding: 0 6px 12px; }
+  .pc-logo small { display: block; font-size: 11px; color: var(--sub); font-weight: 400; margin-top: 2px; }
+  .pc-nav button { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48px; border: 2px solid var(--primary); background: #fff; color: var(--primary);
+    border-radius: 12px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .pc-nav button:hover { background: #E3F5EC; }
+  .pc-nav button[aria-current="page"] { background: var(--primary); color: #fff; }
+  .pc-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pc-nav .nbadge { top: -6px; right: -4px; }
+  /* メニューがあるので、部屋一覧のボタンと「‹ 部屋一覧」はパソコンでは出さない */
+  #scr-lobby .me-nav, #pf-back, #lg-back, #fr-back, #ga-back, #cl-back, #pz-back { display: none; }
+  #scr-lobby .top .nt-bell { display: none; }
+  .ch-actions { left: 0; }
+
+  /* 部屋一覧：左に21時の勉強タイムと陣取りマップ、右に部屋のリスト */
+  #scr-lobby { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px 28px; align-items: start; }
+  #scr-lobby .top { grid-column: 1 / -1; padding: 14px 18px; }
+  #scr-lobby .top .today { font-size: 15px; }
+  .lobby-side { position: sticky; top: 16px; }
+  .lobby-main h2 { margin-top: 0; font-size: 20px; }
+  .lobby-actions { justify-content: flex-start; }
+  .lobby-actions .btn { flex: none; padding: 10px 20px; }
+  .room-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .room-list li button.room { height: 100%; padding: 14px 16px; }
+  .room-list li button:not(.del):hover { box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+
+  /* 自習室：右に「いまいる人」とチャット。部屋の絵はのこりの広さいっぱい */
+  .room-screen { --side: 340px; }
+  #room-canvas { width: calc(100% - var(--side)); }
+  .room-top { right: calc(var(--side) + 10px); }
+  .room-bottom { right: var(--side); }
+  .ev-bar { left: calc((100% - var(--side)) / 2); }
+  .room-side { display: flex; flex-direction: column; gap: 10px; position: absolute; top: 0; right: 0; bottom: 0; width: var(--side);
+    padding: 12px; background: #EEF3F1; border-left: 1px solid rgba(0,0,0,.08); }
+  .room-screen.preview .room-side, .pc-nav { display: none; }
+  .room-screen.preview #room-canvas { width: 100%; }
+  .room-screen.preview .room-top { right: 10px; }
+  .side-mem { background: #fff; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.1); padding: 10px 12px; max-height: 40%; display: flex; flex-direction: column; min-height: 0; }
+  .side-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin-bottom: 6px; }
+  .side-h span { color: var(--sub); font-size: 12px; }
+  .side-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+  .side-list button { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: none; border-radius: 8px; padding: 7px 8px; font: inherit; font-size: 14px; color: var(--text); cursor: pointer; text-align: left; }
+  .side-list button:hover:not(:disabled) { background: var(--surface); }
+  .side-list button:disabled { cursor: default; }
+  .side-list .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-list .st { font-size: 11px; border-radius: 999px; padding: 1px 8px; flex: none; }
+  .side-list .st.on { background: var(--surface); color: var(--primary); font-weight: 700; }
+  .side-list .st.away { background: #FFF1E8; color: #B4561F; }
+  .side-list .st.stand { background: #F1F1F1; color: var(--sub); }
+  .room-side .chat { flex: 1; min-height: 0; max-width: none; display: flex; flex-direction: column; padding: 10px 12px; }
+  .room-side .chat-min { display: none; }
+  .room-side .chat .chat-log, .room-side .chat .chat-form { display: flex; }
+  .room-side .chat .cap { display: block; }
+  .room-side .chat-log { flex: 1; max-height: none; min-height: 0; font-size: 14px; gap: 4px; }
+  #timer-box { min-width: 300px; }
+
+  /* キャラ作成・きせかえ・プロフィール：左にキャラ、右に操作 */
+  #scr-chara { display: grid; grid-template-columns: 380px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  #scr-chara > h1, #scr-chara > .sub { grid-column: 1 / -1; }
+  #scr-chara .ch-preview { grid-column: 1; grid-row: 3 / span 4; position: sticky; top: 16px; margin-top: 0; }
+  #scr-chara .ch-presets, #scr-chara .ch-tabs, #scr-chara .ch-opts { grid-column: 2; }
+  #ch-canvas { height: 380px; }
+  #scr-closet { display: grid; grid-template-columns: 320px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  #scr-closet > .backbtn { grid-column: 1 / -1; justify-self: start; }
+  #scr-closet .cl-head { grid-column: 1; grid-row: 1 / span 4; position: sticky; top: 16px; }
+  #scr-closet > :not(.backbtn):not(.cl-head) { grid-column: 2; }
+  #scr-closet #cl-to-gacha { justify-self: start; padding: 10px 24px; }
+  .cl-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  #scr-profile { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  #scr-profile > .backbtn { grid-column: 1 / -1; justify-self: start; }
+  #scr-profile .pf-head { position: sticky; top: 16px; }
+
+  /* ガチャ：左で引く、右にラインナップ */
+  #scr-gacha { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px 28px; align-items: start; }
+  #scr-gacha > .backbtn { grid-column: 1 / -1; justify-self: start; margin-bottom: 4px; }
+  #scr-gacha > :not(.backbtn):not(.ga-right) { grid-column: 1; }
+  #scr-gacha .ga-wallet { margin: 0; }
+  #scr-gacha .ga-pull { margin-top: 0; }
+  #scr-gacha .ga-right { grid-column: 2; grid-row: 1 / span 7; position: sticky; top: 16px; }
+  #scr-gacha .ga-right h2 { margin-top: 0; }
+
+  /* 記録：カードを2列に */
+  #lg-me { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  #lg-me .card { margin: 0 !important; }
+  #lg-me > .chk, #lg-me > .small { grid-column: 1 / -1; }
+  #lg-me > .card:last-of-type { grid-row: span 2; }
+  .lg-seg { max-width: 520px; }
+  .tl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+
+  /* 友だち・お知らせ：リストを2列に */
+  .fr-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #bk-list { grid-template-columns: 1fr; }
+  .fr-list > .fr-empty { grid-column: 1 / -1; }
+  .fr-search { max-width: 520px; }
+  .nt-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .nt-item:hover, .pz-item:hover { box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .nt-detail { max-width: 680px; }
+
+  /* ダイアログ：パズルの問題は下からでなく真ん中に */
+  .pz-qd { align-items: center; padding: 16px; }
+  .pz-qcard { max-width: 520px; border-radius: 20px; padding-bottom: 20px; }
+  .dialog-card { max-width: 400px; }
+  .survey { max-width: 440px; }
+}

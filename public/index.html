@@ -9,6 +9,19 @@
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
+  <!-- パソコン（横幅960px以上）のときだけ左に出るメニュー。押すと右の画面が切りかわる -->
+  <nav id="pc-nav" class="pc-nav" aria-label="メニュー">
+    <div class="pc-logo">StudyNest<small>地域みんなの自習室。</small></div>
+    <button type="button" data-go="lobby">部屋をえらぶ</button>
+    <button type="button" data-go="profile">プロフィール</button>
+    <button type="button" data-go="log">記録</button>
+    <button type="button" data-go="friends">友だち<span class="nbadge" data-badge="fr-badge" hidden></span></button>
+    <button type="button" data-go="gacha">ガチャ</button>
+    <button type="button" data-go="closet">きせかえ</button>
+    <button type="button" data-go="puzzle">パズル<span class="nbadge" data-badge="pz-badge" hidden></span></button>
+    <button type="button" data-go="notice">お知らせ<span class="nbadge" data-badge="nt-badge" hidden></span></button>
+  </nav>
+
   <!-- G01 ログイン -->
   <main id="scr-login" class="form-screen" hidden>
     <h1>StudyNest</h1>
@@ -61,6 +74,7 @@
       <div class="today">今日 <b id="today-min">0</b>分 ・ チケット <b id="today-tk">0</b>枚</div>
       <button id="to-notice" class="nt-bell" type="button" aria-label="お知らせ"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 22zm7-6v-5a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>お知らせ<span id="nt-badge" class="nbadge" hidden></span></button>
     </header>
+    <div class="lobby-side">
     <nav class="me-nav">
       <button id="to-profile" class="btn sub" type="button">プロフィール</button>
       <button id="to-log" class="btn sub" type="button">記録</button>
@@ -82,6 +96,8 @@
       <div class="legend"><i style="background:#E6DCEB"></i>5人未満（非表示）<i style="background:#BFE9DA"></i>少ない<i style="background:#1E9C7E"></i>多い<span>位置は模式図</span></div>
       <div class="jin-info" id="jin-info"></div>
     </section>
+    </div>
+    <div class="lobby-main">
     <h2>部屋をえらぶ</h2>
     <div class="lobby-actions">
       <button id="open-create" class="btn sub" type="button">＋ 部屋を作る</button>
@@ -90,6 +106,7 @@
     <ul id="room-list" class="room-list"></ul>
     <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
     <a id="to-notice-admin" class="admin-link" href="/notice-admin.html" hidden>管理者：お知らせを書く</a>
+    </div>
   </main>
 
   <!-- お知らせ（一覧・くわしく） -->
@@ -127,6 +144,13 @@
       <span id="room-count" class="chip"></span>
     </div>
     <div id="ev-bar" class="ev-bar" hidden></div>
+    <!-- パソコンのときだけ右に出る（いまいる人・チャット）。スマホでは出さない -->
+    <aside id="room-side" class="room-side">
+      <section class="side-mem">
+        <div class="side-h"><b>いまいる人</b><span id="side-count"></span></div>
+        <ul id="side-list" class="side-list"></ul>
+      </section>
+    </aside>
     <div class="room-bottom">
       <!-- チャット -->
       <section id="chat" class="chat">
@@ -331,9 +355,11 @@
     <button type="button" class="btn ga-pull" id="ga-pull-t">チケットで引く（1枚）</button>
     <button type="button" class="btn ga-pull gem" id="ga-pull-g">ジェムで引く（150）</button>
     <p class="small">チケットは30分勉強するごとに1枚もらえます。「勉強限定」のきせかえはチケットで引いたときだけ出ます。持っているきせかえが出たら、ジェム20に変わります。ジェムの購入はじゅんび中です。</p>
+    <div class="ga-right">
     <h2>ラインナップと出る確率</h2>
     <p class="small" id="ga-rates"></p>
     <div class="ga-lineup" id="ga-lineup"></div>
+    </div>
   </main>
 
   <!-- G13 きせかえ（ふく・こもの） -->
