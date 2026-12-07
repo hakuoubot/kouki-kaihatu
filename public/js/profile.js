@@ -166,7 +166,7 @@
       if (s.memo) { const m = document.createElement('small'); m.textContent = ' ・ ' + s.memo; what.append(m); }
       label.append(what, document.createElement('br'),
         document.createTextNode(`${mo}月${da}日（${WD[weekday(s.startedAt.slice(0, 10))]}）${s.startedAt.slice(11)}`));
-      if (s.cheers) { const c = document.createElement('span'); c.className = 'chr'; c.textContent = `がんばれ ${s.cheers}`; label.append(c); }
+      if (s.cheers) { const c = document.createElement('span'); c.className = 'chr'; c.textContent = `♥ いいね ${s.cheers}`; label.append(c); }
       const b = document.createElement('b'); b.textContent = mins(s.minutes);
       row.append(label, b); list.append(row);
     });
@@ -243,8 +243,8 @@
         it.goals.forEach((g) => { const t = document.createElement('span'); t.className = 'tag'; t.textContent = g; tags.append(t); });
         body.append(tags);
       }
-      if (it.mine) { // 自分の記録には「がんばれ」の数と、右上の × （消す）だけ出す
-        if (it.cheers) { const c = document.createElement('span'); c.className = 'cheer-n'; c.textContent = `がんばれ ${it.cheers}`; body.append(c); }
+      if (it.mine) { // 自分の記録には「いいね」の数と、右上の × （消す）だけ出す
+        if (it.cheers) { const c = document.createElement('span'); c.className = 'cheer-n'; c.textContent = `♥ いいね ${it.cheers}`; body.append(c); }
         const del = document.createElement('button'); del.type = 'button'; del.className = 'tl-del'; del.textContent = '×';
         del.setAttribute('aria-label', 'タイムラインから消す');
         del.onclick = () => {
@@ -262,14 +262,17 @@
         row.classList.add('mine'); row.append(body, del); box.append(row); return;
       }
       const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cheer';
-      const paint = () => { cb.setAttribute('aria-pressed', String(it.cheered)); cb.textContent = `がんばれ ${it.cheers}`; };
+      const paint = () => { // いいね（♡ → 押すと ♥）。中身はいままでの「がんばれ」（cheer_table）
+        cb.setAttribute('aria-pressed', String(it.cheered)); cb.setAttribute('aria-label', 'いいね');
+        cb.innerHTML = `<span class="hrt">${it.cheered ? '♥' : '♡'}</span>${it.cheers}`;
+      };
       paint();
       cb.onclick = async () => {
         cb.disabled = true;
         try {
           const res = await api(`/timeline/${it.id}/cheer`, {});
           it.cheered = res.cheered; it.cheers = res.cheers; paint();
-          if (res.cheered) toast(`${it.nickname}さんに「がんばれ」を送りました`);
+          if (res.cheered) { cb.classList.remove('pop'); void cb.offsetWidth; cb.classList.add('pop'); }
         } catch (e) { toast(e.message); } finally { cb.disabled = false; }
       };
       body.append(cb);

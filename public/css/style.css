@@ -383,8 +383,13 @@ div.set-item { cursor: default; }
 .tl-item .txt b { color: var(--primary); }
 .tl-item .tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .tl-item .tag { font-size: 11px; color: #B0305A; background: #FFE3EC; border-radius: 999px; padding: 1px 8px; }
-.tl-item .cheer { align-self: flex-start; border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 4px 12px; min-height: 34px; font-size: 13px; font-weight: 700; color: #B0305A; cursor: pointer; }
-.tl-item .cheer[aria-pressed="true"] { background: #E0457B; border-color: #E0457B; color: #fff; }
+.tl-item .cheer { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; border-radius: 999px; padding: 4px 10px 4px 4px; min-height: 36px; font-size: 14px; font-weight: 700; color: var(--sub); cursor: pointer; font-variant-numeric: tabular-nums; }
+.tl-item .cheer .hrt { font-size: 22px; line-height: 1; color: #B0B0B0; }
+.tl-item .cheer[aria-pressed="true"] { color: #E0457B; }
+.tl-item .cheer[aria-pressed="true"] .hrt { color: #E0457B; }
+.tl-item .cheer.pop .hrt { animation: hrt-pop .35s ease-out; }
+@keyframes hrt-pop { 0% { transform: scale(1); } 50% { transform: scale(1.45); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tl-item .cheer.pop .hrt { animation: none; } }
 #tl-note { margin-top: 12px; }
 
 /* みんなでパズル（puzzle.js） */
