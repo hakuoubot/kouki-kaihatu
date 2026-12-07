@@ -1,0 +1,6 @@
+{
+  "name": "studynest-loadtest",
+  "private": true,
+  "description": "StudyNest 負荷テスト用のボット（アプリ本体には入らない）",
+  "dependencies": { "socket.io-client": "^4.8.1" }
+}
