@@ -336,7 +336,7 @@
   <!-- G08 ガチャ -->
   <main id="scr-gacha" class="form-screen" hidden>
     <button type="button" class="backbtn" id="ga-back">‹ 部屋一覧</button>
-    <div class="ga-wallet"><span>チケット <b id="ga-tk">0</b>枚</span><span>ジェム <b id="ga-gem">0</b></span></div>
+    <div class="ga-wallet"><button type="button" class="ga-rate-btn" id="ga-rate-btn">提供割合</button><span>チケット <b id="ga-tk">0</b>枚</span><span>ジェム <b id="ga-gem">0</b></span></div>
     <section class="card pk" id="pk" aria-live="polite">
       <div class="pk-top"><div><div class="pk-k" id="pk-k">ピックアップガチャ</div><div class="pk-t" id="pk-title"></div></div><span class="pk-cd" id="pk-cd"></span></div>
       <div class="pk-main">
@@ -360,12 +360,26 @@
     <button type="button" class="btn ga-pull" id="ga-pull-t">チケットで引く（1枚）</button>
     <button type="button" class="btn ga-pull gem" id="ga-pull-g">ジェムで引く（150）</button>
     <p class="small">チケットは30分勉強するごとに1枚もらえます。「勉強限定」のきせかえはチケットで引いたときだけ出ます。持っているきせかえが出たら、ジェム20に変わります。ジェムの購入はじゅんび中です。</p>
-    <div class="ga-right">
-    <h2>ラインナップと出る確率</h2>
-    <p class="small" id="ga-rates"></p>
-    <div class="ga-lineup" id="ga-lineup"></div>
-    </div>
   </main>
+
+  <!-- ガチャの提供割合（「提供割合」ボタンで開く） -->
+  <div id="ga-rate-dlg" class="dialog" hidden>
+    <div class="dialog-card ga-rate" role="dialog" aria-modal="true" aria-labelledby="ga-rate-h">
+      <div class="ga-rate-top"><h2 id="ga-rate-h">提供割合</h2><button type="button" class="ga-rate-x" id="ga-rate-x" aria-label="とじる">×</button></div>
+      <p class="small" id="ga-rate-pk"></p>
+      <div class="lg-seg ga-rate-seg" role="group" aria-label="引きかた">
+        <button type="button" data-pay="ticket" aria-pressed="true">チケットで引く</button>
+        <button type="button" data-pay="gem" aria-pressed="false">ジェムで引く</button>
+      </div>
+      <div class="ga-rate-body">
+        <h3>レア度ごとの確率</h3>
+        <table class="ga-rate-tbl" id="ga-rate-rar"></table>
+        <h3>きせかえごとの確率</h3>
+        <div class="ga-lineup" id="ga-lineup"></div>
+        <p class="small">★ は「勉強限定」で、チケットで引いたときだけ出ます。確率はいまのピックアップのときの値です（ピックアップは3時間ごとに変わります）。持っているきせかえが出たら、ジェム20に変わります。</p>
+      </div>
+    </div>
+  </div>
 
   <!-- G13 きせかえ（ふく・こもの） -->
   <main id="scr-closet" class="form-screen" hidden>
