@@ -86,6 +86,7 @@ function drawMeFace() {
 // ---------- 部屋一覧 ----------
 async function openLobby() {
   show('lobby');
+  if (window.HomeAvatar && me && me.avatar) HomeAvatar.start();
   const [rooms, today, map] = await Promise.all([api('/rooms'), api('/me/today'), api('/map')]);
   JinMap.show(map);
   if (window.EventTime) EventTime.refresh(); // 21時のみんなで勉強タイムのカード
@@ -254,6 +255,26 @@ $('back-lobby').onclick = () => {
   previewing = false; Room.stop(); $('scr-room').classList.remove('preview');
   show('lobby'); $('create').hidden = false; // 作る画面にもどる（入力はそのまま）
 };
+// 部屋一覧（自習室の中）：いま入れる部屋を出し、押すとその部屋へ移る。「退出」はホームへもどる
+$('room-switch').onclick = async () => {
+  const ul = $('rp-list'); ul.innerHTML = '<li class="small">読みこみ中…</li>'; $('room-pick').hidden = false;
+  let rooms; try { rooms = await api('/rooms'); } catch (e) { ul.innerHTML = ''; return toast(e.message); }
+  ul.innerHTML = rooms.map((r) => {
+    const here = r.room_id === currentRoom;
+    return `<li><button type="button" class="rp-item${here ? ' here' : ''}" ${here ? 'disabled aria-current="true"' : ''} data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
+      <span class="rp-nm">${r.official ? '<span class="badge off">公式</span>' : ''}${esc(r.room_name)}</span>
+      <span class="rp-meta">${here ? 'いまここ' : `${r.here}人 ・ 勉強中 ${r.seated}/${r.capacity}席`}</span></button></li>`;
+  }).join('') || '<li class="small">入れる部屋がありません</li>';
+  ul.querySelectorAll('button[data-id]:not([disabled])').forEach((b) => (b.onclick = () => {
+    $('room-pick').hidden = true;
+    $('survey').hidden = true; $('room-menu').hidden = true;
+    if (currentRoom != null) socket.emit('leave'); // 座っていたら、ここまでの記録が保存される
+    Room.stop(); setSeated(false);
+    openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor);
+  }));
+};
+$('rp-close').onclick = () => ($('room-pick').hidden = true);
+$('room-pick').addEventListener('click', (e) => { if (e.target.id === 'room-pick') $('room-pick').hidden = true; });
 $('stand-btn').onclick = () => socket.emit('stand');
 $('res-ok').onclick = async () => {
   $('result').hidden = true;
@@ -332,6 +353,13 @@ $('chat-min').onclick = () => {
   $('chat-min').setAttribute('aria-label', min ? 'チャットを開く' : 'チャットを閉じる');
   Room.relayout();
 };
+// 自習室のメニュー（パズル・クイズ）。パズルを開いても部屋からは出ない（席とタイマーはそのまま）
+$('room-menu-btn').onclick = () => { $('room-menu').hidden = false; $('to-puzzle').focus(); };
+$('rm-close').onclick = () => ($('room-menu').hidden = true);
+$('room-menu').addEventListener('click', (e) => { if (e.target.id === 'room-menu') $('room-menu').hidden = true; });
+function backToRoom() { $('room-menu').hidden = true; show('room'); Room.relayout(); }
+// パソコンでチャットをたたんだとき、右上に出る「チャットを開く」
+$('chat-open').onclick = () => { $('chat-min').onclick(); $('chat-in').focus(); };
 
 // ---------- 人をタップ → がんばれ / ブロック / 通報 ----------
 function openAct(userId, name) {
@@ -384,7 +412,7 @@ window.PcNav = (() => {
   const btns = [...document.querySelectorAll('#pc-nav [data-go]')];
   btns.forEach((b) => (b.onclick = () => { const g = b.dataset.go; if (g === 'lobby') openLobby(); else $(GO[g]).onclick(); }));
   // バッジ（友だち申請・パズルのさそい・お知らせ）は部屋一覧のバッジと同じにする
-  document.querySelectorAll('#pc-nav [data-badge]').forEach((nb) => {
+  document.querySelectorAll('[data-badge]').forEach((nb) => {
     const src = $(nb.dataset.badge);
     const sync = () => { nb.hidden = src.hidden; nb.textContent = src.textContent; };
     new MutationObserver(sync).observe(src, { attributes: true, childList: true, characterData: true, subtree: true }); sync();
@@ -419,7 +447,7 @@ function renderSide(members) {
 
 JinMap.init($('jin-map'), $('jin-info'));
 Room.init($('room-canvas'), {
-  insets: () => ({ top: 56 + (window.EventTime ? EventTime.barHeight() : 0), bottom: document.querySelector('.room-bottom').offsetHeight + 8 }),
+  insets: () => { const t = document.querySelector('.room-top'); return { top: t.offsetTop + t.offsetHeight + 8 + (window.EventTime ? EventTime.barHeight() : 0), bottom: document.querySelector('.room-bottom').offsetHeight + 8 }; },
   onPersonTap: openAct,
   onSeatTap(seatNo, taken) {
     if (seatedAt) return toast('いまは勉強中です。立ち上がってから移動してね');

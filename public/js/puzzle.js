@@ -275,15 +275,16 @@ const Puzzle = (function () {
     clearTimeout(reloadT); reloadT = setTimeout(reload, 250);
   }
   function invited(v) {
-    toast(`${v.from}さんから、パズル（お題：${v.topic}・${v.pieceCount}ピース）のさそいが届きました`);
+    toast(`${v.from}さんから、パズル（お題：${v.topic}・${v.pieceCount}ピース）のさそいが届きました。自習室のメニューから見られます`);
     refreshBadge();
     if (!$('scr-puzzle').hidden && !cur) open();
   }
   function setBadge(n) { const b = $('pz-badge'); b.hidden = !n; b.textContent = n; }
   async function refreshBadge() { try { const l = await api('/puzzles'); setBadge(l.invites.length); } catch (e) { /* ログイン前など */ } }
 
-  $('to-puzzle').onclick = open;
-  $('pz-back').onclick = () => { cur = null; openLobby(); };
+  // 自習室のメニューからだけ開く。もどるときは自習室へ
+  $('to-puzzle').onclick = () => { $('room-menu').hidden = true; open(); };
+  $('pz-back').onclick = () => { cur = null; backToRoom(); };
   return { open, update, invited, refreshBadge };
 })();
 window.Puzzle = Puzzle;

@@ -80,14 +80,14 @@
       <button id="to-gacha" class="btn sub" type="button">ガチャ</button>
       <button id="to-closet" class="btn sub" type="button">きせかえ</button>
     </nav>
-    <!-- 21時のみんなで勉強タイム（event.js） -->
-    <button id="ev-card" class="ev-card" type="button" hidden>
-      <b id="ev-title"></b>
-      <span id="ev-desc"></span>
-      <span class="ev-foot"><span id="ev-people"></span><span id="ev-go" class="ev-go"></span></span>
-    </button>
-    <!-- 地区の陣取りマップ -->
-    <section class="card jin">
+    <!-- 自分のアバター（ゆれる・表情が変わる。タップで手をふる） -->
+    <section class="card home-av">
+      <div class="ha-say" id="ha-say" aria-live="polite"></div>
+      <canvas id="ha-canvas" tabindex="0" role="img" aria-label="自分のアバター。タップすると手をふります"></canvas>
+      <div class="ha-name"><b id="ha-name"></b>さん</div>
+    </section>
+    <!-- 地区の陣取りマップ（いまは外している。もどすときは hidden をとる） -->
+    <section class="card jin" hidden>
       <div class="jin-top"><b>会津の陣取りマップ</b><span>今週の勉強時間</span></div>
       <svg id="jin-map" viewBox="0 0 330 270" role="group" aria-label="会津の市町村ごとの今週の勉強時間。タップでくわしく"></svg>
       <div class="legend"><i style="background:#E6DCEB"></i>5人未満（非表示）<i style="background:#BFE9DA"></i>少ない<i style="background:#1E9C7E"></i>多い<span>位置は模式図</span></div>
@@ -95,12 +95,16 @@
     </section>
     </div>
     <div class="lobby-main">
+    <!-- 21時のみんなで勉強タイム（event.js）。はじまる30分前から終わるまでだけ出す -->
+    <button id="ev-card" class="ev-card" type="button" hidden>
+      <b id="ev-title"></b>
+      <span id="ev-desc"></span>
+      <span class="ev-foot"><span id="ev-people"></span><span id="ev-go" class="ev-go"></span></span>
+    </button>
     <h2>部屋をえらぶ</h2>
     <div class="lobby-actions">
       <button id="open-create" class="btn sub" type="button">＋ 部屋を作る</button>
       <button id="open-code" class="btn ghost-s" type="button">ルームコードで入る</button>
-      <!-- パズルは自習室の機能なので、メニューでなく部屋のボタンの横に出す -->
-      <button id="to-puzzle" class="btn sub" type="button">みんなでパズル<span id="pz-badge" class="nbadge" hidden></span></button>
     </div>
     <ul id="room-list" class="room-list"></ul>
     <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
@@ -138,11 +142,12 @@
   <main id="scr-room" class="room-screen" hidden>
     <canvas id="room-canvas"></canvas>
     <div class="room-top">
-      <button id="back-lobby" class="chip">‹ 部屋一覧</button>
+      <span class="room-top-l"><button id="back-lobby" class="chip" type="button">‹ 退出</button><button id="room-switch" class="chip room-switch" type="button" aria-haspopup="dialog">部屋一覧</button></span>
       <b id="room-title"></b>
-      <span id="room-count" class="chip"></span>
+      <span class="room-top-r"><span id="room-count" class="chip"></span><button type="button" id="room-menu-btn" class="chip room-menu-btn" aria-haspopup="dialog">メニュー<span class="nbadge" data-badge="pz-badge" hidden></span></button></span>
     </div>
     <div id="ev-bar" class="ev-bar" hidden></div>
+    <button type="button" id="chat-open" class="chip chat-open">チャットを開く</button>
     <!-- パソコンのときだけ右に出る（いまいる人・チャット）。スマホでは出さない -->
     <aside id="room-side" class="room-side">
       <section class="side-mem">
@@ -390,6 +395,27 @@
     <button id="sv-help-close" type="button" class="btn">とじる</button>
   </div>
 
+  <!-- 自習室のメニュー（パズル・クイズは自習室の中からだけ開ける） -->
+  <div id="room-menu" class="dialog" hidden>
+    <div class="dialog-card room-menu" role="dialog" aria-modal="true" aria-labelledby="rm-title">
+      <h2 id="rm-title">自習室のメニュー</h2>
+      <button type="button" id="to-puzzle" class="rm-item"><b>みんなでパズル</b><span>1問正解で1ピース。友だちと、またはひとりで絵を完成させる</span><span id="pz-badge" class="nbadge" hidden></span></button>
+      <button type="button" id="to-quiz" class="rm-item" disabled><b>クイズ対戦 <em>じゅんび中</em></b><span>同じ部屋の人やCPUと、お題をきめて早おしクイズ</span></button>
+      <p class="small">勉強中の席はそのままです。パズルから「‹ 自習室」でもどれます。</p>
+      <button type="button" id="rm-close" class="btn ghost-s">とじる</button>
+    </div>
+  </div>
+
+  <!-- 自習室の中の「部屋一覧」：いま入れる部屋から、別の部屋へ移る -->
+  <div id="room-pick" class="dialog" hidden>
+    <div class="dialog-card room-pick" role="dialog" aria-modal="true" aria-labelledby="rp-title">
+      <h2 id="rp-title">部屋をうつる</h2>
+      <p class="small">いま入れる部屋です。押すとその部屋に移ります。勉強中のときは、ここまでの記録を保存してから移ります。</p>
+      <ul id="rp-list" class="rp-list"></ul>
+      <button type="button" id="rp-close" class="btn ghost-s">とじる</button>
+    </div>
+  </div>
+
   <!-- 人をタップしたときのメニュー -->
   <div id="act" class="dialog" hidden>
     <div class="dialog-card act">
@@ -558,7 +584,7 @@
 
   <!-- みんなでパズル（puzzle.js）：一覧・はじめる・ボード -->
   <main id="scr-puzzle" class="form-screen" hidden>
-    <button type="button" class="backbtn" id="pz-back">‹ 部屋一覧</button>
+    <button type="button" class="backbtn" id="pz-back">‹ 自習室</button>
     <div id="pz-view"></div>
   </main>
 
@@ -581,6 +607,7 @@
   <script src="/js/charamaker.js"></script>
   <script src="/js/room.js"></script>
   <script src="/js/map.js"></script>
+  <script src="/js/home-avatar.js"></script>
   <script src="/js/app.js"></script>
   <script src="/js/profile.js"></script>
   <script src="/js/friends.js"></script>
