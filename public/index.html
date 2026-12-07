@@ -18,8 +18,6 @@
     <button type="button" data-go="friends">友だち<span class="nbadge" data-badge="fr-badge" hidden></span></button>
     <button type="button" data-go="gacha">ガチャ</button>
     <button type="button" data-go="closet">きせかえ</button>
-    <button type="button" data-go="puzzle">パズル<span class="nbadge" data-badge="pz-badge" hidden></span></button>
-    <button type="button" data-go="notice">お知らせ<span class="nbadge" data-badge="nt-badge" hidden></span></button>
   </nav>
 
   <!-- G01 ログイン -->
@@ -102,6 +100,8 @@
     <div class="lobby-actions">
       <button id="open-create" class="btn sub" type="button">＋ 部屋を作る</button>
       <button id="open-code" class="btn ghost-s" type="button">ルームコードで入る</button>
+      <!-- パソコンだけ：パズルは自習室の機能なので、左のメニューでなくここに出す -->
+      <button id="to-puzzle-pc" class="btn sub pc-only" type="button">みんなでパズル<span class="nbadge" data-badge="pz-badge" hidden></span></button>
     </div>
     <ul id="room-list" class="room-list"></ul>
     <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
