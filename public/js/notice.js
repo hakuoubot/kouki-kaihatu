@@ -66,7 +66,7 @@ const Notice = (() => {
   }
   function renderList() {
     $('nt-detail').hidden = true; $('nt-tabs').hidden = false; $('nt-list').hidden = false;
-    $('nt-back').textContent = '‹ 部屋一覧'; $('nt-all').hidden = !list.some((n) => !n.isRead);
+    $('nt-back').textContent = '‹ ホーム'; $('nt-all').hidden = !list.some((n) => !n.isRead);
     const cats = ['すべて', ...Object.keys(CAT_COLOR).filter((c) => list.some((n) => n.category === c))];
     if (!cats.includes(tab)) tab = 'すべて';
     $('nt-tabs').innerHTML = cats.map((c) => `<button type="button" role="tab" aria-selected="${c === tab}" class="${c === tab ? 'on' : ''}" data-tab="${esc(c)}">${esc(c)}</button>`).join('');

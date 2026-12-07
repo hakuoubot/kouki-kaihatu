@@ -159,7 +159,10 @@ const Gacha = (function () {
     renderCloset();
   }
   function renderCloset() {
-    paint($('cl-av'));
+    // アバターを大きく見せる（パソコンはさらに大きく）
+    const pc = matchMedia('(min-width: 960px)').matches, av = $('cl-av');
+    av.style.width = (pc ? 300 : 220) + 'px'; av.style.height = (pc ? 360 : 264) + 'px';
+    paint(av);
     const own = items.filter((i) => i.owned).length;
     const wearing = items.filter((i) => i.equipped).map((i) => i.name);
     $('cl-count').textContent = `持っているきせかえ ${own} / ${items.length}` + (wearing.length ? ` ・ 着ているもの: ${wearing.join('、')}` : '');
