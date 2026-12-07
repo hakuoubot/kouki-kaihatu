@@ -1,5 +1,5 @@
 // ホームの自分のアバター（陣取りマップのかわりに置いている）
-// 横にゆれる・まばたき・ときどき表情が変わる（一定時間ごと）。タップすると手をふって笑う。
+// その場で左右にゆれる・まばたき・ときどき表情が変わる（一定時間ごと）。タップすると手をふって笑う。
 // 使い方: HomeAvatar.start()（部屋一覧を開いたとき）。画面を離れると自動で止まる
 window.HomeAvatar = (function () {
   const $ = (id) => document.getElementById(id);
@@ -40,17 +40,17 @@ window.HomeAvatar = (function () {
     const t = reduceMotion ? 0 : st.t;
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
     const sc = Math.min(3.4, (H - 24) / 96);
-    const sway = Math.sin(t * 1.1) * Math.min(26, W * 0.08); // 横にゆれる
+    const rock = Math.sin(t * 1.6) * 0.08; // その場で左右にゆれる（足もとを中心にかたむく。位置は動かさない）
     const hop = m.hop && !reduceMotion ? -Math.abs(Math.sin(t * 7)) * 6 * sc : 0;
-    const x = W / 2 + sway, y = H - 12;
+    const x = W / 2, y = H - 12;
     c.fillStyle = 'rgba(60,35,15,.13)'; c.beginPath(); c.ellipse(x, y, 20 * sc * (1 + hop / (40 * sc)), 5 * sc, 0, 0, 7); c.fill();
     let ch = Object.assign({}, me.avatar || Chara.DEFAULT);
     if (m.mouth) ch.mouth = m.mouth;
     if (m.eyes) ch.eyeShape = m.eyes;
     const p = Chara.pose('stand', t, { blink: st.blink > 0 || (m.sleepy && Math.sin(t * 3) > -0.2), greet: !!m.wave && !reduceMotion });
-    p.bodyRot = Math.sin(t * 1.1 + 0.6) * 0.06; // ゆれにあわせて少しかたむく
+    p.headRot += Math.sin(t * 1.6 - 0.5) * 0.05; // 頭は少しおくれてゆれる
     if (m.sleepy) p.headRot = 0.18 + Math.sin(t * 1.5) * 0.05;
-    c.save(); c.translate(x, y + hop); c.scale(sc, sc);
+    c.save(); c.translate(x, y + hop); c.rotate(rock); c.scale(sc, sc);
     Chara.drawChar(c, p, ch);
     c.restore();
   }
