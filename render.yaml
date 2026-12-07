@@ -36,3 +36,7 @@ services:
         sync: false
       - key: ROOM_DESIGNER_USERNAMES
         sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        sync: false

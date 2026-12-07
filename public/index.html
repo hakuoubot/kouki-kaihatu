@@ -67,6 +67,7 @@
       <button id="to-friends" class="btn sub" type="button">友だち<span id="fr-badge" class="nbadge" hidden></span></button>
       <button id="to-gacha" class="btn sub" type="button">ガチャ</button>
       <button id="to-closet" class="btn sub" type="button">きせかえ</button>
+      <button id="to-puzzle" class="btn sub" type="button">パズル<span id="pz-badge" class="nbadge" hidden></span></button>
     </nav>
     <!-- 21時のみんなで勉強タイム（event.js） -->
     <button id="ev-card" class="ev-card" type="button" hidden>
@@ -530,6 +531,23 @@
     </div>
   </div>
 
+  <!-- みんなでパズル（puzzle.js）：一覧・はじめる・ボード -->
+  <main id="scr-puzzle" class="form-screen" hidden>
+    <button type="button" class="backbtn" id="pz-back">‹ 部屋一覧</button>
+    <div id="pz-view"></div>
+  </main>
+
+  <!-- パズルの問題 -->
+  <div id="pz-q" class="dialog pz-qd" hidden>
+    <div class="dialog-card pz-qcard" role="dialog" aria-modal="true" aria-labelledby="pz-qt">
+      <div class="pz-qhead"><span class="pz-tag" id="pz-qno"></span><span class="pz-tag sub" id="pz-qtopic"></span><button type="button" class="pz-x" id="pz-qx" aria-label="とじる">✕</button></div>
+      <p class="pz-qtext" id="pz-qt"></p>
+      <div class="pz-tbar"><div id="pz-tb"></div></div>
+      <p class="pz-status" id="pz-qs" aria-live="polite"></p>
+      <div id="pz-qa"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden></div>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -545,5 +563,7 @@
   <script src="/js/gacha.js"></script>
   <script src="/js/settings.js"></script>
   <script src="/js/event.js"></script>
+  <script src="/js/puzzle-pics.js"></script>
+  <script src="/js/puzzle.js"></script>
 </body>
 </html>

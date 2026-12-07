@@ -1,6 +1,6 @@
 // 画面の切りかえと、サーバーとのやりとり
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'notice'];
+const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'notice', 'puzzle'];
 const show = (id) => { SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
 let toastTimer;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 2400); }
@@ -90,6 +90,7 @@ async function openLobby() {
   JinMap.show(map);
   if (window.EventTime) EventTime.refresh(); // 21時のみんなで勉強タイムのカード
   Friends.refreshBadge();
+  if (window.Puzzle) Puzzle.refreshBadge(); // さそわれたパズルの数
   $('today-min').textContent = today.minutes;
   $('today-tk').textContent = today.tickets;
   if (typeof Notice !== 'undefined') Notice.refresh(); // お知らせの赤い数字と、重要なお知らせのポップアップ
@@ -224,6 +225,8 @@ function connect() {
   });
   socket.on('friend_update', (u) => Friends.update(u));
   socket.on('friend_invite', (v) => Friends.invited(v));
+  socket.on('puzzle_update', (u) => Puzzle.update(u));
+  socket.on('puzzle_invite', (v) => Puzzle.invited(v));
   socket.on('kicked', () => { toast('別の画面でこの部屋に入りました'); leaveRoom(); });
   socket.on('connect', () => { if (currentRoom != null) socket.emit('join', currentRoom); }); // つながり直したら入り直す
 }

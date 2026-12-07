@@ -61,6 +61,7 @@ app.use('/api', require('./routes/notices')); // お知らせ
 app.use('/api', require('./routes/gacha'));
 app.use('/api', require('./routes/settings'));
 app.use('/api', require('./routes/event'));
+app.use('/api', require('./routes/puzzles')); // みんなでパズル
 
 // Socket.IO でもログイン情報を使えるようにする
 io.engine.use(sessionMiddleware);

@@ -384,4 +384,62 @@ CREATE TABLE `notice_read_table` (
   PRIMARY KEY (`user_id`, `notice_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='お知らせ既読テーブル';
 
+DROP TABLE IF EXISTS `puzzle_table`;
+CREATE TABLE `puzzle_table` (
+  `puzzle_id` INT NOT NULL AUTO_INCREMENT COMMENT 'パズルID：自動採番',
+  `owner_user_id` INT NOT NULL COMMENT 'はじめた人：user_table.user_id を参照。お題とピース数を決めた人',
+  `topic` VARCHAR(20) NOT NULL COMMENT 'お題：はじめた人が入れたお題。20文字まで。連絡先・NGワードが入っていたら作れない。このお題から問題をつくる',
+  `picture_key` VARCHAR(20) NOT NULL COMMENT '絵：どの絵か（public/js/puzzle-pics.js のキー）。ランダムに決める。完成するまで絵の名前は画面に出さない',
+  `grid_cols` SMALLINT NOT NULL COMMENT 'よこのピース数：4 / 10 / 20 / 40',
+  `grid_rows` SMALLINT NOT NULL COMMENT 'たてのピース数：4 / 10 / 15 / 25',
+  `piece_count` SMALLINT NOT NULL COMMENT 'ピース数：16 / 100 / 300 / 1000。ピースの数＝正解する問題の数',
+  `is_solo` BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'ひとりで：TRUE=ひとりでパズル / FALSE=友だちとパズル。初期値 FALSE',
+  `status` VARCHAR(10) NOT NULL COMMENT '状態：playing=とちゅう / done=完成 / expired=期限ぎれ',
+  `question_source` VARCHAR(10) NOT NULL COMMENT '問題の出どころ：ai=AIが作った / sample=サンプル問題（APIキーがないとき・AIが失敗したとき）',
+  `next_question_seq` INT NOT NULL DEFAULT 0 COMMENT '次に出す問題：次に出す puzzle_question_table.seq。出すたびに1ふやす。のこりが少なくなったらAIに追加でつくってもらう。初期値 0',
+  `deadline_at` DATETIME COMMENT '期限：友だちとの16ピースだけ3日。ほかは NULL（期限なし）',
+  `done_at` DATETIME COMMENT '完成日時：さいごのピースが開いた日時',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時',
+  PRIMARY KEY (`puzzle_id`),
+  INDEX `idx_owner_user_id` (`owner_user_id`),
+  INDEX `idx_status` (`status`),
+  INDEX `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='パズルテーブル';
+
+DROP TABLE IF EXISTS `puzzle_member_table`;
+CREATE TABLE `puzzle_member_table` (
+  `puzzle_id` INT NOT NULL COMMENT 'パズルID：puzzle_table.puzzle_id を参照',
+  `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。はじめた人もここに入る',
+  `status` VARCHAR(10) NOT NULL COMMENT '参加の状態：invited=さそわれた / joined=参加中 / declined=ことわった。さそえるのは友だちだけ、はじめた人とあわせて6人まで',
+  `opened_count` INT NOT NULL DEFAULT 0 COMMENT '開けたピース数：この人が開けたピースの数（だれが何こ開けたかのバー）。初期値 0',
+  `joined_at` DATETIME COMMENT '参加日時：参加した日時',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時：さそった日時',
+  PRIMARY KEY (`puzzle_id`, `user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='パズル参加者テーブル';
+
+DROP TABLE IF EXISTS `puzzle_piece_table`;
+CREATE TABLE `puzzle_piece_table` (
+  `puzzle_id` INT NOT NULL COMMENT 'パズルID：puzzle_table.puzzle_id を参照',
+  `piece_no` SMALLINT NOT NULL COMMENT 'ピース番号：左上から 0, 1, 2 …（よこ grid_cols こずつ）。開いたピースだけ行がある',
+  `opened_by` INT NOT NULL COMMENT '開けた人：user_table.user_id を参照',
+  `question_id` INT COMMENT '正解した問題：puzzle_question_table.question_id を参照',
+  `opened_at` DATETIME NOT NULL COMMENT '開いた日時',
+  PRIMARY KEY (`puzzle_id`, `piece_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='パズルピーステーブル';
+
+DROP TABLE IF EXISTS `puzzle_question_table`;
+CREATE TABLE `puzzle_question_table` (
+  `question_id` INT NOT NULL AUTO_INCREMENT COMMENT '問題ID：自動採番',
+  `puzzle_id` INT NOT NULL COMMENT 'パズルID：puzzle_table.puzzle_id を参照',
+  `seq` INT NOT NULL COMMENT '順番：0, 1, 2 …。この順に出す',
+  `kind` VARCHAR(10) NOT NULL COMMENT '形式：choice=4択 / panel=文字パネル（答えを1文字ずつえらぶ）',
+  `question` VARCHAR(200) NOT NULL COMMENT '問題文',
+  `choices` VARCHAR(400) COMMENT '選択肢：4択の4つ（JSONの配列）。文字パネルは NULL',
+  `answer` VARCHAR(40) NOT NULL COMMENT '答え：4択は正しい選択肢の文、文字パネルは答えの文字（ひらがな・カタカナ・英小文字・数字、8文字まで）。画面には答えたあとだけ送る',
+  `explanation` VARCHAR(200) COMMENT '解説：答えのあとに出すひとこと',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時',
+  PRIMARY KEY (`question_id`),
+  INDEX `idx_puzzle_id` (`puzzle_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='パズル問題テーブル';
+
 SET FOREIGN_KEY_CHECKS = 1;
