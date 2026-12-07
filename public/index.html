@@ -12,7 +12,7 @@
   <!-- パソコン（横幅960px以上）のときだけ左に出るメニュー。押すと右の画面が切りかわる -->
   <nav id="pc-nav" class="pc-nav" aria-label="メニュー">
     <div class="pc-logo">StudyNest<small>地域みんなの自習室。</small></div>
-    <button type="button" data-go="lobby">部屋をえらぶ</button>
+    <button type="button" data-go="lobby">ホーム</button>
     <button type="button" data-go="profile">プロフィール</button>
     <button type="button" data-go="log">記録</button>
     <button type="button" data-go="friends">友だち<span class="nbadge" data-badge="fr-badge" hidden></span></button>
@@ -114,7 +114,7 @@
 
   <!-- お知らせ（一覧・くわしく） -->
   <main id="scr-notice" class="form-screen" hidden>
-    <header class="nt-head"><button id="nt-back" class="backbtn" type="button">‹ 部屋一覧</button><h1>お知らせ</h1><button id="nt-all" class="nt-allread" type="button">すべて既読</button></header>
+    <header class="nt-head"><button id="nt-back" class="backbtn" type="button">‹ ホーム</button><h1>お知らせ</h1><button id="nt-all" class="nt-allread" type="button">すべて既読</button></header>
     <div id="nt-tabs" class="nt-tabs" role="tablist" aria-label="種類"></div>
     <ul id="nt-list" class="nt-list"></ul>
     <p id="nt-empty" class="sub nt-empty" hidden>いまお知らせはありません。</p>
@@ -180,7 +180,7 @@
 
   <!-- G12 プロフィール -->
   <main id="scr-profile" class="form-screen" hidden>
-    <button type="button" class="backbtn" id="pf-back">‹ 部屋一覧</button>
+    <button type="button" class="backbtn" id="pf-back">‹ ホーム</button>
     <section class="card pf-head">
       <button type="button" class="pf-gear" id="to-settings">⚙ 設定</button>
       <canvas id="pf-av" width="120" height="120" aria-hidden="true"></canvas>
@@ -259,7 +259,7 @@
 
   <!-- G24 記録 -->
   <main id="scr-log" class="form-screen" hidden>
-    <button type="button" class="backbtn" id="lg-back">‹ 部屋一覧</button>
+    <button type="button" class="backbtn" id="lg-back">‹ ホーム</button>
     <div class="lg-seg" role="group" aria-label="記録の種類">
       <button type="button" data-lseg="me" aria-pressed="true">自分の記録</button>
       <button type="button" data-lseg="goal" aria-pressed="false">同じ目標の人</button>
@@ -299,7 +299,7 @@
 
   <!-- G10 友だち -->
   <main id="scr-friends" class="form-screen" hidden>
-    <button type="button" class="backbtn" id="fr-back">‹ 部屋一覧</button>
+    <button type="button" class="backbtn" id="fr-back">‹ ホーム</button>
     <section class="card fr-head">
       <div>
         <b class="fr-t">友だちを追加</b>
@@ -334,7 +334,7 @@
 
   <!-- G08 ガチャ -->
   <main id="scr-gacha" class="form-screen" hidden>
-    <button type="button" class="backbtn" id="ga-back">‹ 部屋一覧</button>
+    <button type="button" class="backbtn" id="ga-back">‹ ホーム</button>
     <div class="ga-wallet"><button type="button" class="ga-rate-btn" id="ga-rate-btn">提供割合</button><span>チケット <b id="ga-tk">0</b>枚</span><span>ジェム <b id="ga-gem">0</b></span></div>
     <section class="card pk" id="pk" aria-live="polite">
       <div class="pk-top"><div><div class="pk-k" id="pk-k">ピックアップガチャ</div><div class="pk-t" id="pk-title"></div></div><span class="pk-cd" id="pk-cd"></span></div>
@@ -394,7 +394,7 @@
 
   <!-- G13 きせかえ（ふく・こもの） -->
   <main id="scr-closet" class="form-screen" hidden>
-    <button type="button" class="backbtn" id="cl-back">‹ 部屋一覧</button>
+    <button type="button" class="backbtn" id="cl-back">‹ ホーム</button>
     <section class="card cl-head">
       <canvas id="cl-av" width="280" height="336" style="width:140px;height:168px" aria-hidden="true"></canvas>
       <div class="small" id="cl-count"></div>
