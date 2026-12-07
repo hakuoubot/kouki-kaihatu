@@ -6,7 +6,7 @@ const Gacha = (function () {
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let data = null, offset = 0, cdTimer = null, lastItem = null, busy = false;
 
-  // キャラにきせかえを着せて描く。opts.locked なら影だけ
+  // キャラにきせかえを着せて描く。opts.locked なら黒いシルエット＋？
   function paint(cv, key, opts) {
     opts = opts || {};
     const d = Math.min(2, window.devicePixelRatio || 1), w = parseFloat(cv.style.width) || cv.clientWidth, h = parseFloat(cv.style.height) || cv.clientHeight;
@@ -19,12 +19,17 @@ const Gacha = (function () {
     const sc = head ? Math.min(w, h) / 66 : (h - 8) / 92;
     c.save();
     c.translate(w / 2, head ? h / 2 + 62 * sc : h - 4); c.scale(sc, sc);
-    if (opts.locked) c.globalAlpha = 0.18;
     Chara.drawChar(c, Chara.REST, ch);
     c.restore();
     if (opts.locked) {
-      c.fillStyle = '#6E6276'; c.font = `bold ${Math.round(Math.min(w, h) * 0.32)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText('?', w / 2, h / 2);
+      // まだ持っていない：形だけ分かるように黒くぬりつぶし（シルエット）、上に「？」
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#2B2530'; c.fillRect(0, 0, cv.width, cv.height);
+      c.restore();
+      const fs = Math.round(Math.min(w, h) * 0.34);
+      c.font = `bold ${fs}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = Math.max(3, fs * 0.12); c.lineJoin = 'round'; c.strokeStyle = '#2B2530'; c.strokeText('?', w / 2, h / 2);
+      c.fillStyle = '#fff'; c.fillText('?', w / 2, h / 2);
     }
   }
   const pad = (n) => String(n).padStart(2, '0');
