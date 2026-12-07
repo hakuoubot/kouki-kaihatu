@@ -191,14 +191,10 @@ function connect() {
   });
   socket.on('sat', () => {
     seatedAt = Date.now(); awayMs = 0; awaySince = null; setSeated(true); toast('着席しました。タイマーが動きはじめます');
-    // 前回えらんだ教科をそのまま使う（内容は毎回からっぽ。ボタンからいつでも変えられる）
-    studying = { subject: localStorage.getItem('sn-subject') || null, memo: null };
-    showStudying();
-    if (studying.subject) socket.emit('subject', studying, () => {});
+    // 教科・内容は、立ち上がったあとの「勉強の記録」で書く
   });
   socket.on('result', (r) => {
     setSeated(false);
-    $('subj').hidden = true;
     $('res-min').textContent = r.minutes;
     // 1分以上なら「記録に残す？」→ 残すなら時間・教科・内容・タイムラインを書く
     resultRec = r.minutes > 0 && r.sessionId ? { id: r.sessionId, max: r.minutes, min: r.minutes } : null;
@@ -315,8 +311,8 @@ $('res-save').onclick = async () => {
   } catch (e) { toast(e.message); } finally { $('res-save').disabled = false; }
 };
 
-// ---------- なにを勉強する？（教科・内容） ----------
-let studying = { subject: null, memo: null }, resultRec = null, resultPick = () => null, subjPick = () => null;
+// ---------- 教科のチップ（勉強おわりの「勉強の記録」で使う） ----------
+let resultRec = null, resultPick = () => null;
 // 教科のチップを box に出す。教科はえらばなくてもよい（いちばん左の「教科なし」）。えらんでいる教科を返す関数を返す
 function subjectChips(box, selected) {
   let cur = selected || null;
@@ -331,30 +327,6 @@ function subjectChips(box, selected) {
   paint();
   return () => cur;
 }
-function showStudying() {
-  const b = $('subj-btn'), t = [studying.subject, studying.memo].filter(Boolean).join(' ・ ');
-  b.textContent = t ? `${t}（タップで変える）` : '教科なし（タップでえらべます）';
-  b.classList.toggle('set', !!t);
-}
-$('subj-btn').onclick = () => {
-  subjPick = subjectChips($('subj-chips'), studying.subject);
-  $('subj-memo').value = studying.memo || '';
-  $('subj').hidden = false;
-};
-$('subj-cancel').onclick = () => ($('subj').hidden = true);
-$('subj-form').onsubmit = (e) => {
-  e.preventDefault();
-  const body = { subject: subjPick(), memo: $('subj-memo').value.trim() };
-  socket.emit('subject', body, (r) => {
-    if (!r || r.error) return toast(r?.error || 'エラーが起きました');
-    studying = { subject: r.subject, memo: r.memo };
-    if (r.subject) localStorage.setItem('sn-subject', r.subject); else localStorage.removeItem('sn-subject');
-    showStudying();
-    $('subj').hidden = true;
-    toast(r.memo && r.memo !== body.memo ? '連絡先などをかくして保存しました' : '保存しました');
-  });
-};
-
 // ---------- チャット ----------
 function addChat(c) {
   const li = document.createElement('li');

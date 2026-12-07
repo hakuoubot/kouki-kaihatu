@@ -332,8 +332,6 @@ div.set-item { cursor: default; }
   font-size: 13px; padding: 5px 14px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0,0,0,.15); white-space: nowrap; z-index: 2; }
 
 /* 勉強の記録の教科・内容（座っている間・勉強おわり）と、記録のタイムライン */
-.subj-btn { width: 100%; border: 1px dashed var(--primary); background: var(--surface); color: var(--primary); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: 14px; font-weight: 700; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.subj-btn.set { border-style: solid; }
 .subj-card { display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .subj-card h2 { text-align: center; }
 .subj-card label.col { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--sub); }
