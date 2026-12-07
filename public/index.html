@@ -147,9 +147,10 @@
       <span class="room-top-r"><span id="room-count" class="chip"></span><button type="button" id="room-menu-btn" class="chip room-menu-btn" aria-haspopup="dialog">メニュー<span class="nbadge" data-badge="pz-badge" hidden></span></button></span>
     </div>
     <div id="ev-bar" class="ev-bar" hidden></div>
-    <button type="button" id="chat-open" class="chip chat-open">チャットを開く</button>
+    <button type="button" id="chat-open" class="side-tab chat-open" aria-label="チャットを開く" title="チャットを開く">‹</button>
     <!-- パソコンのときだけ右に出る（いまいる人・チャット）。スマホでは出さない -->
     <aside id="room-side" class="room-side">
+      <button type="button" id="side-close" class="side-tab" aria-label="チャットをたたむ" title="チャットをたたむ">›</button>
       <section class="side-mem">
         <div class="side-h"><b>いまいる人</b><span id="side-count"></span></div>
         <ul id="side-list" class="side-list"></ul>

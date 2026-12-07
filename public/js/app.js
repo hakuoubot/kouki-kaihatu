@@ -359,6 +359,7 @@ $('rm-close').onclick = () => ($('room-menu').hidden = true);
 $('room-menu').addEventListener('click', (e) => { if (e.target.id === 'room-menu') $('room-menu').hidden = true; });
 function backToRoom() { $('room-menu').hidden = true; show('room'); Room.relayout(); }
 // パソコンでチャットをたたんだとき、右上に出る「チャットを開く」
+$('side-close').onclick = () => { if (!$('chat').classList.contains('min')) $('chat-min').onclick(); };
 $('chat-open').onclick = () => { $('chat-min').onclick(); $('chat-in').focus(); };
 
 // ---------- 人をタップ → がんばれ / ブロック / 通報 ----------
