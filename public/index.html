@@ -80,12 +80,6 @@
       <button id="to-gacha" class="btn sub" type="button">ガチャ</button>
       <button id="to-closet" class="btn sub" type="button">きせかえ</button>
     </nav>
-    <!-- 21時のみんなで勉強タイム（event.js） -->
-    <button id="ev-card" class="ev-card" type="button" hidden>
-      <b id="ev-title"></b>
-      <span id="ev-desc"></span>
-      <span class="ev-foot"><span id="ev-people"></span><span id="ev-go" class="ev-go"></span></span>
-    </button>
     <!-- 自分のアバター（ゆれる・表情が変わる。タップで手をふる） -->
     <section class="card home-av">
       <div class="ha-say" id="ha-say" aria-live="polite"></div>
@@ -101,6 +95,12 @@
     </section>
     </div>
     <div class="lobby-main">
+    <!-- 21時のみんなで勉強タイム（event.js）。はじまる30分前から終わるまでだけ出す -->
+    <button id="ev-card" class="ev-card" type="button" hidden>
+      <b id="ev-title"></b>
+      <span id="ev-desc"></span>
+      <span class="ev-foot"><span id="ev-people"></span><span id="ev-go" class="ev-go"></span></span>
+    </button>
     <h2>部屋をえらぶ</h2>
     <div class="lobby-actions">
       <button id="open-create" class="btn sub" type="button">＋ 部屋を作る</button>

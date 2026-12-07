@@ -8,6 +8,7 @@ window.EventTime = (function () {
   const now = () => Date.now() + offset; // サーバーの時計にあわせる
   const pad = (n) => String(n).padStart(2, '0');
   const JST = 9 * 3600000;
+  const NEAR = 30 * 60000; // カードを出しはじめる時間（はじまる30分前）
   const ymd = (ms) => new Date(ms + JST).toISOString().slice(0, 10);
   const hm = (ms) => { const d = new Date(ms + JST); return d.getUTCHours() + ':' + pad(d.getUTCMinutes()); };
   const left = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return (m >= 60 ? Math.floor(m / 60) + '時間' : '') + (m % 60 || m < 60 ? (m % 60) + '分' : ''); };
@@ -24,6 +25,8 @@ window.EventTime = (function () {
     const card = $('ev-card');
     if (!ev || !ev.room) { card.hidden = true; return; }
     const t = now(), on = t >= ev.startsAt && t < ev.endsAt, soon = !on && ev.startsAt - t <= 10 * 60000;
+    // ずっとは出さない：はじまる30分前から、終わるまでだけ
+    if (!on && ev.startsAt - t > NEAR) { card.hidden = true; return; }
     const day = ev.date === ymd(t) ? (new Date(ev.startsAt + JST).getUTCHours() >= 18 ? '今夜' : '今日') : 'あした';
     card.hidden = false;
     card.classList.toggle('live', on);
@@ -84,6 +87,8 @@ window.EventTime = (function () {
 
   return {
     refresh,
+    // ホームのアバターのセリフ用：'live'（開催中）/ 'soon'（30分前から）/ null
+    phase() { if (!ev || !ev.room) return null; const t = now(); return t >= ev.startsAt && t < ev.endsAt ? 'live' : ev.startsAt - t <= NEAR && t < ev.startsAt ? 'soon' : null; },
     barHeight: () => ($('ev-bar').hidden ? 0 : $('ev-bar').offsetHeight + 6),
     setNotify(on) { if (ev) ev.notify = on; },
   };

@@ -9,7 +9,7 @@ window.HomeAvatar = (function () {
     { sec: 6, say: '今日もいっしょにがんばろう！' },
     { sec: 3.5, mouth: 'wide', eyes: 'smile', hop: true, say: 'ふふっ、いい感じ！' },
     { sec: 5, say: 'どの部屋で勉強する？' },
-    { sec: 3, mouth: 'o', say: 'あっ、21時はみんなで勉強タイムだよ' },
+    { sec: 3, mouth: 'o', say: 'あっ、もうすぐみんなで勉強タイムだよ！', ev: true },
     { sec: 5, mouth: 'smile', eyes: 'smile', say: 'のんびりいこう〜' },
     { sec: 3.5, mouth: 'wavy', sleepy: true, say: 'ふあ…ちょっとねむい…' },
     { sec: 3, mouth: 'grin', wave: true, say: 'よし、やるぞー！' },
@@ -22,7 +22,11 @@ window.HomeAvatar = (function () {
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
   function setMood(i) {
+    // 21時の勉強タイムのセリフは、近いとき（30分前〜開催中）だけ
+    const ph = window.EventTime && EventTime.phase();
+    if (MOODS[i].ev && !ph) i = (i + 1) % MOODS.length;
     st.mood = i; st.moodT = MOODS[i].sec;
+    if (MOODS[i].ev && ph === 'live') { $('ha-say').textContent = 'いまみんなで勉強タイム中！ いっしょに行こう'; return; }
     $('ha-say').textContent = MOODS[i].say;
   }
   function draw(dt) {

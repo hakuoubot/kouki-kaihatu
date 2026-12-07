@@ -619,3 +619,6 @@ div.set-item { cursor: default; }
 .ha-name { font-size: 14px; color: var(--sub); }
 .ha-name b { color: var(--text); font-size: 16px; }
 @media (min-width: 960px) { #ha-canvas { height: 340px; } }
+.lobby-main > .ev-card { margin: 12px 0 4px; }
+@media (min-width: 960px) { .lobby-main > .ev-card { margin: 0 0 14px; } }
+.lobby-side > .home-av { margin-top: 12px; }
