@@ -86,8 +86,14 @@
       <span id="ev-desc"></span>
       <span class="ev-foot"><span id="ev-people"></span><span id="ev-go" class="ev-go"></span></span>
     </button>
-    <!-- 地区の陣取りマップ -->
-    <section class="card jin">
+    <!-- 自分のアバター（ゆれる・表情が変わる。タップで手をふる） -->
+    <section class="card home-av">
+      <div class="ha-say" id="ha-say" aria-live="polite"></div>
+      <canvas id="ha-canvas" tabindex="0" role="img" aria-label="自分のアバター。タップすると手をふります"></canvas>
+      <div class="ha-name"><b id="ha-name"></b>さん</div>
+    </section>
+    <!-- 地区の陣取りマップ（いまは外している。もどすときは hidden をとる） -->
+    <section class="card jin" hidden>
       <div class="jin-top"><b>会津の陣取りマップ</b><span>今週の勉強時間</span></div>
       <svg id="jin-map" viewBox="0 0 330 270" role="group" aria-label="会津の市町村ごとの今週の勉強時間。タップでくわしく"></svg>
       <div class="legend"><i style="background:#E6DCEB"></i>5人未満（非表示）<i style="background:#BFE9DA"></i>少ない<i style="background:#1E9C7E"></i>多い<span>位置は模式図</span></div>
@@ -601,6 +607,7 @@
   <script src="/js/charamaker.js"></script>
   <script src="/js/room.js"></script>
   <script src="/js/map.js"></script>
+  <script src="/js/home-avatar.js"></script>
   <script src="/js/app.js"></script>
   <script src="/js/profile.js"></script>
   <script src="/js/friends.js"></script>

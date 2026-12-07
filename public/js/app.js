@@ -86,6 +86,7 @@ function drawMeFace() {
 // ---------- 部屋一覧 ----------
 async function openLobby() {
   show('lobby');
+  if (window.HomeAvatar && me && me.avatar) HomeAvatar.start();
   const [rooms, today, map] = await Promise.all([api('/rooms'), api('/me/today'), api('/map')]);
   JinMap.show(map);
   if (window.EventTime) EventTime.refresh(); // 21時のみんなで勉強タイムのカード
