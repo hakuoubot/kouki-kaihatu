@@ -254,6 +254,26 @@ $('back-lobby').onclick = () => {
   previewing = false; Room.stop(); $('scr-room').classList.remove('preview');
   show('lobby'); $('create').hidden = false; // 作る画面にもどる（入力はそのまま）
 };
+// 部屋一覧（自習室の中）：いま入れる部屋を出し、押すとその部屋へ移る。「退出」はホームへもどる
+$('room-switch').onclick = async () => {
+  const ul = $('rp-list'); ul.innerHTML = '<li class="small">読みこみ中…</li>'; $('room-pick').hidden = false;
+  let rooms; try { rooms = await api('/rooms'); } catch (e) { ul.innerHTML = ''; return toast(e.message); }
+  ul.innerHTML = rooms.map((r) => {
+    const here = r.room_id === currentRoom;
+    return `<li><button type="button" class="rp-item${here ? ' here' : ''}" ${here ? 'disabled aria-current="true"' : ''} data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
+      <span class="rp-nm">${r.official ? '<span class="badge off">公式</span>' : ''}${esc(r.room_name)}</span>
+      <span class="rp-meta">${here ? 'いまここ' : `${r.here}人 ・ 勉強中 ${r.seated}/${r.capacity}席`}</span></button></li>`;
+  }).join('') || '<li class="small">入れる部屋がありません</li>';
+  ul.querySelectorAll('button[data-id]:not([disabled])').forEach((b) => (b.onclick = () => {
+    $('room-pick').hidden = true;
+    $('survey').hidden = true; $('room-menu').hidden = true;
+    if (currentRoom != null) socket.emit('leave'); // 座っていたら、ここまでの記録が保存される
+    Room.stop(); setSeated(false);
+    openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor);
+  }));
+};
+$('rp-close').onclick = () => ($('room-pick').hidden = true);
+$('room-pick').addEventListener('click', (e) => { if (e.target.id === 'room-pick') $('room-pick').hidden = true; });
 $('stand-btn').onclick = () => socket.emit('stand');
 $('res-ok').onclick = async () => {
   $('result').hidden = true;
@@ -426,7 +446,7 @@ function renderSide(members) {
 
 JinMap.init($('jin-map'), $('jin-info'));
 Room.init($('room-canvas'), {
-  insets: () => ({ top: 56 + (window.EventTime ? EventTime.barHeight() : 0), bottom: document.querySelector('.room-bottom').offsetHeight + 8 }),
+  insets: () => { const t = document.querySelector('.room-top'); return { top: t.offsetTop + t.offsetHeight + 8 + (window.EventTime ? EventTime.barHeight() : 0), bottom: document.querySelector('.room-bottom').offsetHeight + 8 }; },
   onPersonTap: openAct,
   onSeatTap(seatNo, taken) {
     if (seatedAt) return toast('いまは勉強中です。立ち上がってから移動してね');

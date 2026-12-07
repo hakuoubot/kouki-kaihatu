@@ -498,6 +498,7 @@ div.set-item { cursor: default; }
   .room-screen.preview .room-side { display: none; }
   .room-screen.preview #room-canvas { width: 100%; }
   .room-screen.preview .room-top { right: 10px; }
+
   .side-mem { background: #fff; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.1); padding: 10px 12px; max-height: 40%; display: flex; flex-direction: column; min-height: 0; }
   .side-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin-bottom: 6px; }
   .side-h span { color: var(--sub); font-size: 12px; }
@@ -569,7 +570,7 @@ div.set-item { cursor: default; }
 }
 
 /* 自習室のメニュー（パズル・クイズ） */
-.room-top-r { display: flex; gap: 6px; align-items: center; }
+.room-top-r, .room-top-l { display: flex; gap: 6px; align-items: center; }
 .room-menu-btn { position: relative; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; color: var(--primary); min-height: 32px; }
 .room-menu-btn .nbadge { top: -8px; right: -6px; }
 .dialog-card.room-menu { display: flex; flex-direction: column; gap: 10px; text-align: left; }
@@ -584,5 +585,26 @@ div.set-item { cursor: default; }
 .rm-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .room-top .chip, .room-top b { white-space: nowrap; }
 .room-top b { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
-.room-top-r, .room-top > .chip { flex: none; }
+.room-top-r, .room-top-l, .room-top > .chip { flex: none; }
 @media (max-width: 480px) { .room-top { gap: 6px; } .room-top .chip { padding: 6px 9px; font-size: 13px; } .room-top b { padding: 6px 10px; font-size: 14px; } }
+.room-switch { cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; color: var(--primary); }
+#back-lobby { cursor: pointer; }
+.room-screen.preview .room-switch, .room-screen.preview .room-menu-btn { display: none; }
+/* スマホ：上のボタンが多いので2段にする（1段目 退出・部屋一覧・人数・メニュー、2段目 部屋の名前） */
+@media (max-width: 480px) {
+  .room-top { flex-wrap: wrap; row-gap: 6px; }
+  .room-top::after { content: ''; order: 2; flex-basis: 100%; }
+  .room-top b { order: 3; margin: 0 auto; max-width: 100%; }
+  .ev-bar { top: 92px; }
+}
+.dialog-card.room-pick { display: flex; flex-direction: column; gap: 10px; text-align: left; max-height: 85vh; }
+.dialog-card.room-pick h2 { text-align: center; margin-bottom: 0; }
+.rp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.rp-item { width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; border: 1px solid var(--border); border-left: 6px solid var(--theme, var(--border)); background: #fff; border-radius: 12px; padding: 10px 12px; font: inherit; color: var(--text); cursor: pointer; min-height: 52px; }
+.rp-item:hover:not(:disabled) { background: var(--surface); }
+.rp-item.here { background: var(--surface); cursor: default; }
+.rp-nm { font-weight: 700; font-size: 15px; }
+.rp-nm .badge { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 6px; margin-right: 6px; background: #E8B931; color: #4A3500; }
+.rp-meta { font-size: 12px; color: var(--sub); }
+.rp-item.here .rp-meta { color: var(--primary); font-weight: 700; }
+.rp-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
