@@ -332,6 +332,11 @@ $('chat-min').onclick = () => {
   $('chat-min').setAttribute('aria-label', min ? 'チャットを開く' : 'チャットを閉じる');
   Room.relayout();
 };
+// 自習室のメニュー（パズル・クイズ）。パズルを開いても部屋からは出ない（席とタイマーはそのまま）
+$('room-menu-btn').onclick = () => { $('room-menu').hidden = false; $('to-puzzle').focus(); };
+$('rm-close').onclick = () => ($('room-menu').hidden = true);
+$('room-menu').addEventListener('click', (e) => { if (e.target.id === 'room-menu') $('room-menu').hidden = true; });
+function backToRoom() { $('room-menu').hidden = true; show('room'); Room.relayout(); }
 // パソコンでチャットをたたんだとき、右上に出る「チャットを開く」
 $('chat-open').onclick = () => { $('chat-min').onclick(); $('chat-in').focus(); };
 
@@ -386,7 +391,7 @@ window.PcNav = (() => {
   const btns = [...document.querySelectorAll('#pc-nav [data-go]')];
   btns.forEach((b) => (b.onclick = () => { const g = b.dataset.go; if (g === 'lobby') openLobby(); else $(GO[g]).onclick(); }));
   // バッジ（友だち申請・パズルのさそい・お知らせ）は部屋一覧のバッジと同じにする
-  document.querySelectorAll('#pc-nav [data-badge]').forEach((nb) => {
+  document.querySelectorAll('[data-badge]').forEach((nb) => {
     const src = $(nb.dataset.badge);
     const sync = () => { nb.hidden = src.hidden; nb.textContent = src.textContent; };
     new MutationObserver(sync).observe(src, { attributes: true, childList: true, characterData: true, subtree: true }); sync();

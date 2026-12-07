@@ -99,8 +99,6 @@
     <div class="lobby-actions">
       <button id="open-create" class="btn sub" type="button">＋ 部屋を作る</button>
       <button id="open-code" class="btn ghost-s" type="button">ルームコードで入る</button>
-      <!-- パズルは自習室の機能なので、メニューでなく部屋のボタンの横に出す -->
-      <button id="to-puzzle" class="btn sub" type="button">みんなでパズル<span id="pz-badge" class="nbadge" hidden></span></button>
     </div>
     <ul id="room-list" class="room-list"></ul>
     <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
@@ -140,7 +138,7 @@
     <div class="room-top">
       <button id="back-lobby" class="chip">‹ 部屋一覧</button>
       <b id="room-title"></b>
-      <span id="room-count" class="chip"></span>
+      <span class="room-top-r"><span id="room-count" class="chip"></span><button type="button" id="room-menu-btn" class="chip room-menu-btn" aria-haspopup="dialog">メニュー<span class="nbadge" data-badge="pz-badge" hidden></span></button></span>
     </div>
     <div id="ev-bar" class="ev-bar" hidden></div>
     <button type="button" id="chat-open" class="chip chat-open">チャットを開く</button>
@@ -391,6 +389,17 @@
     <button id="sv-help-close" type="button" class="btn">とじる</button>
   </div>
 
+  <!-- 自習室のメニュー（パズル・クイズは自習室の中からだけ開ける） -->
+  <div id="room-menu" class="dialog" hidden>
+    <div class="dialog-card room-menu" role="dialog" aria-modal="true" aria-labelledby="rm-title">
+      <h2 id="rm-title">自習室のメニュー</h2>
+      <button type="button" id="to-puzzle" class="rm-item"><b>みんなでパズル</b><span>1問正解で1ピース。友だちと、またはひとりで絵を完成させる</span><span id="pz-badge" class="nbadge" hidden></span></button>
+      <button type="button" id="to-quiz" class="rm-item" disabled><b>クイズ対戦 <em>じゅんび中</em></b><span>同じ部屋の人やCPUと、お題をきめて早おしクイズ</span></button>
+      <p class="small">勉強中の席はそのままです。パズルから「‹ 自習室」でもどれます。</p>
+      <button type="button" id="rm-close" class="btn ghost-s">とじる</button>
+    </div>
+  </div>
+
   <!-- 人をタップしたときのメニュー -->
   <div id="act" class="dialog" hidden>
     <div class="dialog-card act">
@@ -559,7 +568,7 @@
 
   <!-- みんなでパズル（puzzle.js）：一覧・はじめる・ボード -->
   <main id="scr-puzzle" class="form-screen" hidden>
-    <button type="button" class="backbtn" id="pz-back">‹ 部屋一覧</button>
+    <button type="button" class="backbtn" id="pz-back">‹ 自習室</button>
     <div id="pz-view"></div>
   </main>
 

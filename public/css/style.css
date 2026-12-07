@@ -106,8 +106,7 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 /* 部屋を作る・ルームコード・公式の部屋 */
 .lobby-actions { display: flex; gap: 8px; margin-bottom: 10px; }
 .lobby-actions .btn { flex: 1; margin: 0; padding: 10px 6px; font-size: 14px; position: relative; }
-#to-puzzle { flex-basis: 100%; }
-.lobby-actions { flex-wrap: wrap; }
+
 .room-list li { position: relative; }
 .room-list li button.room { border-left: 6px solid var(--theme, var(--border)); }
 .room-list li.official button.room { background: linear-gradient(100deg, #FFF8E6, #fff 60%); border-color: #E8C873; border-left-color: var(--theme, #E8C873); box-shadow: 0 2px 8px rgba(200,150,30,.18); }
@@ -461,8 +460,8 @@ div.set-item { cursor: default; }
 
 
   /* 左のメニュー。ログイン・新規登録・キャラ作成・自習室の中では出さない */
-  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=puzzle],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) { padding-left: 232px; }
-  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=puzzle],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) .pc-nav { display: flex; }
+  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) { padding-left: 232px; }
+  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) .pc-nav { display: flex; }
   .pc-nav { position: fixed; top: 0; left: 0; bottom: 0; width: 232px; flex-direction: column; gap: 10px; padding: 24px 16px; background: var(--surface); border-right: 1px solid var(--border); z-index: 5; overflow-y: auto; }
   .pc-logo { font-size: 22px; font-weight: 700; color: var(--primary); padding: 0 6px 12px; }
   .pc-logo small { display: block; font-size: 11px; color: var(--sub); font-weight: 400; margin-top: 2px; }
@@ -484,7 +483,6 @@ div.set-item { cursor: default; }
   .lobby-main h2 { margin-top: 0; font-size: 20px; }
   .lobby-actions { justify-content: flex-start; }
   .lobby-actions .btn { flex: none; padding: 10px 20px; }
-  #to-puzzle { flex-basis: auto; }
   .room-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
   .room-list li button.room { height: 100%; padding: 14px 16px; }
   .room-list li button:not(.del):hover { box-shadow: 0 2px 10px rgba(0,0,0,.08); }
@@ -569,3 +567,22 @@ div.set-item { cursor: default; }
   .dialog-card { max-width: 400px; }
   .survey { max-width: 440px; }
 }
+
+/* 自習室のメニュー（パズル・クイズ） */
+.room-top-r { display: flex; gap: 6px; align-items: center; }
+.room-menu-btn { position: relative; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; color: var(--primary); min-height: 32px; }
+.room-menu-btn .nbadge { top: -8px; right: -6px; }
+.dialog-card.room-menu { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.dialog-card.room-menu h2 { text-align: center; }
+.rm-item { position: relative; display: flex; flex-direction: column; gap: 2px; text-align: left; border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 12px 14px; font: inherit; color: var(--text); cursor: pointer; min-height: 56px; }
+.rm-item b { font-size: 16px; color: var(--primary); }
+.rm-item span { font-size: 12px; color: var(--sub); }
+.rm-item:disabled { cursor: default; background: #F6F6F6; }
+.rm-item:disabled b { color: var(--sub); }
+.rm-item em { font-style: normal; font-size: 11px; background: #EEE; color: var(--sub); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
+.rm-item .nbadge { position: absolute; top: -6px; right: -4px; color: #fff; font-size: 12px; }
+.rm-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.room-top .chip, .room-top b { white-space: nowrap; }
+.room-top b { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.room-top-r, .room-top > .chip { flex: none; }
+@media (max-width: 480px) { .room-top { gap: 6px; } .room-top .chip { padding: 6px 9px; font-size: 13px; } .room-top b { padding: 6px 10px; font-size: 14px; } }
