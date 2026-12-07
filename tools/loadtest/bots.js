@@ -10,6 +10,9 @@
 //  見学: 表示される「ルームコード」をアプリの「ルームコードで入る」に入れると、ボットが動くのが見える
 //  安全装置: 1つの段階で、反応が5秒をこえる割合が3割以上か、エラーが2割以上なら、そこで止める
 const { io } = require('socket.io-client');
+// クラウドなど、プロキシ（HTTPS_PROXY）を通すときは、WebSocket もプロキシ経由にする（fetch は NODE_USE_ENV_PROXY=1 で通る）
+const PROXY = process.env.HTTPS_PROXY || process.env.https_proxy;
+const agent = PROXY ? new (require('https-proxy-agent').HttpsProxyAgent)(PROXY) : undefined;
 const fs = require('fs');
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => {
@@ -76,7 +79,7 @@ async function setup(bot, areaCode) {
 function connect(bot, room) {
   return new Promise((resolve) => {
     let t0 = Date.now();
-    const sock = io(BASE, { transports: ['websocket'], extraHeaders: { cookie: bot.cookie }, reconnection: true, timeout: 20000 });
+    const sock = io(BASE, { transports: ['websocket'], agent, extraHeaders: { cookie: bot.cookie }, reconnection: true, timeout: 20000 });
     bot.sock = sock; bot.seat = null; bot.pos = null; bot.pending = new Map();
     let first = true;
     // サーバーは接続直後に DB を読んでから 'join' を受けつけるので、届かなかったら入りなおす（アプリ本体の app.js と同じ問題）
@@ -153,6 +156,9 @@ function line(n) {
   console.log(`対象: ${BASE}  段階: ${STEPS.join('→')}人  各${HOLD / 1000}秒  印: ltbot_${RUN}_`);
   const t = Date.now(); const h = await fetch(BASE + '/healthz').then((r) => r.text()).catch((e) => e.message);
   console.log(`healthz: ${h} (${Date.now() - t}ms)`);
+  // 安全確認: 合言葉が合う公開先か（合言葉は項目チェックより先に見られる。403 = ちがう公開先なので止める）
+  const pre = await fetch(BASE + '/api/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: CODE }) });
+  if (pre.status !== 400) { console.log(`合言葉が合いません (${pre.status})。テスト用の公開先ではないかもしれないので止めます`); process.exit(1); }
   const areas = await fetch(BASE + '/api/areas').then((r) => r.json());
   const areaCode = (areas.find((a) => a.area_name === '会津若松市') || areas[0]).area_code;
 
