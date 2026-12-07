@@ -325,6 +325,20 @@ div.set-item { cursor: default; }
 .subj-card h2 { text-align: center; }
 .subj-card label.col { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--sub); }
 .subj-card input { color: var(--text); }
+/* 勉強おわり：記録に残す？ */
+.res-btns { display: flex; gap: 8px; margin-top: 4px; }
+.res-btns .btn { flex: 1; }
+.res-time { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.res-time span { min-width: 84px; text-align: center; font-size: 15px; }
+.res-time span b { font-size: 28px; color: var(--primary); }
+.res-time .tm { min-width: 44px; min-height: 40px; border: 1px solid var(--border); background: #fff; border-radius: 10px; font-weight: 700; color: var(--primary); cursor: pointer; }
+.res-time .tm:disabled { opacity: .35; cursor: default; }
+#res-form textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 15px; resize: vertical; }
+#res-form > .small { margin: -6px 0 0; text-align: center; }
+#result .dialog-card { max-height: 92vh; overflow-y: auto; }
+.tl-item .post { font-size: 14px; line-height: 1.6; background: #fff; border-radius: 8px; padding: 6px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tl-item .me-tag { font-size: 11px; color: var(--primary); margin-left: 4px; }
+.tl-item .cheer-n { font-size: 12px; color: #B0305A; font-weight: 700; }
 #res-subj { margin: 4px 0 12px; padding: 12px; background: var(--surface); border-radius: 12px; }
 .lg-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--surface); padding: 4px; border-radius: 12px; margin: 8px 0 12px; }
 .lg-seg button { border: 0; background: none; border-radius: 9px; min-height: 40px; font-size: 14px; color: var(--sub); cursor: pointer; }

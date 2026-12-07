@@ -47,6 +47,26 @@ async function addMissingColumns(conn) {
   }
 }
 
+// schema.sql で VARCHAR の長さをふやしたカラム（例: memo 20→100）は、公開中の DB でも長くする（短くはしない）
+async function widenColumns(conn) {
+  const text = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8');
+  const [rows] = await conn.query(
+    `SELECT table_name AS t, column_name AS c, character_maximum_length AS n FROM information_schema.columns
+      WHERE table_schema = DATABASE() AND data_type = 'varchar'`);
+  const len = new Map(rows.map((r) => [`${String(r.t ?? r.TABLE_NAME).toLowerCase()}.${String(r.c ?? r.COLUMN_NAME).toLowerCase()}`, Number(r.n ?? r.CHARACTER_MAXIMUM_LENGTH)]));
+  for (const m of text.matchAll(/CREATE TABLE `(\w+)` \(([\s\S]*?)\n\) ENGINE=/g)) {
+    for (const line of m[2].split('\n')) {
+      const c = line.match(/^\s*`(\w+)` (VARCHAR\((\d+)\).+?),?$/);
+      if (!c || /UNIQUE|AUTO_INCREMENT|PRIMARY/.test(c[2])) continue;
+      const now = len.get(`${m[1].toLowerCase()}.${c[1].toLowerCase()}`);
+      if (now && now < Number(c[3])) {
+        await conn.query(`ALTER TABLE \`${m[1]}\` MODIFY COLUMN \`${c[1]}\` ${c[2]}`);
+        console.log(`${m[1]}.${c[1]} を ${c[3]} 文字にしました`);
+      }
+    }
+  }
+}
+
 module.exports = async function autoInit() {
   const conn = await mysql.createConnection(config({ multipleStatements: true }));
   try {
@@ -59,7 +79,7 @@ module.exports = async function autoInit() {
       console.log('はじめての起動なので、テーブルを作りました');
       created = true;
     }
-    if (!created) { await createMissingTables(conn); await addMissingColumns(conn); }
+    if (!created) { await createMissingTables(conn); await addMissingColumns(conn); await widenColumns(conn); }
     const [[g]] = await conn.query('SELECT COUNT(*) AS n FROM goal_table');
     if (Number(g.n) === 0) { await sql('goals.sql'); console.log('目標の選択肢を入れました'); }
     // きせかえマスタ（public/js/chara.js の ITEMS）を入れる・前のこものをきせかえに移す

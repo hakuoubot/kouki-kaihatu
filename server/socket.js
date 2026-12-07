@@ -92,7 +92,9 @@ module.exports = (io) => {
         `INSERT INTO wallet_table (user_id, ticket_count) VALUES (?, ?)
          ON DUPLICATE KEY UPDATE ticket_count = ticket_count + VALUES(ticket_count)`, [m.userId, tickets]);
     }
-    return { minutes, tickets, sessionId, subject: m.subject || null, memo: m.memo || null };
+    const [[s]] = await db.query('SELECT is_shared FROM study_session_table WHERE session_id = ?', [sessionId]);
+    // 記録に残すか・時間・教科・内容・タイムラインに出すかは、このあと画面で決める（POST /api/records/:id/finish）
+    return { minutes, tickets, sessionId, subject: m.subject || null, memo: m.memo || null, share: !!s?.is_shared };
   }
 
   io.on('connection', async (socket) => {

@@ -3,7 +3,7 @@
 (function (root) {
   const Subjects = {
     LIST: ['国語', '数学', '英語', '理科', '社会', '情報', '小論文・面接', '資格・検定', 'その他'],
-    MEMO_MAX: 20, // 「二次関数」など、なにを勉強したかのひとこと
+    MEMO_MAX: 100, // 「二次関数」など、なにを勉強したか（勉強おわりの画面で書く。部屋の中では20文字まで）
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Subjects;
   else root.Subjects = Subjects;

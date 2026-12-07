@@ -200,11 +200,18 @@ function connect() {
     setSeated(false);
     $('subj').hidden = true;
     $('res-min').textContent = r.minutes;
-    $('res-tk').textContent = r.tickets > 0 ? `チケットを ${r.tickets}枚 もらいました` : '30分ごとにチケットがもらえます';
-    // 記録が残るとき（1分以上）だけ、教科・内容をここでも直せる
-    resultRec = r.minutes > 0 && r.sessionId ? { id: r.sessionId, subject: r.subject, memo: r.memo || '' } : null;
-    $('res-subj').hidden = !resultRec;
-    if (resultRec) { resultPick = subjectChips($('res-chips'), r.subject); $('res-memo').value = r.memo || ''; }
+    // 1分以上なら「記録に残す？」→ 残すなら時間・教科・内容・タイムラインを書く
+    resultRec = r.minutes > 0 && r.sessionId ? { id: r.sessionId, max: r.minutes, min: r.minutes } : null;
+    $('res-q').textContent = resultRec ? 'この勉強を記録に残しますか？' : '1分に満たないので、記録はありません';
+    $('res-keep').hidden = $('res-drop').hidden = !resultRec;
+    $('res-ok').hidden = !!resultRec;
+    if (resultRec) {
+      resultPick = subjectChips($('res-chips'), r.subject || localStorage.getItem('sn-subject'));
+      $('res-memo').value = r.memo || '';
+      $('res-share').checked = !!r.share;
+      paintResMin();
+    }
+    $('res-ask').hidden = false; $('res-form').hidden = true;
     $('result').hidden = false;
   });
   socket.on('error_msg', (t) => toast(t));
@@ -276,16 +283,36 @@ $('room-switch').onclick = async () => {
 $('rp-close').onclick = () => ($('room-pick').hidden = true);
 $('room-pick').addEventListener('click', (e) => { if (e.target.id === 'room-pick') $('room-pick').hidden = true; });
 $('stand-btn').onclick = () => socket.emit('stand');
-$('res-ok').onclick = async () => {
-  $('result').hidden = true;
-  if (!resultRec) return;
-  const subject = resultPick(), memo = $('res-memo').value.trim();
-  if (subject === resultRec.subject && memo === resultRec.memo) return;
+// ---------- 勉強おわり：記録に残す？ → 時間・教科・内容・タイムライン ----------
+function paintResMin() {
+  $('res-edit-min').textContent = resultRec.min;
+  $('result').querySelectorAll('.res-time .tm').forEach((b) => {
+    const d = Number(b.dataset.d);
+    b.disabled = d > 0 ? resultRec.min >= resultRec.max : resultRec.min <= 1;
+  });
+}
+$('result').querySelectorAll('.res-time .tm').forEach((b) => (b.onclick = () => {
+  resultRec.min = Math.max(1, Math.min(resultRec.max, resultRec.min + Number(b.dataset.d)));
+  paintResMin();
+}));
+$('res-ok').onclick = () => ($('result').hidden = true);
+$('res-keep').onclick = () => { $('res-ask').hidden = true; $('res-form').hidden = false; };
+$('res-back').onclick = () => { $('res-form').hidden = true; $('res-ask').hidden = false; };
+$('res-drop').onclick = async () => {
+  const rec = resultRec; $('result').hidden = true;
+  try { await api(`/records/${rec.id}/finish`, { keep: false }); toast('今回の勉強は記録しませんでした'); }
+  catch (e) { toast(e.message); }
+};
+$('res-save').onclick = async () => {
+  const rec = resultRec, subject = resultPick();
+  const body = { keep: true, minutes: rec.min, subject, memo: $('res-memo').value.trim(), share: $('res-share').checked };
+  $('res-save').disabled = true;
   try {
-    await api(`/records/${resultRec.id}/subject`, { subject, memo });
+    const r = await api(`/records/${rec.id}/finish`, body);
     if (subject) localStorage.setItem('sn-subject', subject);
-    toast('保存しました');
-  } catch (e) { toast(e.message); }
+    $('result').hidden = true;
+    toast(`記録しました${r.shared ? '（タイムラインに出しました）' : ''}${r.tickets ? `・チケット ${r.tickets}枚` : ''}`);
+  } catch (e) { toast(e.message); } finally { $('res-save').disabled = false; }
 };
 
 // ---------- なにを勉強する？（教科・内容） ----------

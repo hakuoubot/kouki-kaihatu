@@ -46,7 +46,7 @@
   $('st-back').onclick = () => $('to-profile').onclick();
   $('st-share').onchange = async (e) => {
     const on = e.target.checked;
-    try { await api('/records/share', { share: on }); toast(on ? '記録をタイムラインに出します' : '記録をタイムラインに出しません'); }
+    try { await api('/records/share', { share: on }); toast(on ? '「タイムラインに出す」をはじめからチェックします' : '「タイムラインに出す」をはじめはチェックしません'); }
     catch (er) { e.target.checked = !on; toast(er.message); }
   };
   document.querySelectorAll('[data-notify]').forEach((c) => (c.onchange = async () => {
