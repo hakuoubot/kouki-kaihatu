@@ -449,6 +449,10 @@ JinMap.init($('jin-map'), $('jin-info'));
 Room.init($('room-canvas'), {
   insets: () => { const t = document.querySelector('.room-top'); return { top: t.offsetTop + t.offsetHeight + 8 + (window.EventTime ? EventTime.barHeight() : 0), bottom: document.querySelector('.room-bottom').offsetHeight + 8 }; },
   onPersonTap: openAct,
+  onFloorTap(x, y) {
+    if (seatedAt) { toast('いまは勉強中です。立ち上がってから歩いてね'); return false; }
+    if (socket && currentRoom != null && !previewing) socket.emit('move', { x, y });
+  },
   onSeatTap(seatNo, taken) {
     if (seatedAt) return toast('いまは勉強中です。立ち上がってから移動してね');
     if (taken) return toast('その席はほかの人が使っています');
