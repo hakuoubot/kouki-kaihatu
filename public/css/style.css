@@ -289,7 +289,12 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .ga-li .rt { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
 
 /* G13 きせかえ */
-.cl-head { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.cl-head { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding-top: 10px; }
+/* きせかえ：アバターを主役に。うしろにスポットライトと床の影 */
+.cl-stage { position: relative; width: 100%; display: flex; justify-content: center; padding: 6px 0 10px;
+  background: radial-gradient(ellipse 60% 70% at 50% 45%, #fff 0%, #fff 35%, rgba(255,255,255,0) 72%); }
+.cl-stage::after { content: ''; position: absolute; bottom: 12px; left: 50%; width: 140px; height: 18px; margin-left: -70px; border-radius: 50%; background: rgba(0,0,0,.10); }
+.cl-stage canvas { position: relative; z-index: 1; }
 .cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .cl-item { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid var(--border); background: #fff; border-radius: 14px; padding: 8px 4px; cursor: pointer; font: inherit; }
 .cl-item[aria-pressed="true"] { border-color: var(--primary); background: var(--surface); }
@@ -561,7 +566,8 @@ div.set-item { cursor: default; }
   #scr-chara .ch-preview { grid-column: 1; grid-row: 3 / span 4; position: sticky; top: 16px; margin-top: 0; }
   #scr-chara .ch-presets, #scr-chara .ch-tabs, #scr-chara .ch-opts { grid-column: 2; }
   #ch-canvas { height: 380px; }
-  #scr-closet { display: grid; grid-template-columns: 320px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  #scr-closet { display: grid; grid-template-columns: 400px minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  .cl-stage::after { width: 190px; margin-left: -95px; }
   #scr-closet > .backbtn { grid-column: 1 / -1; justify-self: start; }
   #scr-closet .cl-head { grid-column: 1; grid-row: 1 / span 4; position: sticky; top: 16px; }
   #scr-closet > :not(.backbtn):not(.cl-head) { grid-column: 2; }
