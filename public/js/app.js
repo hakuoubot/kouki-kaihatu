@@ -384,8 +384,7 @@ window.PcNav = (() => {
   const btns = [...document.querySelectorAll('#pc-nav [data-go]')];
   btns.forEach((b) => (b.onclick = () => { const g = b.dataset.go; if (g === 'lobby') openLobby(); else $(GO[g]).onclick(); }));
   // バッジ（友だち申請・パズルのさそい・お知らせ）は部屋一覧のバッジと同じにする
-  $('to-puzzle-pc').onclick = () => $('to-puzzle').onclick();
-  document.querySelectorAll('[data-badge]').forEach((nb) => {
+  document.querySelectorAll('#pc-nav [data-badge]').forEach((nb) => {
     const src = $(nb.dataset.badge);
     const sync = () => { nb.hidden = src.hidden; nb.textContent = src.textContent; };
     new MutationObserver(sync).observe(src, { attributes: true, childList: true, characterData: true, subtree: true }); sync();

@@ -79,7 +79,6 @@
       <button id="to-friends" class="btn sub" type="button">友だち<span id="fr-badge" class="nbadge" hidden></span></button>
       <button id="to-gacha" class="btn sub" type="button">ガチャ</button>
       <button id="to-closet" class="btn sub" type="button">きせかえ</button>
-      <button id="to-puzzle" class="btn sub" type="button">パズル<span id="pz-badge" class="nbadge" hidden></span></button>
     </nav>
     <!-- 21時のみんなで勉強タイム（event.js） -->
     <button id="ev-card" class="ev-card" type="button" hidden>
@@ -100,8 +99,8 @@
     <div class="lobby-actions">
       <button id="open-create" class="btn sub" type="button">＋ 部屋を作る</button>
       <button id="open-code" class="btn ghost-s" type="button">ルームコードで入る</button>
-      <!-- パソコンだけ：パズルは自習室の機能なので、左のメニューでなくここに出す -->
-      <button id="to-puzzle-pc" class="btn sub pc-only" type="button">みんなでパズル<span class="nbadge" data-badge="pz-badge" hidden></span></button>
+      <!-- パズルは自習室の機能なので、メニューでなく部屋のボタンの横に出す -->
+      <button id="to-puzzle" class="btn sub" type="button">みんなでパズル<span id="pz-badge" class="nbadge" hidden></span></button>
     </div>
     <ul id="room-list" class="room-list"></ul>
     <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>

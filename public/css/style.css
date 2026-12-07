@@ -105,7 +105,9 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 
 /* 部屋を作る・ルームコード・公式の部屋 */
 .lobby-actions { display: flex; gap: 8px; margin-bottom: 10px; }
-.lobby-actions .btn { flex: 1; margin: 0; padding: 10px 8px; font-size: 14px; }
+.lobby-actions .btn { flex: 1; margin: 0; padding: 10px 6px; font-size: 14px; position: relative; }
+#to-puzzle { flex-basis: 100%; }
+.lobby-actions { flex-wrap: wrap; }
 .room-list li { position: relative; }
 .room-list li button.room { border-left: 6px solid var(--theme, var(--border)); }
 .room-list li.official button.room { background: linear-gradient(100deg, #FFF8E6, #fff 60%); border-color: #E8C873; border-left-color: var(--theme, #E8C873); box-shadow: 0 2px 8px rgba(200,150,30,.18); }
@@ -448,7 +450,7 @@ div.set-item { cursor: default; }
    パソコン（横幅 960px 以上）のときのレイアウト
    スマホの見た目は変えない。ここから下は広い画面のときだけ効く
    ============================================================ */
-.room-side, .pc-nav, .pc-only { display: none; }
+.room-side, .pc-nav { display: none; }
 @media (min-width: 960px) {
   .form-screen { max-width: 1040px; padding: 32px 32px 48px; }
   #scr-login, #scr-signup { max-width: 480px; padding-top: 10vh; }
@@ -472,7 +474,6 @@ div.set-item { cursor: default; }
   .pc-nav .nbadge { top: -6px; right: -4px; }
   /* メニューがあるので、部屋一覧のボタンと「‹ 部屋一覧」はパソコンでは出さない */
   #scr-lobby .me-nav, #pf-back, #lg-back, #fr-back, #ga-back, #cl-back { display: none; }
-  .lobby-actions .pc-only { display: block; position: relative; }
   .ch-actions { left: 0; }
 
   /* 部屋一覧：左に21時の勉強タイムと陣取りマップ、右に部屋のリスト */
@@ -483,6 +484,7 @@ div.set-item { cursor: default; }
   .lobby-main h2 { margin-top: 0; font-size: 20px; }
   .lobby-actions { justify-content: flex-start; }
   .lobby-actions .btn { flex: none; padding: 10px 20px; }
+  #to-puzzle { flex-basis: auto; }
   .room-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
   .room-list li button.room { height: 100%; padding: 14px 16px; }
   .room-list li button:not(.del):hover { box-shadow: 0 2px 10px rgba(0,0,0,.08); }
