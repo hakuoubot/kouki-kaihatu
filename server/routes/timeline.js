@@ -31,15 +31,47 @@ async function setSubject(userId, sessionId, body) {
   return r.affectedRows ? v : null;
 }
 
+// 勉強おわり：記録に残すか。残すなら時間（へらすだけ）・教科・内容・タイムラインに出すか
+//  POST /api/records/:id/finish  {keep:false}  → 記録を消し、もらったチケットももどす
+//                                {keep:true, minutes, subject, memo, share}
+// 直せるのは、終わってから2時間以内の自分の記録だけ
+const TICKET_MIN = 30;
+router.post('/records/:id/finish', need, async (req, res) => {
+  const uid = req.session.userId, sid = Number(req.params.id), b = req.body || {};
+  const [[rec]] = await db.query(
+    `SELECT session_id, study_minutes AS minutes, tickets_earned AS tickets FROM study_session_table
+      WHERE session_id = ? AND user_id = ? AND ended_at IS NOT NULL AND ended_at >= NOW() - INTERVAL 2 HOUR`, [sid, uid]);
+  if (!rec) return res.status(404).json({ error: '記録が見つかりません（終わってから時間がたっています）' });
+  const giveBack = async (n) => {
+    if (n) await db.query('UPDATE wallet_table SET ticket_count = GREATEST(0, CAST(ticket_count AS SIGNED) + ?) WHERE user_id = ?', [n, uid]);
+  };
+  if (!b.keep) {
+    await db.query('DELETE FROM cheer_table WHERE session_id = ?', [sid]);
+    await db.query('DELETE FROM study_session_table WHERE session_id = ?', [sid]);
+    await giveBack(-rec.tickets);
+    return res.json({ kept: false, tickets: 0 });
+  }
+  const v = clean(b);
+  if (!v) return res.status(400).json({ error: '教科がちがいます' });
+  let minutes = Math.floor(Number(b.minutes));
+  if (!Number.isFinite(minutes)) minutes = rec.minutes;
+  minutes = Math.max(1, Math.min(rec.minutes, minutes)); // 時間はへらすだけ（ふやせない）
+  const tickets = Math.min(rec.tickets, Math.floor(minutes / TICKET_MIN));
+  await db.query('UPDATE study_session_table SET study_minutes = ?, tickets_earned = ?, subject = ?, memo = ?, is_shared = ? WHERE session_id = ?',
+    [minutes, tickets, v.subject, v.memo, b.share ? 1 : 0, sid]);
+  await giveBack(tickets - rec.tickets);
+  res.json({ kept: true, minutes, tickets, shared: !!b.share, ...v });
+});
+
 router.post('/records/:id/subject', need, async (req, res) => {
   const v = await setSubject(req.session.userId, Number(req.params.id), req.body);
   if (!v) return res.status(400).json({ error: '記録が見つからないか、教科がちがいます' });
   res.json(v);
 });
 
-// 見てよい記録の条件（? は順に: 自分, 自分, 自分）
-const VISIBLE = `s.is_shared = TRUE AND u.share_timeline = TRUE AND u.is_deleted = FALSE AND s.study_minutes > 0
-  AND s.started_at >= NOW() - INTERVAL ${DAYS} DAY AND s.user_id <> ?
+// 見てよい記録の条件（? は順に: 自分, 自分）。タイムラインに出すかは記録ごと（勉強おわりの画面でえらぶ）
+const VISIBLE = `s.is_shared = TRUE AND u.is_deleted = FALSE AND s.study_minutes > 0
+  AND s.started_at >= NOW() - INTERVAL ${DAYS} DAY
   AND NOT EXISTS (SELECT 1 FROM block_table b WHERE (b.blocker_user_id = ? AND b.blocked_user_id = s.user_id)
                                                  OR (b.blocker_user_id = s.user_id AND b.blocked_user_id = ?))`;
 
@@ -54,24 +86,24 @@ router.get('/timeline', need, async (req, res) => {
   const uid = req.session.userId;
   const kind = req.query.kind === 'friends' ? 'friends' : 'goal';
   const goals = await myGoals(uid);
-  let who, whoParams;
+  let who, whoParams, noFriends = false;
   if (kind === 'friends') {
     const ids = await fr.friendIds(uid);
-    if (!ids.length) return res.json({ kind, goals, items: [], noFriends: true });
-    who = 's.user_id IN (?)'; whoParams = [ids];
+    // 友だちがいなくても、自分の記録は出す
+    if (ids.length) { who = 's.user_id IN (?)'; whoParams = [ids]; } else { who = 'FALSE'; whoParams = []; noFriends = true; }
   } else {
     let gids = goals.map((g) => g.id);
     const one = Number(req.query.goal);
     if (one) gids = gids.filter((g) => g === one);
-    if (!gids.length) return res.json({ kind, goals, items: [] });
-    who = 's.user_id IN (SELECT user_id FROM user_goal_table WHERE goal_id IN (?))'; whoParams = [gids];
+    if (gids.length) { who = 's.user_id IN (SELECT user_id FROM user_goal_table WHERE goal_id IN (?))'; whoParams = [gids]; }
+    else { who = 'FALSE'; whoParams = []; }
   }
   const [rows] = await db.query(
     `SELECT s.session_id AS id, s.user_id AS userId, u.nickname, s.study_minutes AS minutes, s.subject, s.memo, DATE_FORMAT(COALESCE(s.ended_at, s.started_at), '%Y-%m-%d %H:%i') AS at
        FROM study_session_table s JOIN user_table u USING (user_id)
-      WHERE ${VISIBLE} AND ${who}
-      ORDER BY s.started_at DESC LIMIT ${LIMIT}`, [uid, uid, uid, ...whoParams]);
-  if (!rows.length) return res.json({ kind, goals, items: [] });
+      WHERE ${VISIBLE} AND (${who} OR s.user_id = ?)
+      ORDER BY s.started_at DESC LIMIT ${LIMIT}`, [uid, uid, ...whoParams, uid]); // 自分の記録も出す
+  if (!rows.length) return res.json({ kind, goals, items: [], noFriends });
 
   const sids = rows.map((r) => r.id), users = [...new Set(rows.map((r) => r.userId))];
   const [cheers] = await db.query(
@@ -95,7 +127,7 @@ router.get('/timeline', need, async (req, res) => {
   res.json({
     kind, goals,
     items: rows.map((r) => ({
-      ...r, avatar: avs.get(r.userId) || null, goals: (tags.get(r.userId) || []).slice(0, 2),
+      ...r, mine: r.userId === uid, avatar: avs.get(r.userId) || null, goals: (tags.get(r.userId) || []).slice(0, 2),
       cheers: Number(ch.get(r.id)?.n || 0), cheered: Number(ch.get(r.id)?.mine || 0) > 0,
     })),
   });
@@ -107,10 +139,10 @@ router.post('/timeline/:id/cheer', need, async (req, res) => {
   const ids = await fr.friendIds(uid);
   const [[row]] = await db.query(
     `SELECT s.session_id FROM study_session_table s JOIN user_table u USING (user_id)
-      WHERE s.session_id = ? AND ${VISIBLE}
+      WHERE s.session_id = ? AND s.user_id <> ? AND ${VISIBLE}
         AND (s.user_id IN (?) OR EXISTS (SELECT 1 FROM user_goal_table a JOIN user_goal_table b USING (goal_id)
                                           WHERE a.user_id = ? AND b.user_id = s.user_id))`,
-    [sid, uid, uid, uid, ids.length ? ids : [0], uid]);
+    [sid, uid, uid, uid, ids.length ? ids : [0], uid]); // 自分の記録には送れない
   if (!row) return res.status(404).json({ error: 'その記録は見られません' });
   const [[had]] = await db.query('SELECT cheer_id FROM cheer_table WHERE from_user_id = ? AND session_id = ?', [uid, sid]);
   if (had) await db.query('DELETE FROM cheer_table WHERE cheer_id = ?', [had.cheer_id]);

@@ -26,13 +26,14 @@ const STAMP_GAP_MS = 30 * 1000;   // 同じ人へのスタンプは30秒に1回�
 const STAMP_TYPES = { 1: 'がんばれ', 2: 'おつかれ', 3: 'いっしょにがんばろう' };
 const REPORT_REASONS = [1, 2, 3, 4, 5, 9];
 
+const ROOM_W = 12, ROOM_H = 10; // 自習室のマス目（public/js/room.js の W, H と同じ）
 const TICKET_MIN = 30;           // 30分ごとにチケット1枚
 const DAILY_CAP_MIN = 12 * 60;   // 1日に数える上限（仮: 12時間）
 
 // 全国(anonymous)の部屋では、自分以外の名前は「名無しさん」にする
 function shownName(m, viewerId, anonymous) { return anonymous && m.userId !== viewerId ? '名無しさん' : m.nickname; }
 function publicMember(m, viewerId, anonymous) {
-  return { userId: m.userId, nickname: shownName(m, viewerId, anonymous), seat: m.seat, away: m.seat != null && !m.visibleSince,
+  return { userId: m.userId, nickname: shownName(m, viewerId, anonymous), seat: m.seat, pos: m.seat == null ? m.pos || null : null, away: m.seat != null && !m.visibleSince,
     seatedAt: m.seatedAt || null, avatar: m.avatar };
 }
 // a と b のどちらかがブロックしているか
@@ -91,7 +92,9 @@ module.exports = (io) => {
         `INSERT INTO wallet_table (user_id, ticket_count) VALUES (?, ?)
          ON DUPLICATE KEY UPDATE ticket_count = ticket_count + VALUES(ticket_count)`, [m.userId, tickets]);
     }
-    return { minutes, tickets, sessionId, subject: m.subject || null, memo: m.memo || null };
+    const [[s]] = await db.query('SELECT is_shared FROM study_session_table WHERE session_id = ?', [sessionId]);
+    // 記録に残すか・時間・教科・内容・タイムラインに出すかは、このあと画面で決める（POST /api/records/:id/finish）
+    return { minutes, tickets, sessionId, subject: m.subject || null, memo: m.memo || null, share: !!s?.is_shared };
   }
 
   io.on('connection', async (socket) => {
@@ -163,6 +166,7 @@ module.exports = (io) => {
       if (!m || !Number.isInteger(seatNo) || seatNo < 0 || seatNo >= r.capacity) return;
       if (m.seat != null) return socket.emit('error_msg', 'もう座っています');
       if ([...r.members.values()].some((o) => o.seat === seatNo)) return socket.emit('error_msg', 'その席は使われています');
+      m.pos = null;
       m.seat = seatNo; // 先に席を取ってから DB に書く（2人同時に押しても1人だけになる）
       m.seatedAt = Date.now(); m.visibleMs = 0; m.visibleSince = Date.now();
       const [ins] = await db.query(
@@ -183,6 +187,18 @@ module.exports = (io) => {
       if (!v) return cb({ error: '教科がちがいます' });
       m.subject = v.subject; m.memo = v.memo;
       cb(v);
+    }));
+
+    // 床をタップしたところへ歩く（立っているときだけ）。位置はマス目 [x, y]。部屋のみんなに同じ位置で見える
+    socket.on('move', safe(async (pos) => {
+      const m = me();
+      if (!m || m.seat != null || !pos) return;
+      const x = Number(pos.x), y = Number(pos.y);
+      if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= ROOM_W || y >= ROOM_H) return;
+      const now = Date.now();
+      if (m.movedAt && now - m.movedAt < 250) return; // 連打しすぎない
+      m.movedAt = now; m.pos = [x, y];
+      broadcast(roomId);
     }));
 
     socket.on('stand', safe(async () => {

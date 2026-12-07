@@ -21,6 +21,7 @@ window.Room = (function () {
   let canvas, ctx, opts = {}, running = false, vw = 0, vh = 0, dpr = 1, scale = 1, ox = 0, oy = 0;
   let avatars = new Map(); // userId -> {px, py, path, seat, nickname, away, me}
   let myId = null;
+  let marker = null; // 床をタップした印
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const P = (x, y, z) => [(x - y) * TW / 2, (x + y) * TH / 2 - (z || 0)];
@@ -583,7 +584,7 @@ window.Room = (function () {
       let a = avatars.get(m.userId);
       if (!a) a = { userId: m.userId, px: DOOR.x + 0.5, py: DOOR.y + 0.5, path: [], seat: undefined, target: null };
       a.nickname = m.nickname; a.away = m.away; a.me = m.userId === meId; a.avatar = m.avatar || null;
-      const target = m.seat != null ? [seats[m.seat].x, seats[m.seat].y] : STAND[standIdx++ % STAND.length];
+      const target = m.seat != null ? [seats[m.seat].x, seats[m.seat].y] : m.pos ? [m.pos[0], m.pos[1]] : STAND[standIdx++ % STAND.length];
       if (!a.target || a.target[0] !== target[0] || a.target[1] !== target[1]) { a.target = target; walkTo(a, target[0], target[1]); }
       a.seat = m.seat;
       next.set(m.userId, a);
@@ -606,6 +607,12 @@ window.Room = (function () {
     ctx.clearRect(0, 0, vw, vh);
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
     drawRoom(t);
+    // 床をタップしたところに、少しのあいだ印を出す
+    if (marker && performance.now() < marker.until) {
+      const k = (marker.until - performance.now()) / 900, c = P(marker.x + 0.5, marker.y + 0.5);
+      ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.5); ctx.strokeStyle = '#FF6B35'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(c[0], c[1], 18 + (1 - k) * 8, 9 + (1 - k) * 4, 0, 0, 7); ctx.stroke(); ctx.restore();
+    } else marker = null;
     const list = [];
     props.forEach((p) => list.push({ d: p.x + p.y + 1, f: () => drawProp(p) }));
     seats.forEach((s) => list.push({ d: s.x + s.y + 0.9, f: () => drawChair(s) }));
@@ -637,7 +644,13 @@ window.Room = (function () {
       const c = P(s.x + 0.5, s.y + 0.5, 16), d = Math.hypot(wx - c[0], (wy - c[1]) * 1.4);
       if (d < bd) { bd = d; best = s; }
     });
-    if (best && opts.onSeatTap) opts.onSeatTap(best.idx, seatTaken(best.idx));
+    if (best && opts.onSeatTap) return opts.onSeatTap(best.idx, seatTaken(best.idx));
+    // 床：タップしたマスへ歩く（机・棚・イスのマスは歩けない）
+    const tx = Math.floor(wx / TW + wy / TH), ty = Math.floor(wy / TH - wx / TW), k = tx + ',' + ty;
+    if (tx < 0 || ty < 0 || tx >= W || ty >= H || blocked.has(k) || chairTile.has(k)) return;
+    if (opts.onFloorTap && opts.onFloorTap(tx, ty) === false) return;
+    const me = avatars.get(myId); // 自分はすぐ歩きだす（サーバーからの返事を待たない）
+    if (me && me.seat == null) { me.target = [tx, ty]; walkTo(me, tx, ty); marker = { x: tx, y: ty, until: performance.now() + 900 }; }
   }
 
   return {

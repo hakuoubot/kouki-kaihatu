@@ -147,9 +147,10 @@
       <span class="room-top-r"><span id="room-count" class="chip"></span><button type="button" id="room-menu-btn" class="chip room-menu-btn" aria-haspopup="dialog">メニュー<span class="nbadge" data-badge="pz-badge" hidden></span></button></span>
     </div>
     <div id="ev-bar" class="ev-bar" hidden></div>
-    <button type="button" id="chat-open" class="chip chat-open">チャットを開く</button>
+    <button type="button" id="chat-open" class="side-tab chat-open" aria-label="チャットを開く" title="チャットを開く">‹</button>
     <!-- パソコンのときだけ右に出る（いまいる人・チャット）。スマホでは出さない -->
     <aside id="room-side" class="room-side">
+      <button type="button" id="side-close" class="side-tab" aria-label="チャットをたたむ" title="チャットをたたむ">›</button>
       <section class="side-mem">
         <div class="side-h"><b>いまいる人</b><span id="side-count"></span></div>
         <ul id="side-list" class="side-list"></ul>
@@ -168,7 +169,7 @@
           <button type="submit">送信</button>
         </form>
       </section>
-      <div id="hint">光っているイスをタップして座ろう・人をタップすると「がんばれ」</div>
+      <div id="hint">床をタップするとそこへ歩く・光っているイスで座る・人をタップすると「がんばれ」</div>
       <div id="timer-box" hidden>
         <div class="timer" id="timer">0:00:00</div>
         <div class="tsub" id="timer-sub">次のチケットまで 30分</div>
@@ -227,7 +228,7 @@
     <h2 class="st-h">安全</h2>
     <div class="set-list">
       <button type="button" class="set-item" id="st-blocks">ブロックした人<span class="v" id="st-block-n"></span><span class="chev">›</span></button>
-      <label class="set-item">タイムラインに自分の記録を出す<input type="checkbox" id="st-share"></label>
+      <label class="set-item">勉強おわりの「タイムラインに出す」をはじめからチェック<input type="checkbox" id="st-share"></label>
     </div>
     <h2 class="st-h">お知らせ</h2>
     <div class="set-list">
@@ -286,8 +287,8 @@
         <b>さいきんの記録</b>
         <div class="lg-list" id="lg-list"></div>
       </section>
-      <label class="card chk"><span><input type="checkbox" id="lg-share"> 自分の記録をタイムラインに出す</span></label>
-      <p class="small">タイムラインに出るのは、なまえ・勉強した時間と教科・内容だけです（住んでいる市町村は出ません）。友だちと、同じ目標の人に表示されます。</p>
+      <label class="card chk"><span><input type="checkbox" id="lg-share"> 勉強おわりの「タイムラインに出す」を、はじめからチェックしておく</span></label>
+      <p class="small">記録ごとに、勉強おわりの画面で出すかえらべます。タイムラインに出るのは、なまえ・勉強した時間と教科・内容だけです（住んでいる市町村は出ません）。友だちと、同じ目標の人に表示されます。</p>
     </div>
     <div id="lg-tl" hidden>
       <div class="tl-head" id="tl-head"></div>
@@ -335,7 +336,7 @@
   <!-- G08 ガチャ -->
   <main id="scr-gacha" class="form-screen" hidden>
     <button type="button" class="backbtn" id="ga-back">‹ 部屋一覧</button>
-    <div class="ga-wallet"><span>チケット <b id="ga-tk">0</b>枚</span><span>ジェム <b id="ga-gem">0</b></span></div>
+    <div class="ga-wallet"><button type="button" class="ga-rate-btn" id="ga-rate-btn">提供割合</button><span>チケット <b id="ga-tk">0</b>枚</span><span>ジェム <b id="ga-gem">0</b></span></div>
     <section class="card pk" id="pk" aria-live="polite">
       <div class="pk-top"><div><div class="pk-k" id="pk-k">ピックアップガチャ</div><div class="pk-t" id="pk-title"></div></div><span class="pk-cd" id="pk-cd"></span></div>
       <div class="pk-main">
@@ -359,12 +360,26 @@
     <button type="button" class="btn ga-pull" id="ga-pull-t">チケットで引く（1枚）</button>
     <button type="button" class="btn ga-pull gem" id="ga-pull-g">ジェムで引く（150）</button>
     <p class="small">チケットは30分勉強するごとに1枚もらえます。「勉強限定」のきせかえはチケットで引いたときだけ出ます。持っているきせかえが出たら、ジェム20に変わります。ジェムの購入はじゅんび中です。</p>
-    <div class="ga-right">
-    <h2>ラインナップと出る確率</h2>
-    <p class="small" id="ga-rates"></p>
-    <div class="ga-lineup" id="ga-lineup"></div>
-    </div>
   </main>
+
+  <!-- ガチャの提供割合（「提供割合」ボタンで開く） -->
+  <div id="ga-rate-dlg" class="dialog" hidden>
+    <div class="dialog-card ga-rate" role="dialog" aria-modal="true" aria-labelledby="ga-rate-h">
+      <div class="ga-rate-top"><h2 id="ga-rate-h">提供割合</h2><button type="button" class="ga-rate-x" id="ga-rate-x" aria-label="とじる">×</button></div>
+      <p class="small" id="ga-rate-pk"></p>
+      <div class="lg-seg ga-rate-seg" role="group" aria-label="引きかた">
+        <button type="button" data-pay="ticket" aria-pressed="true">チケットで引く</button>
+        <button type="button" data-pay="gem" aria-pressed="false">ジェムで引く</button>
+      </div>
+      <div class="ga-rate-body">
+        <h3>レア度ごとの確率</h3>
+        <table class="ga-rate-tbl" id="ga-rate-rar"></table>
+        <h3>きせかえごとの確率</h3>
+        <div class="ga-lineup" id="ga-lineup"></div>
+        <p class="small">★ は「勉強限定」で、チケットで引いたときだけ出ます。確率はいまのピックアップのときの値です（ピックアップは3時間ごとに変わります）。持っているきせかえが出たら、ジェム20に変わります。</p>
+      </div>
+    </div>
+  </div>
 
   <!-- G13 きせかえ（ふく・こもの） -->
   <main id="scr-closet" class="form-screen" hidden>
@@ -533,15 +548,39 @@
   <!-- G16 勉強おわりの結果 -->
   <div id="result" class="dialog" hidden>
     <div class="dialog-card">
-      <h2>おつかれさま！</h2>
-      <p class="big"><b id="res-min">0</b>分 勉強しました</p>
-      <p id="res-tk"></p>
-      <div id="res-subj" class="subj-card" hidden>
-        <b>なにを勉強した？<span class="small">（えらばなくてもOK）</span></b>
-        <div class="gl-chips" id="res-chips" role="group" aria-label="教科"></div>
-        <input id="res-memo" maxlength="20" placeholder="内容（なくてもOK）例: 二次関数" autocomplete="off" aria-label="内容">
+      <!-- 1. 記録に残す？ -->
+      <div id="res-ask">
+        <h2>おつかれさま！</h2>
+        <p class="big"><b id="res-min">0</b>分 勉強しました</p>
+        <p id="res-q">この勉強を記録に残しますか？</p>
+        <div class="res-btns">
+          <button id="res-keep" class="btn">記録に残す</button>
+          <button id="res-drop" class="btn sub">残さない</button>
+        </div>
+        <button id="res-ok" class="btn" hidden>とじる</button>
       </div>
-      <button id="res-ok" class="btn">とじる</button>
+      <!-- 2. 時間・教科・内容を書いてタイムラインへ -->
+      <div id="res-form" class="subj-card" hidden>
+        <h2>勉強の記録</h2>
+        <b>勉強した時間</b>
+        <div class="res-time">
+          <button type="button" class="tm" data-d="-10" aria-label="10分へらす">−10</button>
+          <button type="button" class="tm" data-d="-1" aria-label="1分へらす">−1</button>
+          <span><b id="res-edit-min">0</b>分</span>
+          <button type="button" class="tm" data-d="1" aria-label="1分ふやす">＋1</button>
+          <button type="button" class="tm" data-d="10" aria-label="10分ふやす">＋10</button>
+        </div>
+        <p class="small" id="res-time-note">席にいた時間より長くはできません</p>
+        <b>教科<span class="small">（えらばなくてもOK）</span></b>
+        <div class="gl-chips" id="res-chips" role="group" aria-label="教科"></div>
+        <b>内容</b>
+        <textarea id="res-memo" maxlength="100" rows="3" placeholder="なにをやった？（なくてもOK・100文字まで）例: 二次関数の問題集 p.30〜35" aria-label="内容"></textarea>
+        <label class="chk"><input type="checkbox" id="res-share"> タイムラインに出す（友だち・同じ目標の人に表示）</label>
+        <div class="res-btns">
+          <button id="res-save" class="btn">記録する</button>
+          <button id="res-back" class="btn sub">もどる</button>
+        </div>
+      </div>
     </div>
   </div>
 

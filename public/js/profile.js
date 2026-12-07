@@ -206,7 +206,7 @@
         b.onclick = () => { tlGoal = g.id; loadTimeline(); };
         filter.append(b);
       });
-      note.textContent = '目標はプロフィールでいくつでも選べます。記録をタイムラインに出している人の、この7日間の記録だけが出ます。';
+      note.textContent = '目標はプロフィールでいくつでも選べます。勉強おわりに「タイムラインに出す」をえらんだ、この7日間の記録だけが出ます（あなたの記録も出ます）。';
       if (!r.goals.length) {
         box.innerHTML = '<p class="fr-empty">プロフィールで目標を選ぶと、同じ目標の人の記録が見られます</p>';
         const go = document.createElement('button'); go.type = 'button'; go.className = 'btn'; go.textContent = 'プロフィールで目標をえらぶ';
@@ -216,7 +216,7 @@
     } else {
       head.textContent = '友だちの記録';
       filter.hidden = true;
-      note.textContent = '友だちの記録は、本人がタイムラインに出しているときだけ、この7日間の分が出ます。';
+      note.textContent = '友だちが「タイムラインに出す」をえらんだ、この7日間の記録が出ます（あなたの記録も出ます）。';
     }
     if (!r.items.length) {
       box.innerHTML = `<p class="fr-empty">${r.noFriends ? 'まだ友だちがいません。「友だち」から追加しよう' : 'この7日間の記録はまだありません'}</p>`;
@@ -229,17 +229,23 @@
       const top = document.createElement('div');
       const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = it.nickname;
       const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = when(it.at);
+      if (it.mine) { const t = document.createElement('span'); t.className = 'me-tag'; t.textContent = '（あなた）'; nm.append(t); }
       top.append(nm, meta);
       const txt = document.createElement('div'); txt.className = 'txt';
-      const what = (it.subject || '') + (it.memo ? (it.subject ? '（' + it.memo + '）' : it.memo) : '');
-      txt.append(document.createTextNode(what ? what + 'を ' : ''));
+      txt.append(document.createTextNode(it.subject ? it.subject + 'を ' : ''));
       const m = document.createElement('b'); m.textContent = mins(it.minutes);
       txt.append(m, document.createTextNode(' 勉強しました'));
       body.append(top, txt);
+      // 勉強おわりに書いた内容
+      if (it.memo) { const p = document.createElement('div'); p.className = 'post'; p.textContent = it.memo; body.append(p); }
       if (it.goals.length) {
         const tags = document.createElement('div'); tags.className = 'tags';
         it.goals.forEach((g) => { const t = document.createElement('span'); t.className = 'tag'; t.textContent = g; tags.append(t); });
         body.append(tags);
+      }
+      if (it.mine) { // 自分の記録には「がんばれ」の数だけ出す
+        if (it.cheers) { const c = document.createElement('span'); c.className = 'cheer-n'; c.textContent = `がんばれ ${it.cheers}`; body.append(c); }
+        row.append(body); box.append(row); return;
       }
       const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cheer';
       const paint = () => { cb.setAttribute('aria-pressed', String(it.cheered)); cb.textContent = `がんばれ ${it.cheers}`; };
@@ -259,7 +265,7 @@
   $('lg-share').onchange = async (e) => {
     try {
       const r = await api('/records/share', { share: e.target.checked });
-      toast(r.shareTimeline ? '記録をタイムラインに出します' : '記録をタイムラインに出さないようにしました');
+      toast(r.shareTimeline ? '「タイムラインに出す」をはじめからチェックします' : '「タイムラインに出す」をはじめはチェックしません');
     } catch (err) { e.target.checked = !e.target.checked; toast(err.message); }
   };
   $('to-log').onclick = () => setSeg('me');

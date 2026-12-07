@@ -128,7 +128,7 @@ CREATE TABLE `study_session_table` (
   `ended_at` DATETIME COMMENT '終了日時：勉強中は NULL',
   `study_minutes` SMALLINT COMMENT '勉強時間(分)：座っていて、画面を開いていた時間だけを数える。1日の上限あり',
   `subject` VARCHAR(20) COMMENT '教科：【変更】えらんだ教科(国語・数学・英語・理科・社会・情報・小論文・面接・資格・検定・その他)。本人の記録とタイムラインにだけ出す。市町への集計には使わない',
-  `memo` VARCHAR(20) COMMENT '勉強の内容：【追加】「二次関数」など、なにを勉強したかのひとこと(20文字まで・任意)。連絡先・NGワードは＊＊＊にして保存',
+  `memo` VARCHAR(100) COMMENT '勉強の内容：【追加】「二次関数」など、なにを勉強したか(100文字まで・任意。タイムラインに出る)。連絡先・NGワードは＊＊＊にして保存',
   `is_shared` BOOLEAN NOT NULL COMMENT 'タイムライン公開：【追加】記録した時点の user_table.share_timeline をコピー',
   `tickets_earned` TINYINT COMMENT '獲得チケット数：30分ごとに1枚',
   PRIMARY KEY (`session_id`),

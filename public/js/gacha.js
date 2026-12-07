@@ -87,18 +87,31 @@ const Gacha = (function () {
     $('pk-next').textContent = offset >= data.next.length ? 'いまのピックアップにもどる' : '次のピックアップを見る';
     tick();
   }
+  // 提供割合（「提供割合」ボタンで開くダイアログ）。チケット／ジェムで切りかえ
+  let ratePay = 'ticket';
   function renderLineup() {
-    const r = data.rarityRates;
-    const line = (o) => ['SSR', 'SR', 'R', 'N'].filter((k) => o[k] != null).map((k) => `${k} ${o[k]}%`).join(' ・ ');
-    $('ga-rates').textContent = `チケット: ${line(r.ticket)}　／　ジェム: ${line(r.gem)}（いまのピックアップの確率）`;
+    if (!data) return;
+    const gem = ratePay === 'gem', r = gem ? data.rarityRates.gem : data.rarityRates.ticket;
+    $('ga-rate-pk').textContent = `いまのピックアップ: ${data.pickup.title}`;
+    document.querySelectorAll('.ga-rate-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pay === ratePay)));
+    const tbl = $('ga-rate-rar'); tbl.textContent = '';
+    ['SSR', 'SR', 'R', 'N'].filter((k) => r[k] != null).forEach((k) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<th style="color:${RAR_COLOR[k]}">${k}</th><td>${r[k]}%</td>`;
+      tbl.append(tr);
+    });
     const el = $('ga-lineup'); el.textContent = '';
-    data.lineup.forEach((it) => {
+    data.lineup.filter((it) => !(gem && it.limited)).forEach((it) => {
       const d = document.createElement('div'); d.className = 'ga-li' + (it.owned ? ' own' : '');
       d.innerHTML = `<b style="color:${RAR_COLOR[it.rarity]}">${it.rarity}</b><span class="nm">${it.limited ? '★ ' : ''}${esc(it.name)}<small>${CAT[it.cat] || ''}${it.owned ? ' ・ 持っている' : ''}</small></span>`
-        + `<span class="rt">${it.rateTicket}%<small>${it.limited ? 'ジェムでは出ない' : 'ジェム ' + it.rateGem + '%'}</small></span>`;
+        + `<span class="rt">${gem ? it.rateGem : it.rateTicket}%</span>`;
       el.append(d);
     });
   }
+  $('ga-rate-btn').onclick = () => { ratePay = 'ticket'; renderLineup(); $('ga-rate-dlg').hidden = false; };
+  $('ga-rate-x').onclick = () => ($('ga-rate-dlg').hidden = true);
+  $('ga-rate-dlg').addEventListener('click', (e) => { if (e.target.id === 'ga-rate-dlg') $('ga-rate-dlg').hidden = true; });
+  document.querySelectorAll('.ga-rate-seg button').forEach((b) => (b.onclick = () => { ratePay = b.dataset.pay; renderLineup(); }));
   async function pull(pay) {
     if (busy) return;
     busy = true; renderWallet();
