@@ -450,7 +450,7 @@ div.set-item { cursor: default; }
    パソコン（横幅 960px 以上）のときのレイアウト
    スマホの見た目は変えない。ここから下は広い画面のときだけ効く
    ============================================================ */
-.room-side, .pc-nav { display: none; }
+.room-side, .pc-nav, .chat-open { display: none; }
 @media (min-width: 960px) {
   .form-screen { max-width: 1040px; padding: 32px 32px 48px; }
   #scr-login, #scr-signup { max-width: 480px; padding-top: 10vh; }
@@ -513,9 +513,11 @@ div.set-item { cursor: default; }
   .side-list .st.away { background: #FFF1E8; color: #B4561F; }
   .side-list .st.stand { background: #F1F1F1; color: var(--sub); }
   .room-side .chat { flex: 1; min-height: 0; max-width: none; display: flex; flex-direction: column; padding: 10px 12px; }
-  .room-side .chat-min { display: none; }
-  .room-side .chat .chat-log, .room-side .chat .chat-form { display: flex; }
-  .room-side .chat .cap { display: block; }
+  /* チャットをたたむと、右のパネルごと閉じて部屋を広く見せる。右上の「チャットを開く」でもどす */
+  .room-screen:has(#chat.min) { --side: 0px; }
+  .room-screen:has(#chat.min) .room-side { display: none; }
+  .room-screen:has(#chat.min) .room-top { right: 150px; }
+  .room-screen:has(#chat.min) .chat-open { display: inline-block; position: absolute; top: 10px; right: 10px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; color: var(--primary); }
   .room-side .chat-log { flex: 1; max-height: none; min-height: 0; font-size: 14px; gap: 4px; }
   #timer-box { min-width: 300px; }
 

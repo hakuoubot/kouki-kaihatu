@@ -332,6 +332,8 @@ $('chat-min').onclick = () => {
   $('chat-min').setAttribute('aria-label', min ? 'チャットを開く' : 'チャットを閉じる');
   Room.relayout();
 };
+// パソコンでチャットをたたんだとき、右上に出る「チャットを開く」
+$('chat-open').onclick = () => { $('chat-min').onclick(); $('chat-in').focus(); };
 
 // ---------- 人をタップ → がんばれ / ブロック / 通報 ----------
 function openAct(userId, name) {
