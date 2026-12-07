@@ -243,8 +243,24 @@
         it.goals.forEach((g) => { const t = document.createElement('span'); t.className = 'tag'; t.textContent = g; tags.append(t); });
         body.append(tags);
       }
-      if (it.mine) { // 自分の記録には「がんばれ」の数だけ出す
-        if (it.cheers) { const c = document.createElement('span'); c.className = 'cheer-n'; c.textContent = `がんばれ ${it.cheers}`; body.append(c); }
+      if (it.mine) { // 自分の記録には「がんばれ」の数と「消す」だけ出す
+        const foot = document.createElement('div'); foot.className = 'tl-foot';
+        if (it.cheers) { const c = document.createElement('span'); c.className = 'cheer-n'; c.textContent = `がんばれ ${it.cheers}`; foot.append(c); }
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'tl-del'; del.textContent = 'タイムラインから消す';
+        del.onclick = async () => {
+          if (del.dataset.sure !== '1') { // 1回目は確認だけ（もう一度押すと消す）
+            del.dataset.sure = '1'; del.textContent = 'もう一度押すと消します'; del.classList.add('sure');
+            setTimeout(() => { if (del.isConnected) { del.dataset.sure = ''; del.textContent = 'タイムラインから消す'; del.classList.remove('sure'); } }, 4000);
+            return;
+          }
+          del.disabled = true;
+          try {
+            await api(`/records/${it.id}/unshare`, {});
+            row.remove();
+            toast('タイムラインから消しました（勉強の記録は残っています）');
+          } catch (e) { toast(e.message); del.disabled = false; }
+        };
+        foot.append(del); body.append(foot);
         row.append(body); box.append(row); return;
       }
       const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cheer';

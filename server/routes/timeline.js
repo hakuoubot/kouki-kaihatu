@@ -63,6 +63,15 @@ router.post('/records/:id/finish', need, async (req, res) => {
   res.json({ kept: true, minutes, tickets, shared: !!b.share, ...v });
 });
 
+// タイムラインから自分の投稿を消す（勉強の記録そのものは残す。がんばれも消す）
+router.post('/records/:id/unshare', need, async (req, res) => {
+  const uid = req.session.userId, sid = Number(req.params.id);
+  const [r] = await db.query('UPDATE study_session_table SET is_shared = FALSE WHERE session_id = ? AND user_id = ?', [sid, uid]);
+  if (!r.affectedRows) return res.status(404).json({ error: '記録が見つかりません' });
+  await db.query('DELETE FROM cheer_table WHERE session_id = ?', [sid]);
+  res.json({ ok: true });
+});
+
 router.post('/records/:id/subject', need, async (req, res) => {
   const v = await setSubject(req.session.userId, Number(req.params.id), req.body);
   if (!v) return res.status(400).json({ error: '記録が見つからないか、教科がちがいます' });
