@@ -443,6 +443,58 @@ CREATE TABLE `puzzle_question_table` (
   INDEX `idx_puzzle_id` (`puzzle_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='パズル問題テーブル';
 
+DROP TABLE IF EXISTS `quiz_match_table`;
+CREATE TABLE `quiz_match_table` (
+  `match_id` INT NOT NULL AUTO_INCREMENT COMMENT '対戦ID：自動採番',
+  `topic` VARCHAR(20) NOT NULL COMMENT 'お題：1試合に1つ。申し込む人（CPU戦は本人）がきめる。NGワード・連絡先はだめ',
+  `topic_user_id` INT NOT NULL COMMENT 'お題をきめた人：user_table.user_id を参照',
+  `user_a_id` INT NOT NULL COMMENT '申し込んだ人：user_table.user_id を参照（CPU戦は本人）',
+  `user_b_id` INT COMMENT '受けた人：user_table.user_id を参照。CPU戦は NULL',
+  `room_id` INT COMMENT '部屋ID：room_table.room_id を参照（対戦をはじめた部屋）',
+  `score_a` INT NOT NULL DEFAULT 0 COMMENT '申し込んだ人の点数：正解1問で10点。初期値 0',
+  `score_b` INT NOT NULL DEFAULT 0 COMMENT '受けた人の点数：CPU戦は CPU の点数。初期値 0',
+  `winner_user_id` INT COMMENT '勝った人：user_table.user_id を参照。ひきわけ・CPUの勝ち・とちゅうで終わりは NULL',
+  `end_reason` VARCHAR(10) COMMENT '終わり方：win=50点先取 / out=問題がなくなり点数で決着 / leave=とちゅうで抜けた（抜けた人の負け） / report=おかしい問題が3問になり勝ち負けなし。試合中は NULL',
+  `ticket_a` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '申し込んだ人のチケット：この試合できせかえチケット+1をもらったか（人との対戦だけ・1日1枚まで）。初期値 FALSE',
+  `ticket_b` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '受けた人のチケット：初期値 FALSE',
+  `question_source` VARCHAR(10) NOT NULL COMMENT '問題のつくり方：ai=AIがつくった / sample=サンプル問題（APIキーがない・AIが失敗）',
+  `started_at` DATETIME NOT NULL COMMENT '開始日時',
+  `ended_at` DATETIME COMMENT '終了日時：試合中は NULL',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時',
+  PRIMARY KEY (`match_id`),
+  INDEX `idx_user_a_id` (`user_a_id`),
+  INDEX `idx_user_b_id` (`user_b_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='クイズ対戦テーブル';
+
+DROP TABLE IF EXISTS `quiz_question_table`;
+CREATE TABLE `quiz_question_table` (
+  `question_id` INT NOT NULL AUTO_INCREMENT COMMENT '問題ID：自動採番',
+  `match_id` INT NOT NULL COMMENT '対戦ID：quiz_match_table.match_id を参照',
+  `seq` INT NOT NULL COMMENT '順番：0, 1, 2 …。この順に出す',
+  `question` VARCHAR(200) NOT NULL COMMENT '問題文',
+  `answer` VARCHAR(40) NOT NULL COMMENT '答え：文字パネルで1文字ずつ答える（ひらがな・カタカナ・英字・数字、8文字まで）。画面には答えが出たあとだけ送る',
+  `explanation` VARCHAR(200) COMMENT '解説：答えのあとに出すひとこと',
+  `is_asked` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '出題した：試合で出したか（50点で終わると、のこりは出さない）。初期値 FALSE',
+  `correct_user_id` INT COMMENT '正解した人：user_table.user_id を参照。0=CPU、NULL=だれも正解しなかった・出していない',
+  `report_count` INT NOT NULL DEFAULT 0 COMMENT '報告の数：「この問題おかしい」の数。初期値 0',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時',
+  PRIMARY KEY (`question_id`),
+  INDEX `idx_match_id` (`match_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='クイズ問題テーブル';
+
+DROP TABLE IF EXISTS `quiz_report_table`;
+CREATE TABLE `quiz_report_table` (
+  `report_id` INT NOT NULL AUTO_INCREMENT COMMENT '報告ID：自動採番',
+  `question_id` INT NOT NULL COMMENT '問題ID：quiz_question_table.question_id を参照。1人1問1回まで',
+  `user_id` INT NOT NULL COMMENT '報告した人：user_table.user_id を参照（その試合の対戦者だけ）',
+  `reason` INT NOT NULL COMMENT '理由：1=答えがまちがっている 2=正解が2つ以上ある 3=問題文がへん・わかりにくい 4=お題と関係ない 5=いやな内容がふくまれている',
+  `status` INT NOT NULL DEFAULT 1 COMMENT '状態：1=未確認 2=確認ずみ。初期値 1',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時',
+  PRIMARY KEY (`report_id`),
+  INDEX `idx_question_id` (`question_id`),
+  INDEX `idx_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='クイズ問題報告テーブル';
+
 DROP TABLE IF EXISTS `user_icon_table`;
 CREATE TABLE `user_icon_table` (
   `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。アイコンを写真にしている人だけ行がある',
