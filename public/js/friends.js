@@ -2,19 +2,8 @@
 const Friends = (function () {
   let lastQuery = '', data = null;
 
-  // キャラの顔（丸）を描いた canvas
-  function face(avatar) {
-    const cv = document.createElement('canvas'), d = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = 44 * d; cv.height = 44 * d; cv.setAttribute('aria-hidden', 'true');
-    if (!avatar) return cv;
-    const c = cv.getContext('2d');
-    c.setTransform(d, 0, 0, d, 0, 0);
-    c.save(); c.beginPath(); c.arc(22, 22, 22, 0, 7); c.clip();
-    c.translate(22, 66); c.scale(0.62, 0.62);
-    Chara.drawChar(c, Chara.REST, avatar);
-    c.restore();
-    return cv;
-  }
+  // 丸アイコン（キャラの顔・なし・写真）。ほかの人の写真はタップで大きく見て通報できる（public/js/icon.js）
+  function face(avatar, name) { return Icon.el(avatar, { report: true, name }); }
   function btn(label, cls, fn, disabled) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'fr-btn' + (cls ? ' ' + cls : ''); b.textContent = label;
     if (disabled) b.disabled = true; else b.onclick = fn;
@@ -32,7 +21,7 @@ const Friends = (function () {
     const mt = document.createElement('div'); mt.className = 'meta'; mt.innerHTML = metaHtml;
     who.append(nm, mt);
     const bs = document.createElement('div'); bs.className = 'btns'; bs.append(...buttons);
-    r.append(face(p.avatar), who, bs);
+    r.append(face(p.avatar, p.nickname), who, bs);
     return r;
   }
   const idTown = (p) => '@' + esc(p.username) + (p.town ? ' ・ ' + esc(p.town) : '');

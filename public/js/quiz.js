@@ -60,6 +60,8 @@ const Quiz = (function () {
   let avs = [];
   const avIdx = (a) => { avs.push(a); return avs.length - 1; };
   function drawAv(cv, a) {
+    // 丸いアイコン（キャラの顔・なし・写真。public/js/icon.js）。大きい絵は全身
+    if (window.Icon) return Icon.draw(cv, a || Chara.DEFAULT, cv.width / 2, { full: cv.width >= 144 });
     const c = cv.getContext('2d'), w = cv.width; c.clearRect(0, 0, w, w);
     c.save(); c.translate(w / 2, w * 1.18); const s = w / 72; c.scale(s, s);
     Chara.drawChar(c, Chara.REST, a || Chara.DEFAULT); c.restore();

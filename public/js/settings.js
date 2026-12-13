@@ -88,17 +88,7 @@
   };
 
   // ---------- G21 ブロックした人 ----------
-  function face(avatar) {
-    const cv = document.createElement('canvas'), d = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = 44 * d; cv.height = 44 * d; cv.setAttribute('aria-hidden', 'true');
-    if (avatar) {
-      const c = cv.getContext('2d');
-      c.setTransform(d, 0, 0, d, 0, 0);
-      c.save(); c.beginPath(); c.arc(22, 22, 22, 0, 7); c.clip();
-      c.translate(22, 66); c.scale(0.62, 0.62); Chara.drawChar(c, Chara.REST, avatar); c.restore();
-    }
-    return cv;
-  }
+  const face = (avatar) => Icon.el(avatar); // 丸アイコン（public/js/icon.js）
   async function openBlocks() {
     let list;
     try { list = await api('/blocks'); } catch (e) { return toast(e.message); }

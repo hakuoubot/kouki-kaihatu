@@ -85,13 +85,13 @@ router.post('/settings/delete', need, async (req, res) => {
       `UPDATE user_table SET is_deleted = TRUE, deleted_at = NOW(),
          login_id = CONCAT('~deleted~', user_id), username = CONCAT('~d', user_id), nickname = '退会した人',
          bio = NULL, password_hash = '!', show_town = FALSE, share_timeline = FALSE,
-         notify_friend = FALSE, notify_cheer = FALSE, notify_event = FALSE
+         notify_friend = FALSE, notify_cheer = FALSE, notify_event = FALSE, icon_type = 0
        WHERE user_id = ?`, [uid]);
     await conn.query(
       `UPDATE friend_table SET status = 3, responded_at = NOW() WHERE status IN (1, 2) AND (from_user_id = ? OR to_user_id = ?)`, [uid, uid]);
     await conn.query('DELETE FROM block_table WHERE blocker_user_id = ? OR blocked_user_id = ?', [uid, uid]);
     await conn.query('DELETE FROM cheer_table WHERE from_user_id = ?', [uid]); // 送った「がんばれ」
-    for (const t of ['avatar_table', 'user_skin_table', 'wallet_table', 'user_goal_table', 'room_member_table', 'notice_read_table']) {
+    for (const t of ['avatar_table', 'user_skin_table', 'wallet_table', 'user_goal_table', 'room_member_table', 'notice_read_table', 'user_icon_table']) {
       await conn.query(`DELETE FROM ${t} WHERE user_id = ?`, [uid]);
     }
     // 自分が作った部屋（公式の部屋は運営のものなので残す）
