@@ -4,15 +4,15 @@
 window.HomeAvatar = (function () {
   const $ = (id) => document.getElementById(id);
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 表情のならび（秒数がたつと次へ）。mouth / eyeShape は chara.js の名前
+  // 表情のならび（秒数がたつと次へ。とも 12/13: 変化が速いので前の2倍に）。mouth / eyeShape は chara.js の名前
   const MOODS = [
-    { sec: 6, say: '今日もいっしょにがんばろう！' },
-    { sec: 3.5, mouth: 'wide', eyes: 'smile', hop: true, say: 'ふふっ、いい感じ！' },
-    { sec: 5, say: 'どの部屋で勉強する？' },
-    { sec: 3, mouth: 'o', say: 'あっ、もうすぐみんなで勉強タイムだよ！', ev: true },
-    { sec: 5, mouth: 'smile', eyes: 'smile', say: 'のんびりいこう〜' },
-    { sec: 3.5, mouth: 'wavy', sleepy: true, say: 'ふあ…ちょっとねむい…' },
-    { sec: 3, mouth: 'grin', wave: true, say: 'よし、やるぞー！' },
+    { sec: 12, say: '今日もいっしょにがんばろう！' },
+    { sec: 7, mouth: 'wide', eyes: 'smile', hop: true, say: 'ふふっ、いい感じ！' },
+    { sec: 10, say: 'どの部屋で勉強する？' },
+    { sec: 6, mouth: 'o', say: 'あっ、もうすぐみんなで勉強タイムだよ！', ev: true },
+    { sec: 10, mouth: 'smile', eyes: 'smile', say: 'のんびりいこう〜' },
+    { sec: 7, mouth: 'wavy', sleepy: true, say: 'ふあ…ちょっとねむい…' },
+    { sec: 6, mouth: 'grin', wave: true, say: 'よし、やるぞー！' },
   ];
   let cv, c, W = 0, H = 0, dpr = 1, running = false, last = 0;
   const st = { t: 0, blinkT: 2, blink: 0, mood: 0, moodT: MOODS[0].sec, tap: 0 };
