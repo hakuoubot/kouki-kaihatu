@@ -114,11 +114,9 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .room-list .rl-head { list-style: none; font-size: 13px; font-weight: 700; color: var(--sub); margin: 6px 2px -2px; display: flex; align-items: center; gap: 6px; }
 .room-list .rl-head.off { color: #00845A; }
 .room-list .rl-head.off::before { content: '★'; }
-.rl-cats { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; flex: none; }
-.rl-cats button { flex: none; width: auto; border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
-.rl-cats button span { font-size: 11px; color: var(--sub); }
-.rl-cats button.on { background: var(--primary); border-color: var(--primary); color: #fff; }
-.rl-cats button.on span { color: #fff; }
+.find-form { display: flex; gap: 8px; }
+.find-form select { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.dialog-card .find-form .btn.find-go { width: auto; flex: none; padding: 10px 20px; }
 .room-list .rl-head-row { justify-content: space-between; }
 .room-list li button.find-btn { width: auto; flex: none; border: 1px solid var(--primary); color: var(--primary); background: #fff; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 700; }
 .room-list li button.find-btn::before { content: '🔍 '; }
@@ -547,7 +545,6 @@ div.set-item { cursor: default; }
   .room-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
   .room-list .rl-head { grid-column: 1 / -1; margin: 8px 2px 0; }
   .room-list .rl-empty { grid-column: 1 / -1; }
-  .rl-cats { flex-wrap: wrap; overflow: visible; }
   .dialog-card.find { max-width: 680px; }
   .dialog-card.find .find-list { align-content: start; }
   .room-list li button.room { height: 100%; padding: 14px 16px; }

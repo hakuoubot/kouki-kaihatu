@@ -495,7 +495,10 @@
   <div id="find" class="dialog" hidden>
     <div class="dialog-card find" role="dialog" aria-modal="true" aria-labelledby="find-title">
       <h2 id="find-title">部屋をさがす</h2>
-      <div id="find-cats" class="rl-cats" role="group" aria-label="カテゴリでしぼりこむ"></div>
+      <form id="find-form" class="find-form">
+        <select id="find-cat" aria-label="カテゴリ"></select>
+        <button type="submit" class="btn find-go">検索</button>
+      </form>
       <ul id="find-list" class="room-list find-list"></ul>
       <button type="button" id="find-close" class="btn ghost-s">とじる</button>
     </div>

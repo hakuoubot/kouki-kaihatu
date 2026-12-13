@@ -92,7 +92,7 @@ async function openLobby() {
 }
 // 部屋一覧を書く。ホームには「公式の部屋」と「参加中の部屋」（自分・友だちの部屋、一回入った部屋）だけ出す。
 // ほかの「みんな」の部屋は「部屋をさがす」からカテゴリでえらんで見つける
-let lobbyRooms = [], roomCats = null, roomCat = 'すべて';
+let lobbyRooms = [], roomCats = null, roomCat = 'すべて'; // roomCat = 部屋をさがすで最後にえらんだカテゴリ
 const roomCard = (r, canDel = true) => `<li class="${r.official ? 'official' : 'user-made'} ${r.mine && canDel ? 'has-del' : ''}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
       <button class="room" data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}">
       ${r.official ? '' : `<span class="num">${r.here}人</span>`}
@@ -120,23 +120,21 @@ function renderRooms() {
     try { await api(`/rooms/${b.dataset.del}/delete`, {}); toast('部屋を消しました'); openLobby(); } catch (e) { toast(e.message); }
   }));
 }
-// 部屋をさがす：「みんな」が入れる部屋（公式以外）をカテゴリでしぼりこむ
-function openFind() { $('find').hidden = false; renderFind(); }
-function renderFind() {
-  const all = lobbyRooms.filter((r) => !r.official && r.visibility === 'public');
-  if (roomCat !== 'すべて' && !roomCats.includes(roomCat)) roomCat = 'すべて';
-  const n = (c) => (c === 'すべて' ? all.length : all.filter((r) => r.category === c).length);
-  $('find-cats').innerHTML = ['すべて', ...roomCats].map((c) =>
-    `<button type="button" data-cat="${esc(c)}" class="${c === roomCat ? 'on' : ''}" aria-pressed="${c === roomCat}">${esc(c)}<span>${n(c)}</span></button>`).join('');
-  const shown = all.filter((r) => roomCat === 'すべて' || r.category === roomCat);
+// 部屋をさがす：カテゴリをプルダウンでえらんで「検索」を押すと、「みんな」が入れる部屋（公式以外）を出す
+function openFind() {
+  $('find-cat').innerHTML = ['すべて', ...roomCats].map((c) => opt(c, c === 'すべて' ? 'すべてのカテゴリ' : c)).join('');
+  $('find-cat').value = roomCat;
+  $('find-list').innerHTML = '<li class="rl-empty">カテゴリをえらんで「検索」を押してください</li>';
+  $('find').hidden = false; $('find-cat').focus();
+}
+$('find-form').onsubmit = (e) => {
+  e.preventDefault();
+  roomCat = $('find-cat').value;
+  const shown = lobbyRooms.filter((r) => !r.official && r.visibility === 'public' && (roomCat === 'すべて' || r.category === roomCat));
   $('find-list').innerHTML = shown.length ? shown.map((r) => roomCard(r, false)).join('')
     : `<li class="rl-empty">${roomCat === 'すべて' ? 'まだだれも部屋を作っていません。' : `「${esc(roomCat)}」の部屋はまだありません。`}<br>「＋ 部屋を作る」から作れます</li>`;
-  $('find-cats').querySelectorAll('button').forEach((b) => (b.onclick = () => {
-    roomCat = b.dataset.cat; renderFind();
-    const on = $('find-cats').querySelector('button.on'); if (on) on.focus();
-  }));
   bindRoomCards($('find-list'), () => ($('find').hidden = true));
-}
+};
 $('find-close').onclick = () => ($('find').hidden = true);
 $('find').addEventListener('click', (e) => { if (e.target.id === 'find') $('find').hidden = true; });
 
