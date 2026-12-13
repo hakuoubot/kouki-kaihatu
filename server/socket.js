@@ -101,11 +101,23 @@ module.exports = (io) => {
     return { minutes, tickets, sessionId, subject: m.subject || null, memo: m.memo || null, share: !!s?.is_shared };
   }
 
-  io.on('connection', async (socket) => {
+  // つながる前に、ログインしている人かを確かめておく。
+  // （connection の中で DB を待つと、その間に届いた join などが受けとられずに消えてしまうため）
+  io.use(async (socket, next) => {
+    try {
+      const userId = socket.request.session?.userId;
+      if (!userId) return next(new Error('ログインしていません'));
+      const [[u]] = await db.query('SELECT nickname, share_timeline FROM user_table WHERE user_id = ? AND is_deleted = FALSE', [userId]);
+      if (!u) return next(new Error('ログインしていません'));
+      socket.data.user = u;
+      next();
+    } catch (e) { next(e); }
+  });
+
+  io.on('connection', (socket) => {
     const userId = socket.request.session?.userId;
-    if (!userId) return socket.disconnect(true);
-    const [[u]] = await db.query('SELECT nickname, share_timeline FROM user_table WHERE user_id = ? AND is_deleted = FALSE', [userId]);
-    if (!u) return socket.disconnect(true);
+    const u = socket.data.user;
+    if (!userId || !u) return socket.disconnect(true);
     socket.join(`user:${userId}`); // この人あての知らせ（友だち申請・さそう）を受けとる
     let roomId = null;
 
@@ -281,9 +293,14 @@ module.exports = (io) => {
     socket.on('report', safe(async ({ to, reason, detail, alsoBlock } = {}) => {
       to = Number(to); reason = Number(reason);
       if (!to || to === userId || !REPORT_REASONS.includes(reason)) return socket.emit('error_msg', '理由をえらんでください');
-      await db.query(
-        `INSERT INTO report_table (reporter_user_id, target_user_id, room_id, reason, detail, also_blocked, status)
-         VALUES (?, ?, ?, ?, ?, ?, 1)`, [userId, to, roomId, reason, String(detail || '').slice(0, 100) || null, alsoBlock ? 1 : 0]);
+      // 同じ人を同じ日に何回通報しても、数えるのは1件だけ（画面には「通報しました」と出す）
+      const [[dup]] = await db.query(
+        'SELECT 1 AS x FROM report_table WHERE reporter_user_id = ? AND target_user_id = ? AND created_at >= CURDATE() LIMIT 1', [userId, to]);
+      if (!dup) {
+        await db.query(
+          `INSERT INTO report_table (reporter_user_id, target_user_id, room_id, reason, detail, also_blocked, status)
+           VALUES (?, ?, ?, ?, ?, ?, 1)`, [userId, to, roomId, reason, String(detail || '').slice(0, 100) || null, alsoBlock ? 1 : 0]);
+      }
       if (alsoBlock) await doBlock(to);
       socket.emit('done_msg', '通報しました。運営が確認します');
     }));
