@@ -16,7 +16,7 @@
     if (!list.length) { ul.innerHTML = '<li class="small">まだ対応していない通報はありません</li>'; return; }
     ul.innerHTML = list.map((p) => `
       <li data-id="${p.userId}">
-        ${p.photo ? `<img src="/api/icon/${p.userId}?v=${p.photo}" alt="${esc(p.nickname)}さんの写真">` : '<span class="ia-gone">写真は もうはずれています</span>'}
+        ${p.photo ? `<img src="/api/admin/icons/${p.userId}/photo?v=${p.photo}" alt="${esc(p.nickname)}さんの写真">` : '<span class="ia-gone">写真は もうはずれています</span>'}
         <div class="ia-who"><b>${esc(p.nickname)}</b> <span class="small">@${esc(p.username)}</span>
           <div class="small">通報 ${p.reporters}人 ・ さいご ${esc(new Date(p.lastAt).toLocaleString('ja-JP'))}</div>
           ${p.details.length ? `<ul class="ia-det">${p.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}</div>

@@ -6,22 +6,22 @@
   <title>通報された写真アイコン - StudyNest 管理</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/admin.css">
+  <script src="/admin/shell.js"></script>
 </head>
 <body class="admin">
   <main class="adm">
     <header class="adm-head">
       <div>
         <h1>通報された写真アイコン</h1>
-        <p class="sub">管理者だけが使える画面です。ちがう3人から通報された写真は、自動でキャラの顔にもどっています（この一覧からは消えます）。</p>
+        <p class="sub">ちがう3人から通報された写真は、自動でキャラの顔にもどっています（この一覧からは消えます）。</p>
       </div>
-      <a href="/" class="adm-back">‹ アプリにもどる</a>
     </header>
-    <p id="adm-deny" class="adm-deny" hidden>この画面は管理者だけが見られます。</p>
+    <p id="adm-deny" class="adm-deny" hidden>あなたの役割では、この画面は使えません。</p>
     <section id="adm-body" class="adm-card" hidden>
       <ul id="ia-list" class="ia-list"></ul>
     </section>
   </main>
   <div id="toast" class="toast" hidden></div>
-  <script src="/js/icon-admin.js"></script>
+  <script src="/admin/icons.js"></script>
 </body>
 </html>

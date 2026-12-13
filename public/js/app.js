@@ -93,10 +93,6 @@ function forceNewPassword() {
 async function enter(user) {
   me = { userId: user.userId ?? user.user_id, nickname: user.nickname, avatar: null };
   $('me-name').textContent = me.nickname;
-  $('to-admin').hidden = !user.isAdmin;
-  $('to-notice-admin').hidden = !user.isAdmin;
-  $('to-icon-admin').hidden = !user.isAdmin;
-  $('to-contact-admin').hidden = !user.isAdmin;
   if (user.mustChange) await forceNewPassword(); // 運営が出した仮パスワードでログインしたとき
   me.avatar = (await api('/avatar')).avatar;
   connect();
@@ -229,7 +225,7 @@ $('create-form').onsubmit = async (e) => {
     const r = await api('/rooms', {
       name: $('cr-name').value, description: $('cr-desc').value, category: $('cr-cat').value,
       visibility: document.querySelector('#create-form input[name=cr-vis]:checked').value,
-      ...(design ? { official: $('cr-official').checked, theme: $('cr-theme').value, floor: $('cr-floor').value } : {}),
+      ...(design ? { theme: $('cr-theme').value, floor: $('cr-floor').value } : {}),
     });
     $('create').hidden = true;
     if (r.room_code) { // ルームコードの部屋は、コードを見せてから入る
@@ -237,7 +233,7 @@ $('create-form').onsubmit = async (e) => {
       $('made-go').onclick = () => { $('made').hidden = true; openRoom(r.room_id, r.room_name, r.theme, r.floor_style); };
       $('made').hidden = false; openLobby();
     } else {
-      toast(r.official ? '公式の部屋を作りました' : '部屋を作りました');
+      toast('部屋を作りました');
       openRoom(r.room_id, r.room_name, r.theme, r.floor_style);
     }
   } catch (err) { toast(err.message); }

@@ -1,5 +1,5 @@
 // 管理者だけが見られる「市や町に返す集計」の API
-// 管理者は .env の ADMIN_USERNAMES に書いたユーザー名（カンマ区切り）。
+// 管理画面（/admin/）にログインした運営スタッフのうち、役割が管理者・オーナーの人だけ（server/staff.js）。
 // どの画面でも、人数が5人未満の地区・時間帯の数字は出さない（だれか分かってしまわないように）。
 const express = require('express');
 const db = require('../db');
@@ -7,17 +7,8 @@ const stats = require('../stats');
 const { QUESTIONS, ORDER, isActive } = require('../survey');
 
 const router = express.Router();
-const admins = () => new Set((process.env.ADMIN_USERNAMES || '').split(',').map((s) => s.trim()).filter(Boolean));
-
-async function isAdmin(userId) {
-  if (!userId) return false;
-  const [[u]] = await db.query('SELECT username FROM user_table WHERE user_id = ? AND is_deleted = FALSE', [userId]);
-  return !!u && admins().has(u.username);
-}
-router.use('/admin', async (req, res, next) => {
-  if (!(await isAdmin(req.session.userId))) return res.status(403).json({ error: '管理者だけが見られます' });
-  next();
-});
+const staff = require('../staff');
+router.use(staff.need('stats')); // 運営スタッフ（管理者以上）だけ
 
 // 期間（指定がなければ直近7日）。日付の形だけ受けつける
 function range(q) {
@@ -128,14 +119,14 @@ async function summary(from, to) {
 }
 
 // GET /api/admin/summary?from=YYYY-MM-DD&to=YYYY-MM-DD
-router.get('/admin/summary', async (req, res) => {
+router.get('/summary', async (req, res) => {
   const r = range(req.query);
   if (!r) return res.status(400).json({ error: '期間が正しくありません（1年以内）' });
   res.json(await summary(r.from, r.to));
 });
 
 // POST /api/admin/rebuild  {from, to}  集計を今すぐ作りなおす
-router.post('/admin/rebuild', async (req, res) => {
+router.post('/rebuild', async (req, res) => {
   const r = range(req.body || {});
   if (!r) return res.status(400).json({ error: '期間が正しくありません（1年以内）' });
   const rows = await stats.buildRange(r.from, r.to);
@@ -151,7 +142,7 @@ function sendCsv(res, name, header, rows) {
 }
 
 // GET /api/admin/area_stat.csv  地区×日×時間帯（5人以上の行だけ）
-router.get('/admin/area_stat.csv', async (req, res) => {
+router.get('/area_stat.csv', async (req, res) => {
   const r = range(req.query);
   if (!r) return res.status(400).json({ error: '期間が正しくありません' });
   const [rows] = await db.query(
@@ -164,7 +155,7 @@ router.get('/admin/area_stat.csv', async (req, res) => {
 });
 
 // GET /api/admin/study.csv  町×学年の勉強時間と習慣（5人以上の行だけ）
-router.get('/admin/study.csv', async (req, res) => {
+router.get('/study.csv', async (req, res) => {
   const r = range(req.query);
   if (!r) return res.status(400).json({ error: '期間が正しくありません' });
   const s = await summary(r.from, r.to);
@@ -179,7 +170,7 @@ router.get('/admin/study.csv', async (req, res) => {
 });
 
 // GET /api/admin/survey.csv  町×学年×質問×答え（回答5件以上だけ）
-router.get('/admin/survey.csv', async (req, res) => {
+router.get('/survey.csv', async (req, res) => {
   const r = range(req.query);
   if (!r) return res.status(400).json({ error: '期間が正しくありません' });
   const s = await summary(r.from, r.to);
@@ -196,4 +187,4 @@ router.get('/admin/survey.csv', async (req, res) => {
     ['地区コード', '地区名', '学年', '順位', 'テーマ', '質問番号', '質問', '答え', '回答数', '回答数の合計', '割合(%)', 'くらべられる調査'], rows);
 });
 
-module.exports = { router, isAdmin };
+module.exports = { router };

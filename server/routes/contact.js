@@ -1,6 +1,6 @@
 // お問い合わせ（設定 → お問い合わせ）の API
 // ・ログインした人: 送る、自分が送ったものと運営の返事を見る、返事を読んだしるし
-// ・管理者（.env の ADMIN_USERNAMES）だけ: 一覧、返事を書く、状態・メモを変える（/api/admin/contacts...）
+// ・運営スタッフ（サポート以上）だけ: 一覧、返事を書く、状態・メモを変える（/api/admin/contacts...）
 //  POST /api/contacts            送る {category, body, device, mailReply}
 //  GET  /api/contacts            自分が送ったもの（新しい順）と、まだ読んでいない返事の数
 //  POST /api/contacts/read       返事を読んだしるし（お問い合わせの画面を開いたとき）
@@ -15,15 +15,12 @@ const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const db = require('../db');
 const live = require('../live');
-const { isAdmin } = require('./admin');
+const staff = require('../staff');
 const mail = require('../mail');
 
 const router = express.Router();
+const adminRouter = express.Router(); // 管理画面（運営スタッフ）用。/api/admin に置く
 const need = (req, res, next) => (req.session.userId ? next() : res.status(401).json({ error: 'ログインしていません' }));
-const needAdmin = async (req, res, next) => {
-  try { if (await isAdmin(req.session.userId)) return next(); } catch (e) { return next(e); }
-  res.status(403).json({ error: '管理者だけが使えます' });
-};
 const wrap = (fn) => async (req, res) => {
   try { await fn(req, res); } catch (e) { if (!e.status) console.error(e); res.status(e.status || 500).json({ error: e.status ? e.message : 'エラーが起きました' }); }
 };
@@ -104,7 +101,7 @@ guestRouter.post('/contacts/guest', wrap(async (req, res) => {
 
 // ---------- 管理者 ----------
 // GET /api/admin/contacts
-router.get('/admin/contacts', needAdmin, wrap(async (req, res) => {
+adminRouter.get('/contacts', staff.need('support'), wrap(async (req, res) => {
   const st = STATUS.includes(req.query.status) ? req.query.status : null;
   const [rows] = await db.query(
     `SELECT c.contact_id AS id, c.category, c.body, c.device, c.status, c.reply, c.replied_at AS repliedAt,
@@ -130,7 +127,7 @@ router.get('/admin/contacts', needAdmin, wrap(async (req, res) => {
 }));
 
 // POST /api/admin/contacts/:id  返事（空なら返事なしのまま）・状態・メモ
-router.post('/admin/contacts/:id', needAdmin, wrap(async (req, res) => {
+adminRouter.post('/contacts/:id', staff.need('support'), wrap(async (req, res) => {
   const id = Number(req.params.id), b = req.body || {};
   const [[c]] = await db.query(
     `SELECT c.user_id, c.reply, c.category, c.mail_reply, COALESCE(u.email, c.guest_email) AS email, COALESCE(u.nickname, 'お問い合わせをくださった方') AS nickname
@@ -146,7 +143,7 @@ router.post('/admin/contacts/:id', needAdmin, wrap(async (req, res) => {
     `UPDATE contact_table SET status = ?, reply = ?
        ${changed ? ', replied_by = ?, replied_at = NOW()' : ''}${note !== undefined ? ', admin_note = ?' : ''}
      WHERE contact_id = ?`,
-    [status, reply, ...(changed ? [req.session.userId] : []), ...(note !== undefined ? [note] : []), id]);
+    [status, reply, ...(changed ? [req.staff.staff_id] : []), ...(note !== undefined ? [note] : []), id]);
   // 返事を書いた・直したときは、アプリを開いている本人に知らせる
   if (changed && reply && live.io && c.user_id) live.io.to(`user:${c.user_id}`).emit('contact_reply', {});
   // 送った人が「メールにも送る」にしていたら、返事をメールでも送る。
@@ -166,12 +163,13 @@ router.post('/admin/contacts/:id', needAdmin, wrap(async (req, res) => {
       mailed = true;
     } catch (e) { console.error('返事のメールを送れませんでした', e.message); }
   }
+  await staff.audit(req, 'contact.update', { type: 'contact', id, detail: `状態 ${status}${changed ? '・返事を書いた' : ''}${mailed ? '・メール' : ''}` });
   res.json({ ok: true, mailed, mailFailed: !!(changed && reply && c.mail_reply && c.email && !mailed) });
 }));
 
 // ---------- 管理者: パスワードの作りなおし（メールを登録していない人用） ----------
 // 本人かどうかは、学校の先生や招待した人を通して確かめてから出す。
-router.get('/admin/users/find', needAdmin, wrap(async (req, res) => {
+adminRouter.get('/users/find', staff.need('support'), wrap(async (req, res) => {
   const q = String(req.query.q || '').trim().replace(/^@/, '');
   if (!q) throw bad('ログインIDか @ユーザー名 を入れてください');
   const [rows] = await db.query(
@@ -189,7 +187,7 @@ function tempPassword() {
   const pick = (set) => set[crypto.randomInt(set.length)];
   return Array.from({ length: 4 }, () => pick(L)).join('') + Array.from({ length: 4 }, () => pick(D)).join('');
 }
-router.post('/admin/users/:id/temp-password', needAdmin, wrap(async (req, res) => {
+adminRouter.post('/users/:id/temp-password', staff.need('support'), wrap(async (req, res) => {
   const id = Number(req.params.id);
   const [[u]] = await db.query('SELECT user_id, login_id FROM user_table WHERE user_id = ? AND is_deleted = FALSE', [id]);
   if (!u) throw bad('ユーザーが見つかりません', 404);
@@ -200,10 +198,11 @@ router.post('/admin/users/:id/temp-password', needAdmin, wrap(async (req, res) =
   await db.query('UPDATE password_reset_table SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL', [id]);
   // ほかの端末に残っているログインを切る
   await db.query('DELETE FROM sessions WHERE data LIKE ? OR data LIKE ?', [`%"userId":${id},%`, `%"userId":${id}}%`]).catch(() => {});
-  console.log(`管理者 ${req.session.userId} が user ${id} の仮パスワードを出しました`);
+  await staff.audit(req, 'user.temp_password', { type: 'user', id });
   res.json({ loginId: u.login_id, tempPassword: pw });
 }));
 
 module.exports = router;
+module.exports.adminRouter = adminRouter;
 module.exports.guestRouter = guestRouter;
 module.exports.__guestHits = guestHits; // 自動テストで制限をリセットするため

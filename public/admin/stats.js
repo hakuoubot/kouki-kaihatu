@@ -165,8 +165,8 @@
   });
 
   (async () => {
-    const me = await fetch('/api/me').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (!me || !me.isAdmin) return deny();
+    const me = await window.STAFF; // 管理画面のログイン（/admin/shell.js）
+    if (!me || !me.can.includes('stats')) return deny();
     $('adm-body').hidden = false;
     setDays(7);
     load();

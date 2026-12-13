@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>通報 - StudyNest 管理</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script src="/admin/shell.js"></script>
+</head>
+<body class="admin">
+  <main class="adm">
+    <header class="adm-head"><div><h1>通報</h1><p class="sub">写真アイコンの通報は「写真アイコン」で見ます。</p></div></header>
+    <div class="ca-tabs" id="rp-tabs" role="group"><button type="button" data-st="open" aria-pressed="true">まだ</button><button type="button" data-st="done" aria-pressed="false">おわり</button><button type="button" data-st="all" aria-pressed="false">すべて</button></div>
+    <ul id="rp-list" class="ca-list"></ul>
+  </main>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/admin/reports.js"></script>
+</body>
+</html>

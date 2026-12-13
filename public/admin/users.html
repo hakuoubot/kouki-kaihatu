@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>利用者・利用停止 - StudyNest 管理</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script src="/admin/shell.js"></script>
+</head>
+<body class="admin">
+  <main class="adm">
+    <header class="adm-head"><div><h1>利用者・利用停止</h1></div></header>
+    <form id="us-find" class="ca-find adm-card"><input id="us-q" placeholder="@ユーザー名・ログインID・なまえ" autocomplete="off"><button class="btn" type="submit">さがす</button><button class="btn ghost-s" type="button" id="us-susp">止めている人</button></form>
+    <ul id="us-list" class="ca-list"></ul>
+  </main>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/admin/users.js"></script>
+</body>
+</html>

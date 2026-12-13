@@ -187,10 +187,6 @@
       <button id="open-code" class="btn ghost-s" type="button">ルームコードで入る</button>
     </div>
     <ul id="room-list" class="room-list"></ul>
-    <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
-    <a id="to-notice-admin" class="admin-link" href="/notice-admin.html" hidden>管理者：お知らせを書く</a>
-    <a id="to-icon-admin" class="admin-link" href="/icon-admin.html" hidden>管理者：通報された写真アイコン</a>
-    <a id="to-contact-admin" class="admin-link" href="/contact-admin.html" hidden>管理者：お問い合わせ</a>
     </div>
   </main>
 
@@ -663,10 +659,9 @@
         <label><input type="radio" name="cr-vis" value="friends"> 友だちだけ（自分の友だちリストの人だけ）</label>
       </fieldset>
       <p class="small" id="cr-note">部屋の見た目は、いつもの部屋になります。</p>
-      <!-- 管理者・部屋をデザインできる人だけ -->
+      <!-- 部屋をデザインできる人だけ（公式の部屋は管理画面で作る） -->
       <fieldset id="cr-design" class="cr-design" hidden>
-        <legend>公式の部屋（管理者だけ）</legend>
-        <label><input type="checkbox" id="cr-official" checked> 「公式」として出す</label>
+        <legend>部屋の見た目</legend>
         <label>内装 <select id="cr-theme"></select></label>
         <label>床 <select id="cr-floor"></select></label>
         <button type="button" class="btn ghost-s" id="cr-preview">この見た目をためしに見る</button>

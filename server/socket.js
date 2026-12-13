@@ -123,7 +123,8 @@ module.exports = (io) => {
     try {
       const userId = socket.request.session?.userId;
       if (!userId) return next(new Error('ログインしていません'));
-      const [[u]] = await db.query('SELECT nickname, share_timeline FROM user_table WHERE user_id = ? AND is_deleted = FALSE', [userId]);
+      const [[u]] = await db.query(
+        'SELECT nickname, share_timeline FROM user_table WHERE user_id = ? AND is_deleted = FALSE AND (suspended_until IS NULL OR suspended_until <= NOW())', [userId]);
       if (!u) return next(new Error('ログインしていません'));
       socket.data.user = u;
       next();

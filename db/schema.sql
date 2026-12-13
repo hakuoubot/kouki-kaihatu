@@ -30,6 +30,8 @@ CREATE TABLE `user_table` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '登録日時',
   `updated_at` DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新日時',
   `notify_comeback` BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'もどってきての通知：友だちから「もどってきて」が届いたとき、この端末に通知（Web Push）を出すか。初期値 TRUE',
+  `suspended_until` DATETIME COMMENT '利用停止の期限：【追加】運営が利用を止めたとき、その期限。この時刻まではログイン・部屋に入るのができない。無期限は 9999-12-31。止めていなければ NULL',
+  `suspend_reason` VARCHAR(100) COMMENT '利用停止の理由：【追加】本人に見せる理由（例: 通報が続いたため）。運営のメモは staff_audit_table に残す',
   PRIMARY KEY (`user_id`),
   INDEX `idx_login_id` (`login_id`),
   INDEX `idx_email` (`email`),
@@ -372,7 +374,7 @@ CREATE TABLE `notice_table` (
   `is_important` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '重要：まだ読んでいない人には、アプリを開いたときにポップアップで1回出す。初期値 FALSE',
   `start_at` DATETIME NOT NULL COMMENT '表示開始日時：この時刻から見える（予約配信）',
   `end_at` DATETIME COMMENT '表示終了日時：この時刻で見えなくなる。NULL は終わりなし',
-  `created_by` INT NOT NULL COMMENT '書いた人：user_table.user_id を参照（管理者）',
+  `created_by` INT NOT NULL COMMENT '書いた人：【変更】staff_table.staff_id を参照（管理画面の運営スタッフ）',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時',
   `updated_at` DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新日時',
   PRIMARY KEY (`notice_id`),
@@ -530,7 +532,7 @@ CREATE TABLE `contact_table` (
   `mail_reply` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '返事をメールでも送る：送った人がチェックしたら TRUE。返事を書いたとき、user_table.email（保護者のアドレスのこともある）に返事を送る。問い合わせの内容はメールに入れない。初期値 FALSE',
   `status` VARCHAR(8) NOT NULL COMMENT '状態：new=まだ / doing=対応中 / done=おわり。送ったときは new',
   `reply` TEXT COMMENT '返事：運営（管理者）からの返事。1000文字まで。NULL はまだ返事なし',
-  `replied_by` INT COMMENT '返事をした人：user_table.user_id を参照（管理者）',
+  `replied_by` INT COMMENT '返事をした人：【変更】staff_table.staff_id を参照（管理画面の運営スタッフ）',
   `replied_at` DATETIME COMMENT '返事の日時：返事を書いた・直した日時',
   `read_at` DATETIME COMMENT '返事を読んだ日時：送った人が返事を見た日時。返事があってこれが NULL（または返事の日時より前）なら「新しい返事」の赤い点を出す',
   `admin_note` VARCHAR(500) COMMENT '運営メモ：管理者だけが見るメモ。送った人には見えない',
@@ -564,5 +566,41 @@ CREATE TABLE `app_setting_table` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時：作った日時',
   PRIMARY KEY (`setting_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='アプリ設定テーブル';
+
+DROP TABLE IF EXISTS `staff_table`;
+CREATE TABLE `staff_table` (
+  `staff_id` INT NOT NULL AUTO_INCREMENT COMMENT 'スタッフID：自動採番',
+  `login_id` VARCHAR(32) NOT NULL UNIQUE COMMENT 'ログインID：管理画面に入るときのID。アプリのアカウントとは別。重複不可',
+  `display_name` VARCHAR(30) NOT NULL COMMENT '名前：管理画面と記録（だれがしたか）に出す名前',
+  `password_hash` VARCHAR(255) NOT NULL COMMENT 'パスワード：bcrypt でハッシュ化したもの',
+  `role` VARCHAR(16) NOT NULL COMMENT '役割：owner=すべて・スタッフの管理 / admin=スタッフの管理以外すべて / moderator=通報・写真アイコン・利用停止・部屋 / support=お問い合わせ・パスワードの作りなおし',
+  `totp_secret` VARCHAR(64) COMMENT '二段階認証の鍵：認証アプリ（Google Authenticator など）の鍵（Base32）。使っていなければ NULL',
+  `totp_enabled` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '二段階認証：TRUE ならログインのとき6けたのコードもいる。初期値 FALSE',
+  `must_change_password` BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'パスワード変更が必要：作った直後・作りなおした直後は TRUE。初期値 TRUE',
+  `is_active` BOOLEAN NOT NULL DEFAULT TRUE COMMENT '使えるか：FALSE にすると管理画面に入れない（消さずに止める）。初期値 TRUE',
+  `failed_count` TINYINT NOT NULL DEFAULT 0 COMMENT 'ログイン失敗回数：5回まちがえると15分ロック。初期値 0',
+  `locked_until` DATETIME COMMENT 'ロック期限：この時刻までログインできない',
+  `last_login_at` DATETIME COMMENT '最後のログイン',
+  `created_by` INT COMMENT '作った人：staff_table.staff_id を参照。最初の1人は NULL',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時',
+  PRIMARY KEY (`staff_id`),
+  INDEX `idx_login_id` (`login_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='運営スタッフテーブル';
+
+DROP TABLE IF EXISTS `staff_audit_table`;
+CREATE TABLE `staff_audit_table` (
+  `audit_id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '記録ID：自動採番',
+  `staff_id` INT COMMENT 'スタッフID：staff_table.staff_id を参照。ログイン失敗などは NULL',
+  `action` VARCHAR(40) NOT NULL COMMENT '操作：login / login_failed / user.suspend / report.status / contact.reply / staff.create など',
+  `target_type` VARCHAR(20) COMMENT '対象の種類：user / report / contact / notice / icon / room / staff',
+  `target_id` BIGINT COMMENT '対象のID',
+  `detail` VARCHAR(500) COMMENT '内容：変えた内容・理由（パスワードなどは入れない）',
+  `ip` VARCHAR(45) COMMENT 'IPアドレス',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '日時',
+  PRIMARY KEY (`audit_id`),
+  INDEX `idx_staff_id` (`staff_id`),
+  INDEX `idx_action` (`action`),
+  INDEX `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='運営の操作記録テーブル';
 
 SET FOREIGN_KEY_CHECKS = 1;
