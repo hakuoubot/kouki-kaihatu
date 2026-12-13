@@ -148,6 +148,9 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .at-in { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
 .at-in span { padding-left: 10px; color: var(--sub); }
 .at-in input { flex: 1; min-width: 0; border: 0; padding-left: 4px; }
+/* 枠は外側の .at-in にあるので、フォーカスの線も外側に出す（中の入力欄だけに出るとずれて見える） */
+.at-in input:focus { outline: none; }
+.at-in:focus-within { outline: auto; }
 .pf-goals-wrap .lbl { font-size: 13px; color: var(--sub); }
 .pf-goals { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .gl-h { font-size: 12px; font-weight: 700; margin-bottom: 4px; }
