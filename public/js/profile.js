@@ -1,6 +1,30 @@
 // G12 プロフィール と G24 記録（app.js の $, api, show, toast, esc, me, openLobby, openChara を使う）
 (function () {
-  const GRADE_NAME = { 1: '高校1年', 2: '高校2年', 3: '高校3年', 4: '中学生', 9: 'その他' };
+  const GRADE_NAME = Grades.NAME; // public/js/grades.js
+
+  // 学年: 区分（中学生・高校生・大学生・専門学生・浪人生・その他）をえらぶと、その学年が出る
+  const kindSel = $('pf-kind'), yearSel = $('pf-year');
+  kindSel.innerHTML = '<option value="">えらばない</option>' + Grades.KINDS.map((k) => `<option value="${k.id}">${k.name}</option>`).join('');
+  function fillYears(kindId, code) {
+    const k = Grades.KINDS.find((x) => x.id === kindId);
+    yearSel.hidden = !(k && k.years);
+    if (yearSel.hidden) { yearSel.innerHTML = ''; return; }
+    yearSel.innerHTML = '<option value="">学年をえらぶ</option>' + k.years.map(([c, y]) => `<option value="${c}">${y}</option>`).join('');
+    yearSel.value = code != null && k.years.some(([c]) => c === code) ? String(code) : '';
+  }
+  kindSel.onchange = () => fillYears(kindSel.value, null);
+  function setGrade(code) {
+    const kind = code == null ? '' : Grades.KIND_OF[code] || '';
+    kindSel.value = kind; fillYears(kind, code);
+  }
+  // 保存する番号。中学生で学年をえらんでいなければ 4（前からある「中学生」）
+  function gradeValue() {
+    const k = Grades.KINDS.find((x) => x.id === kindSel.value);
+    if (!k) return '';
+    if (k.code) return k.code;
+    if (yearSel.value) return Number(yearSel.value);
+    return k.id === 'jh' ? 4 : undefined;
+  }
   const WD = ['日', '月', '火', '水', '木', '金', '土'];
   let pf = null, draftGoals = new Set(), confirmAdmin = false;
 
@@ -86,7 +110,7 @@
   function fillForm() {
     $('pf-nick').value = pf.nickname;
     $('pf-user').value = pf.username;
-    $('pf-grade').value = pf.grade == null ? '' : String(pf.grade);
+    setGrade(pf.grade);
     $('pf-area').value = pf.areaCode;
     $('pf-showtown').checked = pf.showTown;
     $('pf-bio').value = pf.bio;
@@ -114,9 +138,10 @@
     e.preventDefault();
     const err = $('pf-err');
     const fail = (m) => { err.textContent = m; err.hidden = false; err.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+    if (gradeValue() === undefined) return fail('学年をえらんでください（区分だけでなく、何年かも）');
     const body = {
       nickname: $('pf-nick').value.trim(), username: $('pf-user').value.trim().replace(/^@/, ''),
-      grade: $('pf-grade').value, areaCode: $('pf-area').value, showTown: $('pf-showtown').checked,
+      grade: gradeValue(), areaCode: $('pf-area').value, showTown: $('pf-showtown').checked,
       bio: $('pf-bio').value.trim(), goals: [...draftGoals], confirmAdmin,
     };
     if (!body.nickname) return fail('なまえを入れてください');

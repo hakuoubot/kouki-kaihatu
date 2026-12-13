@@ -213,9 +213,11 @@
       <label>ユーザー名（友だち申請に使います）
         <span class="at-in"><span>@</span><input id="pf-user" maxlength="15" autocapitalize="off" spellcheck="false"></span>
         <span class="hint">半角の英数字と _ で4〜15文字。ほかの人と同じ名前は使えません</span></label>
-      <label>学年<select id="pf-grade">
-        <option value="">えらばない</option><option value="1">高校1年</option><option value="2">高校2年</option>
-        <option value="3">高校3年</option><option value="4">中学生</option><option value="9">その他</option></select></label>
+      <div class="pf-grade"><span class="lbl">学年</span>
+        <div class="gr-row">
+          <select id="pf-kind" aria-label="区分"></select>
+          <select id="pf-year" aria-label="学年" hidden></select>
+        </div></div>
       <label>住んでいる市町村<select id="pf-area"></select>
         <span class="hint">陣取りマップと地区の集計に使います。家の場所や学校名は送りません。</span></label>
       <label class="chk"><input type="checkbox" id="pf-showtown"> 地域の部屋で、名前のあとに市町村を表示する</label>
@@ -658,6 +660,7 @@
   <script src="/js/chara.js"></script>
   <script src="/js/icon.js"></script>
   <script src="/js/subjects.js"></script>
+  <script src="/js/grades.js"></script>
   <script src="/js/charamaker.js"></script>
   <script src="/js/room.js"></script>
   <script src="/js/map.js"></script>

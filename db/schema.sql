@@ -9,7 +9,7 @@ CREATE TABLE `user_table` (
   `password_hash` VARCHAR(255) NOT NULL COMMENT 'パスワード：bcrypt でハッシュ化して保存する',
   `username` VARCHAR(15) NOT NULL UNIQUE COMMENT 'ユーザー名：【追加】友だち申請に使う公開ID。半角英数字と_で4〜15文字、重複不可',
   `nickname` VARCHAR(8) NOT NULL COMMENT 'なまえ：部屋で頭の上に出る名前。本名は登録しない',
-  `grade` TINYINT COMMENT '学年：1=高1 2=高2 3=高3 4=中学生 9=その他',
+  `grade` TINYINT COMMENT '学年：【変更】高1〜3=1〜3 中学生(学年なし)=4 その他=9、中1〜3=11〜13 大学1〜4=21〜24 大学院=25 専門1〜3=31〜33 浪人生=41（public/js/grades.js）。市町への集計は高1〜3だけ',
   `area_code` VARCHAR(11) NOT NULL COMMENT '地区コード：area_table.area_code を参照。住所そのものは持たない',
   `show_town` BOOLEAN NOT NULL DEFAULT TRUE COMMENT '市町村を表示：【追加】地域の部屋で名前のあとに市町村を出すか。初期値 TRUE',
   `bio` VARCHAR(30) COMMENT 'ひとこと：【追加】連絡先・NGワードは保存前にチェック',

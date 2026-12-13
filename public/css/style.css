@@ -684,3 +684,9 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .ic-view img { width: 200px; height: 200px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 8px; background: #E3EEE8; }
 .ic-view .nm { font-weight: 700; margin: 0 0 12px; }
 .ic-view .btn { width: 100%; margin-top: 8px; }
+
+/* プロフィールの学年（区分 → 何年） */
+.pf-grade { display: flex; flex-direction: column; gap: 4px; }
+.pf-grade .lbl { font-size: 13px; color: var(--sub); font-weight: 700; }
+.pf-grade .gr-row { display: flex; gap: 8px; }
+.pf-grade select { flex: 1; min-width: 0; color: var(--text); }
