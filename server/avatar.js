@@ -3,6 +3,7 @@ const Chara = require('../public/js/chara.js');
 const db = require('./db');
 
 const gacha = require('./gacha');
+const icon = require('./icon');
 
 // Chara のキー ⇔ avatar_table のカラム（キャラ作成で選ぶもの）。
 // こもの（acc）とふく（outfit）はガチャで手に入れて user_skin_table の is_equipped で着る。avatar_table.accessory はもう使わない（'none'）
@@ -32,7 +33,9 @@ function validate(input) {
 async function load(userId) {
   const [[row]] = await db.query('SELECT * FROM avatar_table WHERE user_id = ? ORDER BY avatar_id LIMIT 1', [userId]);
   if (!row) return null;
-  return fromRow(row, (await gacha.equippedMany([userId])).get(userId));
+  const av = fromRow(row, (await gacha.equippedMany([userId])).get(userId));
+  av.icon = (await icon.loadMany([userId])).get(userId) || { t: 'chara' }; // 丸アイコン（server/icon.js）
+  return av;
 }
 
 // 部屋に入っている人のアバターをまとめて読む（userId -> avatar）
@@ -41,7 +44,13 @@ async function loadMany(userIds) {
   if (!userIds.length) return map;
   const [rows] = await db.query('SELECT * FROM avatar_table WHERE user_id IN (?)', [userIds]);
   const eq = await gacha.equippedMany(userIds);
-  for (const r of rows) if (!map.has(r.user_id)) map.set(r.user_id, fromRow(r, eq.get(r.user_id)));
+  const icons = await icon.loadMany(userIds);
+  for (const r of rows) {
+    if (map.has(r.user_id)) continue;
+    const av = fromRow(r, eq.get(r.user_id));
+    av.icon = icons.get(r.user_id) || { t: 'chara' }; // 丸アイコン（server/icon.js）
+    map.set(r.user_id, av);
+  }
   return map;
 }
 

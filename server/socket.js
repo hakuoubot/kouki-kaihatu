@@ -34,8 +34,10 @@ const DAILY_CAP_MIN = 12 * 60;   // 1日に数える上限（仮: 12時間）
 function shownName(m, viewerId, anonymous) { return anonymous && m.userId !== viewerId ? '名無しさん' : m.nickname; }
 function publicMember(m, viewerId, anonymous) {
   return { userId: m.userId, nickname: shownName(m, viewerId, anonymous), seat: m.seat, pos: m.seat == null ? m.pos || null : null, away: m.seat != null && !m.visibleSince,
-    seatedAt: m.seatedAt || null, avatar: m.avatar };
+    seatedAt: m.seatedAt || null, avatar: anonymous && m.userId !== viewerId ? noPhoto(m.avatar) : m.avatar };
 }
+// 全国(anonymous)の部屋では、ほかの人の写真アイコンは出さない（だれか分かってしまうので、キャラの顔にする）
+function noPhoto(av) { return av && av.icon && av.icon.t === 'photo' ? { ...av, icon: { t: 'chara' } } : av; }
 // a と b のどちらかがブロックしているか
 const blocked = (a, b) => a.blocks.has(b.userId) || b.blocks.has(a.userId);
 

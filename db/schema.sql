@@ -14,6 +14,7 @@ CREATE TABLE `user_table` (
   `show_town` BOOLEAN NOT NULL DEFAULT TRUE COMMENT '市町村を表示：【追加】地域の部屋で名前のあとに市町村を出すか。初期値 TRUE',
   `bio` VARCHAR(30) COMMENT 'ひとこと：【追加】連絡先・NGワードは保存前にチェック',
   `share_timeline` BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'タイムライン公開：【追加】自分の記録を友だち・同じ目標の人に出すか。初期値 TRUE',
+  `icon_type` TINYINT NOT NULL DEFAULT 0 COMMENT 'アイコン：【追加】プロフィールの丸アイコン。0=キャラの顔 1=なし 2=写真（user_icon_table）。写真は全員に見える。初期値 0',
   `parent_consent` BOOLEAN NOT NULL COMMENT '保護者同意：保護者の同意を得たか',
   `failed_login_count` TINYINT NOT NULL DEFAULT 0 COMMENT 'ログイン失敗回数：【追加】続けてまちがえた回数。成功で0に戻す。初期値 0',
   `locked_until` DATETIME COMMENT 'ロック解除日時：【追加】5回まちがえたら今から15分後を入れ、それまでログインさせない',
@@ -190,8 +191,8 @@ CREATE TABLE `report_table` (
   `report_id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '通報ID：自動採番',
   `reporter_user_id` INT NOT NULL COMMENT '通報した人：user_table.user_id を参照。相手には知らせない',
   `target_user_id` INT NOT NULL COMMENT '通報された人：user_table.user_id を参照',
-  `room_id` INT COMMENT '部屋ID：起きた部屋',
-  `reason` TINYINT NOT NULL COMMENT '理由：【変更】1=悪口・いやがらせ 2=連絡先・SNS 3=会おうと言われた 4=名前・アバター 5=なりすまし 9=その他',
+  `room_id` INT COMMENT '部屋ID：起きた部屋（写真アイコンの通報は空）',
+  `reason` TINYINT NOT NULL COMMENT '理由：【変更】1=悪口・いやがらせ 2=連絡先・SNS 3=会おうと言われた 4=名前・アバター 5=なりすまし 6=写真アイコン 9=その他',
   `detail` VARCHAR(100) COMMENT 'くわしく：【追加】書かなくてもよい',
   `also_blocked` BOOLEAN NOT NULL COMMENT 'ブロックもした：【追加】TRUE なら同時に block_table にも登録した',
   `status` TINYINT NOT NULL COMMENT '対応状況：1=未対応 2=対応中 3=対応済み',
@@ -441,5 +442,13 @@ CREATE TABLE `puzzle_question_table` (
   PRIMARY KEY (`question_id`),
   INDEX `idx_puzzle_id` (`puzzle_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='パズル問題テーブル';
+
+DROP TABLE IF EXISTS `user_icon_table`;
+CREATE TABLE `user_icon_table` (
+  `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。アイコンを写真にしている人だけ行がある',
+  `image` MEDIUMBLOB NOT NULL COMMENT '写真：ブラウザで正方形に切って 256×256 の JPEG にしてから送る。100KBまで',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '写真をえらんだ日時：画像のURLの版に使う。これより前の写真の通報は数えない',
+  PRIMARY KEY (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='ユーザーアイコン写真テーブル';
 
 SET FOREIGN_KEY_CHECKS = 1;

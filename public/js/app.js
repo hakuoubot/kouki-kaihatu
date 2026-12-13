@@ -47,6 +47,7 @@ async function enter(user) {
   $('me-name').textContent = me.nickname;
   $('to-admin').hidden = !user.isAdmin;
   $('to-notice-admin').hidden = !user.isAdmin;
+  $('to-icon-admin').hidden = !user.isAdmin;
   me.avatar = (await api('/avatar')).avatar;
   connect();
   if (!me.avatar) return openChara(true); // はじめての人は、先にキャラを作る（G15）
@@ -72,16 +73,7 @@ function openChara(first) {
 }
 $('to-chara').onclick = () => openChara(false);
 // 部屋一覧の左上に、自分のキャラの顔を出す
-function drawMeFace() {
-  const cv = $('me-face'), d = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = 44 * d; cv.height = 44 * d;
-  const c = cv.getContext('2d');
-  c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, 44, 44);
-  c.save(); c.beginPath(); c.arc(22, 22, 22, 0, 7); c.clip();
-  c.translate(22, 66); c.scale(0.62, 0.62);
-  Chara.drawChar(c, Chara.REST, me.avatar);
-  c.restore();
-}
+function drawMeFace() { Icon.draw($('me-face'), me.avatar, 44); } // 丸アイコン（キャラの顔・なし・写真）
 
 // ---------- 部屋一覧 ----------
 async function openLobby() {

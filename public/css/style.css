@@ -662,3 +662,19 @@ div.set-item { cursor: default; }
 .lobby-main > .ev-card { margin: 12px 0 4px; }
 @media (min-width: 960px) { .lobby-main > .ev-card { margin: 0 0 14px; } }
 .lobby-side > .home-av { margin-top: 12px; }
+
+/* ---------- 丸アイコン（キャラの顔・なし・写真） ---------- */
+.pf-icon { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+.pf-icon .lbl { font-size: 13px; }
+.pf-icon-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.pf-icon-btns button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; min-height: 36px; }
+.pf-icon-btns button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+.pf-icon-btns button:disabled { opacity: .6; cursor: wait; }
+.pf-icon .hint { font-size: 12px; color: var(--sub, #666); margin: 0; text-align: left; }
+canvas.ic-tap { cursor: zoom-in; }
+canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ic-view { border: none; border-radius: 16px; padding: 20px; width: min(300px, 90vw); text-align: center; }
+.ic-view::backdrop { background: rgba(0, 0, 0, .45); }
+.ic-view img { width: 200px; height: 200px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 8px; background: #E3EEE8; }
+.ic-view .nm { font-weight: 700; margin: 0 0 12px; }
+.ic-view .btn { width: 100%; margin-top: 8px; }
