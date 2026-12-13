@@ -910,3 +910,16 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .rk-medal { color: #fff; } .rk-medal.m1 { background: #E5B000; } .rk-medal.m2 { background: #9EA7B0; } .rk-medal.m3 { background: #C27C46; }
 .rk-v { margin-left: auto; text-align: right; display: flex; flex-direction: column; line-height: 1.2; }
 .rk-v small { color: var(--sub); font-size: 12px; }
+
+/* ジェムを買う（public/js/gems.js） */
+.gm-buy { border: 0; background: var(--accent); color: #fff; border-radius: 999px; width: 30px; height: 30px; font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer; margin-left: -8px; }
+.gm-test { background: #FFF4E5; color: #8A4B00; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 700; margin: 0 0 10px; }
+.gm-packs { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
+.gm-pack { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); background: #fff; border-radius: 12px; padding: 12px 16px; font: inherit; cursor: pointer; min-height: 48px; }
+.gm-pack b { font-size: 17px; }
+.gm-pack span { color: var(--primary); font-weight: 700; }
+.gm-pack:disabled { opacity: .45; cursor: default; }
+.gm-pay { background: var(--surface, #F0FAF5); border-radius: 12px; padding: 12px; margin: 4px 0 10px; }
+.gm-pay .res-btns { margin-top: 10px; }
+.gm-pay h3 { margin: 0 0 4px; font-size: 15px; }
+.gm-card .small { margin-bottom: 6px; }

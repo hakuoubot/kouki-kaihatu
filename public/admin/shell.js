@@ -10,6 +10,7 @@
     { href: '/admin/rooms.html', label: '部屋', perm: 'rooms', icon: '▭' },
     { group: 'サポート' },
     { href: '/admin/contacts.html', label: 'お問い合わせ', perm: 'support', icon: '✉', badge: 'contacts' },
+    { href: '/admin/purchases.html', label: 'ジェムの購入', perm: 'support', icon: '◆' },
     { group: '運営' },
     { href: '/admin/notices.html', label: 'お知らせ', perm: 'notices', icon: '✎' },
     { href: '/admin/stats.html', label: '市や町に返す集計', perm: 'stats', icon: '▤' },
