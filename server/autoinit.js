@@ -67,6 +67,30 @@ async function widenColumns(conn) {
   }
 }
 
+// 目標の「大学受験（国公立）」「大学受験（私立）」を1つの「大学受験」にまとめる（2026-12-13）。
+// 私立を選んでいた人は「大学受験」に移す（両方選んでいた人は1つになる）。何度動いても同じ結果になる
+async function mergeUniversityGoals(conn) {
+  const id = async (name) => {
+    const [[r]] = await conn.query('SELECT goal_id FROM goal_table WHERE goal_name = ? ORDER BY goal_id LIMIT 1', [name]);
+    return r ? r.goal_id : null;
+  };
+  let keep = await id('大学受験');
+  const pub = await id('大学受験（国公立）');
+  const pri = await id('大学受験（私立）');
+  if (!pub && !pri) return;
+  if (!keep) {
+    keep = pub || pri;
+    await conn.query("UPDATE goal_table SET goal_name = '大学受験', is_active = TRUE WHERE goal_id = ?", [keep]);
+  }
+  for (const old of [pub, pri]) {
+    if (!old || old === keep) continue;
+    await conn.query('INSERT IGNORE INTO user_goal_table (user_id, goal_id, created_at) SELECT user_id, ?, created_at FROM user_goal_table WHERE goal_id = ?', [keep, old]);
+    await conn.query('DELETE FROM user_goal_table WHERE goal_id = ?', [old]);
+    await conn.query('DELETE FROM goal_table WHERE goal_id = ?', [old]);
+  }
+  console.log('目標の「大学受験（国公立）」「大学受験（私立）」を「大学受験」にまとめました');
+}
+
 module.exports = async function autoInit() {
   const conn = await mysql.createConnection(config({ multipleStatements: true }));
   try {
@@ -82,6 +106,7 @@ module.exports = async function autoInit() {
     if (!created) { await createMissingTables(conn); await addMissingColumns(conn); await widenColumns(conn); }
     const [[g]] = await conn.query('SELECT COUNT(*) AS n FROM goal_table');
     if (Number(g.n) === 0) { await sql('goals.sql'); console.log('目標の選択肢を入れました'); }
+    await mergeUniversityGoals(conn);
     // きせかえマスタ（public/js/chara.js の ITEMS）を入れる・前のこものをきせかえに移す
     const gacha = require('./gacha');
     await gacha.seedSkins(conn);
