@@ -81,8 +81,8 @@
       <input id="su-code" placeholder="合言葉（招待してくれた人に聞いてください）" autocomplete="off" hidden>
       <input id="su-id" placeholder="ログインID（ほかの人には見えません）" autocomplete="username">
       <input id="su-pw" type="password" placeholder="パスワード（8文字以上・英字と数字をまぜる）" maxlength="64" autocomplete="new-password">
-      <input id="su-mail" type="email" placeholder="メールアドレス（なくてもOK）" autocomplete="email" inputmode="email" maxlength="254">
-      <p class="small su-note">ログインIDやパスワードを忘れたときに、作りなおすメールを送ります。ほかの人には見えません。</p>
+      <input id="su-mail" type="email" placeholder="メールアドレス（保護者のでもOK）" autocomplete="email" inputmode="email" maxlength="254">
+      <p class="small su-note">なくても登録できます。ログインIDやパスワードを忘れたときと、お問い合わせの返事を送ります。自分のメールがなければ、保護者のメールでだいじょうぶです。ほかの人には見えません。</p>
       <input id="su-user" placeholder="ユーザー名 @（半角4〜15文字）">
       <input id="su-nick" placeholder="なまえ（8文字まで・本名はNG）" maxlength="8">
       <select id="su-area"></select>
@@ -334,8 +334,9 @@
         <textarea id="ct-body" maxlength="1000" rows="6" placeholder="いつ・どの画面で・何をしたら・どうなったか を書いてもらえると早く直せます"></textarea>
         <div class="ct-count"><span id="ct-n">0</span> / 1000</div>
         <p class="small ct-warn">本名・学校名・住所・電話番号・SNSのIDは書かないでください。</p>
+        <label class="ct-dev" id="ct-mail-l" hidden><input type="checkbox" id="ct-mail" checked> <span>返事を登録したメール（<span id="ct-mail-v"></span>）にも送る</span></label>
         <label class="ct-dev"><input type="checkbox" id="ct-dev" checked> 端末の情報（ブラウザの種類・画面の大きさ・アプリの版）もいっしょに送る</label>
-        <p class="small">返事には数日かかることがあります。土日や休みの日は、もう少しかかります。</p>
+        <p class="small">返事には数日かかることがあります。土日や休みの日は、もう少しかかります。<span id="ct-mail-tip">メールを登録すると（設定 → メールアドレス）、返事をメールでも受けとれます。</span></p>
         <p class="err" id="ct-err" hidden></p>
         <button type="submit" class="btn" id="ct-send">送る</button>
       </div>
@@ -696,7 +697,7 @@
   <div id="ml" class="dialog" hidden>
     <form class="dialog-card report" id="ml-form" novalidate>
       <h2>メールアドレス</h2>
-      <p class="small">ログインIDやパスワードを忘れたときに、作りなおすメールを送る先です。ほかの人には見えません。空にして保存すると消せます。</p>
+      <p class="small">ログインIDやパスワードを忘れたときと、お問い合わせの返事を送る先です。自分のメールがなければ、保護者のメールでだいじょうぶです。ほかの人には見えません。空にして保存すると消せます。</p>
       <label class="col">メールアドレス<input id="ml-mail" type="email" maxlength="254" autocomplete="email" inputmode="email"></label>
       <input type="text" autocomplete="username" id="ml-user" hidden>
       <label class="col">いまのパスワード（本人か確かめます）<input id="ml-pw" type="password" maxlength="64" autocomplete="current-password"></label>

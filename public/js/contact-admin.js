@@ -30,6 +30,7 @@
         ${c.device ? `<details class="ca-dev"><summary>端末の情報</summary><code>${esc(c.device)}</code></details>` : '<p class="small">端末の情報: 送られていません</p>'}
         <label class="ca-lbl">返事（送った人に見えます・1000文字まで）
           <textarea rows="4" maxlength="1000" data-f="reply">${esc(c.reply || '')}</textarea></label>
+        ${c.mailReply ? '<p class="small">✉ 返事をメールでも送る（保護者のアドレスのこともあるので、返事の文だけが送られます）</p>' : ''}
         ${c.reply ? `<p class="small">返事 ${esc(when(c.repliedAt))} ・ ${c.seen ? '読まれました' : 'まだ読まれていません'}</p>` : ''}
         <label class="ca-lbl">運営メモ（送った人には見えません）
           <input maxlength="500" data-f="note" value="${esc(c.note || '')}"></label>
@@ -58,7 +59,8 @@
         body: JSON.stringify({ reply: f('reply'), note: f('note'), status: f('status') }),
       });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || '保存できませんでした');
-      toast(f('reply').trim() ? '保存しました。返事は送った人にとどきます' : '保存しました');
+      const j = await r.json().catch(() => ({}));
+      toast(j.mailed ? '保存しました。返事はアプリとメールにとどきます' : f('reply').trim() ? '保存しました。返事は送った人にとどきます' : '保存しました');
       load();
     } catch (er) { toast(er.message); b.disabled = false; }
   });

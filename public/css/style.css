@@ -869,3 +869,4 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .ct-meta .ct-no { font-variant-numeric: tabular-nums; }
 .su-note { margin: -4px 2px 0; }
 #rs-form label.col { display: flex; flex-direction: column; gap: 4px; } #rs-form label.col input { width: 100%; }
+.ct-dev #ct-mail-v { overflow-wrap: anywhere; }

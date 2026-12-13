@@ -87,6 +87,7 @@ window.Contact = (() => {
       $('ct-cats').innerHTML = j.categories.map((c) => `<button type="button" data-cat="${esc(c)}" aria-pressed="false">${esc(c)}</button>`).join('');
     }
     drawList(j.contacts);
+    $('ct-mail-l').hidden = !j.email; $('ct-mail-v').textContent = j.email; $('ct-mail-tip').hidden = !!j.email;
     if (j.unread) { await api('/contacts/read', {}).catch(() => {}); setDot(0); }
   }
 
@@ -105,7 +106,7 @@ window.Contact = (() => {
     if (body.length < 10) return fail('内容は10文字以上で書いてください');
     sending = true; $('ct-send').disabled = true;
     try {
-      const r = await api('/contacts', { category: cat, body, device: $('ct-dev').checked ? device() : null });
+      const r = await api('/contacts', { category: cat, body, device: $('ct-dev').checked ? device() : null, mailReply: !$('ct-mail-l').hidden && $('ct-mail').checked });
       $('ct-body').value = ''; $('ct-n').textContent = '0'; pick(null);
       $('ct-done-no').textContent = no(r.id); $('ct-form').hidden = true; $('ct-done').hidden = false;
       window.scrollTo(0, 0);

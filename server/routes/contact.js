@@ -1,7 +1,7 @@
 // お問い合わせ（設定 → お問い合わせ）の API
 // ・ログインした人: 送る、自分が送ったものと運営の返事を見る、返事を読んだしるし
 // ・管理者（.env の ADMIN_USERNAMES）だけ: 一覧、返事を書く、状態・メモを変える（/api/admin/contacts...）
-//  POST /api/contacts            送る {category, body, device}
+//  POST /api/contacts            送る {category, body, device, mailReply}
 //  GET  /api/contacts            自分が送ったもの（新しい順）と、まだ読んでいない返事の数
 //  POST /api/contacts/read       返事を読んだしるし（お問い合わせの画面を開いたとき）
 //  GET  /api/admin/contacts      ?status=new|doing|done|all
@@ -14,6 +14,7 @@ const bcrypt = require('bcrypt');
 const db = require('../db');
 const live = require('../live');
 const { isAdmin } = require('./admin');
+const mail = require('../mail');
 
 const router = express.Router();
 const need = (req, res, next) => (req.session.userId ? next() : res.status(401).json({ error: 'ログインしていません' }));
@@ -44,9 +45,11 @@ router.post('/contacts', need, wrap(async (req, res) => {
   const [[n]] = await db.query(
     'SELECT COUNT(*) AS n FROM contact_table WHERE user_id = ? AND created_at >= NOW() - INTERVAL 1 DAY', [uid]);
   if (Number(n.n) >= PER_DAY) throw bad(`お問い合わせは1日${PER_DAY}件までです。返事を待ってから、また送ってください`, 429);
+  const [[u]] = await db.query('SELECT email FROM user_table WHERE user_id = ?', [uid]);
+  const mailReply = !!(b.mailReply && u && u.email);
   const [r] = await db.query(
-    "INSERT INTO contact_table (user_id, category, body, device, status) VALUES (?, ?, ?, ?, 'new')",
-    [uid, b.category, body, device]);
+    "INSERT INTO contact_table (user_id, category, body, device, mail_reply, status) VALUES (?, ?, ?, ?, ?, 'new')",
+    [uid, b.category, body, device, mailReply]);
   res.json({ id: r.insertId });
 }));
 
@@ -56,8 +59,9 @@ router.get('/contacts', need, wrap(async (req, res) => {
     `SELECT c.contact_id AS id, c.category, c.body, c.status, c.reply, c.replied_at AS repliedAt, c.created_at AS createdAt,
             (${UNREAD}) AS unread
        FROM contact_table c WHERE c.user_id = ? ORDER BY c.contact_id DESC LIMIT 50`, [req.session.userId]);
+  const [[u]] = await db.query('SELECT email FROM user_table WHERE user_id = ?', [req.session.userId]);
   const list = rows.map((r) => ({ ...r, unread: !!r.unread, repliedAt: iso(r.repliedAt), createdAt: iso(r.createdAt) }));
-  res.json({ contacts: list, unread: list.filter((c) => c.unread).length, categories: CATEGORIES, perDay: PER_DAY });
+  res.json({ contacts: list, unread: list.filter((c) => c.unread).length, categories: CATEGORIES, perDay: PER_DAY, email: (u && u.email) || '' });
 }));
 
 // POST /api/contacts/read
@@ -72,7 +76,7 @@ router.get('/admin/contacts', needAdmin, wrap(async (req, res) => {
   const st = STATUS.includes(req.query.status) ? req.query.status : null;
   const [rows] = await db.query(
     `SELECT c.contact_id AS id, c.category, c.body, c.device, c.status, c.reply, c.replied_at AS repliedAt,
-            c.read_at AS readAt, c.admin_note AS note, c.created_at AS createdAt,
+            c.read_at AS readAt, c.admin_note AS note, c.mail_reply AS mailReply, c.created_at AS createdAt,
             u.user_id AS userId, u.nickname, u.username, u.is_deleted AS deleted, a.area_name AS areaName
        FROM contact_table c JOIN user_table u ON u.user_id = c.user_id
        LEFT JOIN area_table a ON a.area_code = u.area_code
@@ -83,7 +87,7 @@ router.get('/admin/contacts', needAdmin, wrap(async (req, res) => {
   cnt.forEach((r) => (counts[r.status] = Number(r.n)));
   res.json({
     contacts: rows.map((r) => ({
-      ...r, deleted: !!r.deleted, repliedAt: iso(r.repliedAt), readAt: iso(r.readAt), createdAt: iso(r.createdAt),
+      ...r, deleted: !!r.deleted, mailReply: !!r.mailReply, repliedAt: iso(r.repliedAt), readAt: iso(r.readAt), createdAt: iso(r.createdAt),
       // 返事のあとに読んだか
       seen: !!(r.reply && r.readAt && r.repliedAt && new Date(r.readAt) >= new Date(r.repliedAt)),
     })),
@@ -94,7 +98,8 @@ router.get('/admin/contacts', needAdmin, wrap(async (req, res) => {
 // POST /api/admin/contacts/:id  返事（空なら返事なしのまま）・状態・メモ
 router.post('/admin/contacts/:id', needAdmin, wrap(async (req, res) => {
   const id = Number(req.params.id), b = req.body || {};
-  const [[c]] = await db.query('SELECT user_id, reply FROM contact_table WHERE contact_id = ?', [id]);
+  const [[c]] = await db.query(
+    'SELECT c.user_id, c.reply, c.category, c.mail_reply, u.email, u.nickname FROM contact_table c JOIN user_table u ON u.user_id = c.user_id WHERE c.contact_id = ?', [id]);
   if (!c) throw bad('お問い合わせが見つかりません', 404);
   const reply = b.reply == null ? c.reply : String(b.reply).replace(/\r\n/g, '\n').trim() || null;
   if (reply && reply.length > 1000) throw bad('返事は1000文字までです');
@@ -109,7 +114,19 @@ router.post('/admin/contacts/:id', needAdmin, wrap(async (req, res) => {
     [status, reply, ...(changed ? [req.session.userId] : []), ...(note !== undefined ? [note] : []), id]);
   // 返事を書いた・直したときは、アプリを開いている本人に知らせる
   if (changed && reply && live.io) live.io.to(`user:${c.user_id}`).emit('contact_reply', {});
-  res.json({ ok: true });
+  // 送った人が「メールにも送る」にしていたら、返事をメールでも送る。
+  // 保護者のアドレスのこともあるので、問い合わせの内容は入れない（返事だけ）
+  let mailed = false;
+  if (changed && reply && c.mail_reply && c.email) {
+    const no = '#' + String(id).padStart(5, '0');
+    try {
+      await mail.send(c.email, `【StudyNest】お問い合わせ ${no} への返事`,
+        `${c.nickname} さん\n\nStudyNest のお問い合わせ（受付番号 ${no}・${c.category}）に運営から返事がありました。\n\n` +
+        `---\n${reply}\n---\n\nアプリの 設定 → お問い合わせ でも見られます。\nこのメールには返信できません。続きはアプリのお問い合わせから送ってください。\n\nStudyNest 運営`);
+      mailed = true;
+    } catch (e) { console.error('返事のメールを送れませんでした', e.message); }
+  }
+  res.json({ ok: true, mailed });
 }));
 
 // ---------- 管理者: パスワードの作りなおし（メールを登録していない人用） ----------
