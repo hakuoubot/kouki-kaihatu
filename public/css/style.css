@@ -892,3 +892,21 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 /* iPhone: ホーム画面に追加のしかた */
 .push-steps { margin: 8px 0 16px; padding-left: 1.4em; line-height: 1.9; }
+/* 月ごとの地区ランキング */
+#scr-log .lg-seg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rk-month { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 4px 0 10px; }
+.rk-month button { border: 1px solid var(--border); background: #fff; border-radius: 999px; width: 36px; height: 36px; font-size: 18px; cursor: pointer; color: var(--primary); }
+.rk-month button:disabled { opacity: .3; cursor: default; }
+.rk-mine { background: var(--surface); }
+.rk-mine p { margin: 6px 0 0; font-size: 14px; }
+.rk-me { display: flex; justify-content: space-between; align-items: baseline; }
+.rk-me b { font-size: 18px; }
+.rk-me span { font-weight: 800; color: var(--primary); font-size: 18px; }
+.rk-list { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rk-list li { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.rk-list li.me { border: 2px solid var(--primary); }
+.rk-list li.rk-empty { color: var(--sub); justify-content: center; }
+.rk-no, .rk-medal { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex: none; color: var(--sub); }
+.rk-medal { color: #fff; } .rk-medal.m1 { background: #E5B000; } .rk-medal.m2 { background: #9EA7B0; } .rk-medal.m3 { background: #C27C46; }
+.rk-v { margin-left: auto; text-align: right; display: flex; flex-direction: column; line-height: 1.2; }
+.rk-v small { color: var(--sub); font-size: 12px; }
