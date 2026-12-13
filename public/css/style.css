@@ -508,16 +508,16 @@ div.set-item { cursor: default; }
 .room-side, .pc-nav, .chat-open { display: none; }
 @media (min-width: 960px) {
   .form-screen { max-width: 1040px; padding: 32px 32px 48px; }
-  #scr-login, #scr-signup { max-width: 480px; padding-top: 10vh; }
-  #scr-settings, #scr-blocks { max-width: 640px; }
+  #scr-login, #scr-signup, #scr-forgot, #scr-reset { max-width: 480px; padding-top: 10vh; }
+  #scr-settings, #scr-blocks, #scr-contact { max-width: 640px; }
   #scr-notice, #scr-friends, #scr-puzzle { max-width: 860px; }
   .card { padding: 20px; }
   .backbtn { margin-bottom: 16px; }
 
 
   /* 左のメニュー。ログイン・新規登録・キャラ作成・自習室の中では出さない */
-  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) { padding-left: 232px; }
-  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) .pc-nav { display: flex; }
+  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks],[data-scr=contact]) { padding-left: 232px; }
+  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks],[data-scr=contact]) .pc-nav { display: flex; }
   .pc-nav { position: fixed; top: 0; left: 0; bottom: 0; width: 232px; flex-direction: column; gap: 10px; padding: 24px 16px; background: var(--surface); border-right: 1px solid var(--border); z-index: 5; overflow-y: auto; }
   .pc-logo { padding: 0 4px 12px; }
   .pc-logo img { display: block; width: 100%; max-width: 190px; height: auto; }
@@ -844,3 +844,45 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .ic-report h2 { font-size: 18px; margin: 0; text-align: center; }
 .ic-report p.small { margin: 0 0 4px; text-align: center; }
 .report textarea[hidden] { display: none; }
+
+/* お問い合わせ（設定から） */
+.ct-dot { width: 9px; height: 9px; border-radius: 50%; background: #E53935; display: inline-block; flex-shrink: 0; }
+.pf-gear .ct-dot { margin-left: 6px; vertical-align: 1px; }
+.ct-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.ct-right .chev { margin-left: 0; }
+.ct-right [data-ct-new] { color: #E53935; font-weight: 700; font-size: 13px; }
+.ct-form { background: #fff; border: 1px solid var(--border); margin: 12px 0 8px; }
+.ct-cats { border: 0; padding: 0; margin: 0; }
+.ct-cats legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+.ct-hint { margin: 0; min-height: 1em; color: var(--primary); }
+.ct-form textarea { width: 100%; font: inherit; font-size: 15px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; resize: vertical; }
+.ct-count { text-align: right; font-size: 12px; color: var(--sub); margin-top: -6px; }
+.ct-warn { margin: 0; color: #C62828; }
+.ct-dev { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--sub); }
+.ct-dev input { width: 18px; height: 18px; accent-color: var(--primary); }
+.ct-list { display: flex; flex-direction: column; gap: 10px; }
+.ct-item { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.ct-item.new { border-color: #E53935; }
+.ct-meta { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--sub); flex-wrap: wrap; }
+.ct-cat { background: var(--surface); color: var(--primary); font-weight: 700; border-radius: 6px; padding: 2px 8px; }
+.ct-st { margin-left: auto; font-weight: 700; }
+.ct-st.new { color: var(--sub); } .ct-st.doing { color: #E08A00; } .ct-st.done { color: var(--primary); }
+.ct-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; font-size: 14px; }
+.ct-reply { margin-top: 10px; background: var(--surface); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.ct-reply b { color: var(--primary); font-size: 13px; }
+.ct-reply p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 0; font-size: 14px; }
+.ct-newtag { background: #E53935; color: #fff; font-size: 10px; border-radius: 999px; padding: 1px 6px; margin-left: 6px; }
+.ct-faq { display: flex; flex-direction: column; gap: 6px; }
+.ct-q { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 0 12px; }
+.ct-q summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 10px 0; }
+.ct-q p { margin: 0 0 10px; font-size: 14px; }
+.ct-faq .btn { margin-top: 4px; }
+.ct-write { display: flex; flex-direction: column; gap: 10px; }
+.ct-write[hidden] { display: none; }
+.ct-done { background: #fff; border: 2px solid var(--primary); margin: 12px 0; }
+.ct-done p { margin: 0; }
+.ct-done .ct-no { font-size: 20px; font-weight: 800; color: var(--primary); }
+.ct-meta .ct-no { font-variant-numeric: tabular-nums; }
+.su-note { margin: -4px 2px 0; }
+#rs-form label.col { display: flex; flex-direction: column; gap: 4px; } #rs-form label.col input { width: 100%; }
+.ct-dev #ct-mail-v { overflow-wrap: anywhere; }

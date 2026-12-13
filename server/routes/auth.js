@@ -28,6 +28,7 @@ function checkCode(req, code) {
 // POST /api/signup  新規登録
 router.post('/signup', async (req, res) => {
   const { loginId, password, username, nickname, areaCode, grade, parentConsent, termsAgreed, code } = req.body || {};
+  const email = String(req.body?.email || '').trim().toLowerCase() || null; // 任意（ID・パスワードを忘れたとき用）
   const codeNg = checkCode(req, code);
   if (codeNg) return res.status(codeNg.status).json({ error: codeNg.error });
   if (!loginId || !password || !username || !nickname || !areaCode) {
@@ -39,6 +40,7 @@ router.post('/signup', async (req, res) => {
   if (password.length < 8 || password.length > 64 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
     return res.status(400).json({ error: 'パスワードは8文字以上で、英字と数字をまぜてください' });
   }
+  if (email && !require('../mail').isEmail(email)) return res.status(400).json({ error: 'メールアドレスの形がちがいます' });
   if (nickname.length > 8) return res.status(400).json({ error: 'なまえは8文字までです' });
   if (!parentConsent || !termsAgreed) {
     return res.status(400).json({ error: '保護者の同意と利用規約への同意が必要です' });
@@ -46,10 +48,10 @@ router.post('/signup', async (req, res) => {
   try {
     const hash = await bcrypt.hash(password, 10);
     const [r] = await db.query(
-      `INSERT INTO user_table (login_id, password_hash, username, nickname, grade, area_code,
+      `INSERT INTO user_table (login_id, password_hash, email, username, nickname, grade, area_code,
          parent_consent, terms_version, terms_agreed_at)
-       VALUES (?, ?, ?, ?, ?, ?, TRUE, ?, NOW())`,
-      [loginId, hash, username, nickname, grade || null, areaCode, TERMS_VERSION]);
+       VALUES (?, ?, ?, ?, ?, ?, ?, TRUE, ?, NOW())`,
+      [loginId, hash, email, username, nickname, grade || null, areaCode, TERMS_VERSION]);
     req.session.userId = r.insertId;
     res.json({ userId: r.insertId, username, nickname });
   } catch (e) {
@@ -82,7 +84,7 @@ router.post('/login', async (req, res) => {
   }
   await db.query('UPDATE user_table SET failed_login_count = 0, locked_until = NULL WHERE user_id = ?', [user.user_id]);
   req.session.userId = user.user_id;
-  res.json({ userId: user.user_id, username: user.username, nickname: user.nickname, isAdmin: await require('./admin').isAdmin(user.user_id) });
+  res.json({ userId: user.user_id, username: user.username, nickname: user.nickname, mustChange: !!user.must_change_password, isAdmin: await require('./admin').isAdmin(user.user_id) });
 });
 
 // POST /api/logout
@@ -92,9 +94,10 @@ router.post('/logout', (req, res) => req.session.destroy(() => res.json({ ok: tr
 router.get('/me', async (req, res) => {
   if (!req.session.userId) return res.status(401).json({ error: 'ログインしていません' });
   const [rows] = await db.query(
-    'SELECT user_id, username, nickname, grade, area_code FROM user_table WHERE user_id = ?', [req.session.userId]);
+    'SELECT user_id, username, nickname, grade, area_code, must_change_password FROM user_table WHERE user_id = ?', [req.session.userId]);
   if (!rows[0]) return res.json(null);
-  res.json({ ...rows[0], isAdmin: await require('./admin').isAdmin(req.session.userId) });
+  const { must_change_password: mc, ...me } = rows[0];
+  res.json({ ...me, mustChange: !!mc, isAdmin: await require('./admin').isAdmin(req.session.userId) });
 });
 
 module.exports = router;

@@ -7,6 +7,7 @@ CREATE TABLE `user_table` (
   `user_id` INT NOT NULL AUTO_INCREMENT COMMENT 'ユーザーID：自動採番',
   `login_id` VARCHAR(50) NOT NULL UNIQUE COMMENT 'ログインID：重複不可。ログインにだけ使い、ほかの人には見せない',
   `password_hash` VARCHAR(255) NOT NULL COMMENT 'パスワード：bcrypt でハッシュ化して保存する',
+  `email` VARCHAR(254) COMMENT 'メールアドレス：【追加】任意。保護者のアドレスでもよい。ログインIDを忘れた・パスワードの再発行・お問い合わせの返事のメールを送る先。ほかの人には見せない。兄弟で同じアドレスもOK（重複可）。退会で NULL',
   `username` VARCHAR(15) NOT NULL UNIQUE COMMENT 'ユーザー名：【追加】友だち申請に使う公開ID。半角英数字と_で4〜15文字、重複不可',
   `nickname` VARCHAR(8) NOT NULL COMMENT 'なまえ：部屋で頭の上に出る名前。本名は登録しない',
   `grade` TINYINT COMMENT '学年：【変更】高1〜3=1〜3 中学生(学年なし)=4 その他=9、中1〜3=11〜13 大学1〜4=21〜24 大学院=25 専門1〜3=31〜33 浪人生=41（public/js/grades.js）。市町への集計は高1〜3だけ',
@@ -18,6 +19,7 @@ CREATE TABLE `user_table` (
   `parent_consent` BOOLEAN NOT NULL COMMENT '保護者同意：保護者の同意を得たか',
   `failed_login_count` TINYINT NOT NULL DEFAULT 0 COMMENT 'ログイン失敗回数：【追加】続けてまちがえた回数。成功で0に戻す。初期値 0',
   `locked_until` DATETIME COMMENT 'ロック解除日時：【追加】5回まちがえたら今から15分後を入れ、それまでログインさせない',
+  `must_change_password` BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'パスワード変更が必要：【追加】運営が仮パスワードを出したら TRUE。次にログインしたとき新しいパスワードを決めてもらい、変えたら FALSE。初期値 FALSE',
   `terms_version` VARCHAR(10) NOT NULL COMMENT '同意した規約の版：【追加】例 2026-11。規約を変えたら再同意してもらう',
   `terms_agreed_at` DATETIME NOT NULL COMMENT '規約同意日時：【追加】利用規約・プライバシーポリシーに同意した日時',
   `notify_friend` BOOLEAN NOT NULL DEFAULT TRUE COMMENT '友だち申請の通知：【追加】設定画面のお知らせ。初期値 TRUE',
@@ -29,6 +31,7 @@ CREATE TABLE `user_table` (
   `updated_at` DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新日時',
   PRIMARY KEY (`user_id`),
   INDEX `idx_login_id` (`login_id`),
+  INDEX `idx_email` (`email`),
   INDEX `idx_username` (`username`),
   INDEX `idx_area_code` (`area_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='ユーザー登録テーブル';
@@ -502,5 +505,40 @@ CREATE TABLE `user_icon_table` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '写真をえらんだ日時：画像のURLの版に使う。これより前の写真の通報は数えない',
   PRIMARY KEY (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='ユーザーアイコン写真テーブル';
+
+DROP TABLE IF EXISTS `password_reset_table`;
+CREATE TABLE `password_reset_table` (
+  `reset_id` INT NOT NULL AUTO_INCREMENT COMMENT '再発行ID：自動採番',
+  `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照',
+  `token_hash` CHAR(64) NOT NULL COMMENT 'トークンのハッシュ：メールのリンクにつけるランダムな文字列の SHA-256。リンクそのものは保存しない',
+  `expires_at` DATETIME NOT NULL COMMENT '期限：送ってから30分。すぎたリンクは使えない',
+  `used_at` DATETIME COMMENT '使った日時：新しいパスワードにした日時。1回使ったリンクは使えない。NULL はまだ',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '申請した日時：メールを送った日時',
+  PRIMARY KEY (`reset_id`),
+  INDEX `idx_user_id` (`user_id`),
+  INDEX `idx_token_hash` (`token_hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='パスワード再発行テーブル';
+
+DROP TABLE IF EXISTS `contact_table`;
+CREATE TABLE `contact_table` (
+  `contact_id` INT NOT NULL AUTO_INCREMENT COMMENT '問い合わせID：自動採番',
+  `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。送った人',
+  `category` VARCHAR(16) NOT NULL COMMENT '種類：使い方 / 不具合 / アカウント / 安全 / ガチャ・きせかえ / 要望 / その他',
+  `body` TEXT NOT NULL COMMENT '内容：送った人が書いた文。10〜1000文字。改行そのまま',
+  `device` VARCHAR(255) COMMENT '端末の情報：送る人がチェックしたときだけ。ブラウザの種類・画面の大きさ・アプリの版。NULL は送らなかった',
+  `mail_reply` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '返事をメールでも送る：送った人がチェックしたら TRUE。返事を書いたとき、user_table.email（保護者のアドレスのこともある）に返事を送る。問い合わせの内容はメールに入れない。初期値 FALSE',
+  `status` VARCHAR(8) NOT NULL COMMENT '状態：new=まだ / doing=対応中 / done=おわり。送ったときは new',
+  `reply` TEXT COMMENT '返事：運営（管理者）からの返事。1000文字まで。NULL はまだ返事なし',
+  `replied_by` INT COMMENT '返事をした人：user_table.user_id を参照（管理者）',
+  `replied_at` DATETIME COMMENT '返事の日時：返事を書いた・直した日時',
+  `read_at` DATETIME COMMENT '返事を読んだ日時：送った人が返事を見た日時。返事があってこれが NULL（または返事の日時より前）なら「新しい返事」の赤い点を出す',
+  `admin_note` VARCHAR(500) COMMENT '運営メモ：管理者だけが見るメモ。送った人には見えない',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '送った日時：送った日時。1日5件までの数えにも使う',
+  PRIMARY KEY (`contact_id`),
+  INDEX `idx_user_id` (`user_id`),
+  INDEX `idx_category` (`category`),
+  INDEX `idx_status` (`status`),
+  INDEX `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='お問い合わせテーブル';
 
 SET FOREIGN_KEY_CHECKS = 1;

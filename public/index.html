@@ -30,6 +30,46 @@
       <input id="li-pw" type="password" placeholder="パスワード" autocomplete="current-password">
       <button id="li-btn" class="btn">ログイン</button>
       <a href="#" id="to-signup">はじめての人は新規登録</a>
+      <a href="#" id="to-forgot" class="small">ログインID・パスワードを忘れたとき</a>
+    </section>
+  </main>
+
+  <!-- ログインID・パスワードを忘れたとき -->
+  <main id="scr-forgot" class="form-screen" hidden>
+    <h1>StudyNest</h1>
+    <section class="card" id="fg-ask">
+      <h2>ログインID・パスワードを忘れたとき</h2>
+      <p class="small">登録したメールアドレスに、ログインIDと、パスワードを作りなおすリンクを送ります。</p>
+      <input id="fg-mail" type="email" placeholder="登録したメールアドレス" autocomplete="email" inputmode="email" maxlength="254">
+      <button id="fg-btn" class="btn" type="button">メールを送る</button>
+      <p class="small">メールアドレスを登録していない人は、招待してくれた人（学校の先生など）に相談してください。</p>
+      <a href="#" class="to-login2">ログインにもどる</a>
+    </section>
+    <section class="card" id="fg-sent" hidden>
+      <h2>メールを確認してください</h2>
+      <p><b id="fg-sent-to"></b> が登録されていれば、ログインIDとパスワードを作りなおすリンクを送りました。</p>
+      <p class="small">リンクは30分だけ使えます。数分たってもとどかないときは、迷惑メールのフォルダも見てください。</p>
+      <a href="#" class="to-login2">ログインにもどる</a>
+    </section>
+  </main>
+
+  <!-- パスワードを作りなおす（メールのリンクから） -->
+  <main id="scr-reset" class="form-screen" hidden>
+    <h1>StudyNest</h1>
+    <form class="card" id="rs-form" novalidate>
+      <h2>パスワードを作りなおす</h2>
+      <p>ログインID: <b id="rs-id"></b></p>
+      <input type="text" autocomplete="username" id="rs-user" hidden>
+      <label class="col">新しいパスワード<input id="rs-pw" type="password" maxlength="64" autocomplete="new-password"></label>
+      <label class="col">新しいパスワード（もう一度）<input id="rs-pw2" type="password" maxlength="64" autocomplete="new-password"></label>
+      <p class="small">8文字以上で、英字と数字をまぜてください。</p>
+      <p class="err" id="rs-err" hidden></p>
+      <button class="btn" type="submit">このパスワードにする</button>
+    </form>
+    <section class="card" id="rs-bad" hidden>
+      <h2>このリンクは使えません</h2>
+      <p class="small" id="rs-bad-msg"></p>
+      <a href="#" class="to-login2">ログインにもどる</a>
     </section>
   </main>
 
@@ -41,6 +81,8 @@
       <input id="su-code" placeholder="合言葉（招待してくれた人に聞いてください）" autocomplete="off" hidden>
       <input id="su-id" placeholder="ログインID（ほかの人には見えません）" autocomplete="username">
       <input id="su-pw" type="password" placeholder="パスワード（8文字以上・英字と数字をまぜる）" maxlength="64" autocomplete="new-password">
+      <input id="su-mail" type="email" placeholder="メールアドレス（保護者のでもOK）" autocomplete="email" inputmode="email" maxlength="254">
+      <p class="small su-note">なくても登録できます。ログインIDやパスワードを忘れたときと、お問い合わせの返事を送ります。自分のメールがなければ、保護者のメールでだいじょうぶです。ほかの人には見えません。</p>
       <input id="su-user" placeholder="ユーザー名 @（半角4〜15文字）">
       <input id="su-nick" placeholder="なまえ（8文字まで・本名はNG）" maxlength="8">
       <select id="su-area"></select>
@@ -110,6 +152,7 @@
     <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
     <a id="to-notice-admin" class="admin-link" href="/notice-admin.html" hidden>管理者：お知らせを書く</a>
     <a id="to-icon-admin" class="admin-link" href="/icon-admin.html" hidden>管理者：通報された写真アイコン</a>
+    <a id="to-contact-admin" class="admin-link" href="/contact-admin.html" hidden>管理者：お問い合わせ</a>
     </div>
   </main>
 
@@ -183,7 +226,7 @@
   <main id="scr-profile" class="form-screen" hidden>
     <button type="button" class="backbtn" id="pf-back">‹ ホーム</button>
     <section class="card pf-head">
-      <button type="button" class="pf-gear" id="to-settings">⚙ 設定</button>
+      <button type="button" class="pf-gear" id="to-settings">⚙ 設定<span class="ct-dot" data-ct-dot hidden></span></button>
       <button type="button" id="pf-av-btn" class="pf-av-btn" aria-label="アイコンをかえる">
         <canvas id="pf-av" width="120" height="120" aria-hidden="true"></canvas>
         <span class="pf-cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M9 4.5 7.6 6.5H5a2.5 2.5 0 0 0-2.5 2.5v8.5A2.5 2.5 0 0 0 5 20h14a2.5 2.5 0 0 0 2.5-2.5V9A2.5 2.5 0 0 0 19 6.5h-2.6L15 4.5H9Zm3 4.3a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8Zm0 2a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></span>
@@ -237,6 +280,7 @@
     <div class="set-list">
       <div class="set-item">ログインID<span class="v" id="st-login"></span></div>
       <div class="set-item">ユーザー名<span class="v" id="st-user"></span></div>
+      <button type="button" class="set-item" id="st-mail">メールアドレス<span class="v" id="st-mail-v"></span><span class="chev">›</span></button>
       <button type="button" class="set-item" id="st-pw">パスワードを変える<span class="chev">›</span></button>
     </div>
     <h2 class="st-h">安全</h2>
@@ -255,8 +299,8 @@
     <div class="set-list">
       <button type="button" class="set-item" data-doc="terms">利用規約<span class="chev">›</span></button>
       <button type="button" class="set-item" data-doc="privacy">プライバシーポリシー<span class="chev">›</span></button>
-      <button type="button" class="set-item" data-doc="contact">お問い合わせ<span class="chev">›</span></button>
-      <div class="set-item">バージョン<span class="v">0.1.0</span></div>
+      <button type="button" class="set-item" id="st-contact">お問い合わせ<span class="ct-right"><span data-ct-new hidden>返事がとどいています</span><span class="ct-dot" data-ct-dot hidden></span><span class="chev">›</span></span></button>
+      <div class="set-item">バージョン<span class="v" id="st-ver">0.1.0</span></div>
     </div>
     <div class="set-list">
       <button type="button" class="set-item" id="st-logout">ログアウト</button>
@@ -270,6 +314,41 @@
     <h2>ブロックした人</h2>
     <p class="small">ブロックした人とは、おたがいのアバター・チャット・記録が見えなくなります。ブロックしたことも、解除したことも、相手には知らされません。</p>
     <div class="fr-list" id="bk-list"></div>
+  </main>
+
+  <!-- お問い合わせ（設定から） -->
+  <main id="scr-contact" class="form-screen" hidden>
+    <button type="button" class="backbtn" id="ct-back">‹ 設定</button>
+    <h2>お問い合わせ</h2>
+    <p class="small">こまったこと、まちがい、「こうしてほしい」を運営に送れます。返事はこの画面にとどきます。</p>
+    <form id="ct-form" class="card ct-form" novalidate>
+      <fieldset class="ct-cats"><legend>どんなこと？</legend><div id="ct-cats" class="gl-chips"></div></fieldset>
+      <div id="ct-faq" class="ct-faq" hidden>
+        <b>よくある質問</b>
+        <div id="ct-faq-list"></div>
+        <button type="button" class="btn sub" id="ct-go">解決しないので、運営に送る</button>
+      </div>
+      <div id="ct-write" class="ct-write" hidden>
+        <p class="small ct-hint" id="ct-hint"></p>
+        <label for="ct-body"><b>内容</b>（10〜1000文字）</label>
+        <textarea id="ct-body" maxlength="1000" rows="6" placeholder="いつ・どの画面で・何をしたら・どうなったか を書いてもらえると早く直せます"></textarea>
+        <div class="ct-count"><span id="ct-n">0</span> / 1000</div>
+        <p class="small ct-warn">本名・学校名・住所・電話番号・SNSのIDは書かないでください。</p>
+        <label class="ct-dev" id="ct-mail-l" hidden><input type="checkbox" id="ct-mail" checked> <span>返事を登録したメール（<span id="ct-mail-v"></span>）にも送る</span></label>
+        <label class="ct-dev"><input type="checkbox" id="ct-dev" checked> 端末の情報（ブラウザの種類・画面の大きさ・アプリの版）もいっしょに送る</label>
+        <p class="small">返事には数日かかることがあります。土日や休みの日は、もう少しかかります。<span id="ct-mail-tip">メールを登録すると（設定 → メールアドレス）、返事をメールでも受けとれます。</span></p>
+        <p class="err" id="ct-err" hidden></p>
+        <button type="submit" class="btn" id="ct-send">送る</button>
+      </div>
+    </form>
+    <div id="ct-done" class="card ct-done" hidden>
+      <b>送りました</b>
+      <p>受付番号 <span class="ct-no" id="ct-done-no"></span></p>
+      <p class="small">返事はこの画面の「送ったお問い合わせ」にとどきます。とどいたら ⚙ 設定 に赤い点がつきます。同じことを何度も送らなくてだいじょうぶです。</p>
+      <button type="button" class="btn ghost-s" id="ct-again">べつのことを送る</button>
+    </div>
+    <h2 class="st-h">送ったお問い合わせ</h2>
+    <div id="ct-list" class="ct-list"></div>
   </main>
 
   <!-- G24 記録 -->
@@ -614,15 +693,30 @@
   <!-- G19 パスワードを変える -->
   <div id="pw" class="dialog" hidden>
     <form class="dialog-card report" id="pw-form">
-      <h2>パスワードを変える</h2>
+      <h2 id="pw-title">パスワードを変える</h2>
+      <p class="small" id="pw-lead" hidden>運営が出した仮パスワードでログインしました。自分だけが知っている新しいパスワードに変えてください。</p>
       <input type="text" autocomplete="username" id="pw-user" hidden>
-      <label class="col">いまのパスワード<input id="pw-old" type="password" maxlength="64" autocomplete="current-password"></label>
+      <label class="col" id="pw-old-l">いまのパスワード（仮パスワード）<input id="pw-old" type="password" maxlength="64" autocomplete="current-password"></label>
       <label class="col">新しいパスワード<input id="pw-new" type="password" maxlength="64" autocomplete="new-password"></label>
       <label class="col">新しいパスワード（もう一度）<input id="pw-new2" type="password" maxlength="64" autocomplete="new-password"></label>
       <p class="small">8文字以上で、英字と数字をまぜてください。</p>
       <p class="err" id="pw-err" hidden></p>
       <button class="btn" type="submit">変える</button>
       <button class="btn ghost-s" type="button" id="pw-cancel">やめる</button>
+    </form>
+  </div>
+
+  <!-- メールアドレスを登録・変える -->
+  <div id="ml" class="dialog" hidden>
+    <form class="dialog-card report" id="ml-form" novalidate>
+      <h2>メールアドレス</h2>
+      <p class="small">ログインIDやパスワードを忘れたときと、お問い合わせの返事を送る先です。自分のメールがなければ、保護者のメールでだいじょうぶです。ほかの人には見えません。空にして保存すると消せます。</p>
+      <label class="col">メールアドレス<input id="ml-mail" type="email" maxlength="254" autocomplete="email" inputmode="email"></label>
+      <input type="text" autocomplete="username" id="ml-user" hidden>
+      <label class="col">いまのパスワード（本人か確かめます）<input id="ml-pw" type="password" maxlength="64" autocomplete="current-password"></label>
+      <p class="err" id="ml-err" hidden></p>
+      <button class="btn" type="submit">保存する</button>
+      <button class="btn ghost-s" type="button" id="ml-cancel">やめる</button>
     </form>
   </div>
 
@@ -711,6 +805,7 @@
   <script src="/js/notice.js"></script>
   <script src="/js/gacha.js"></script>
   <script src="/js/settings.js"></script>
+  <script src="/js/contact.js"></script>
   <script src="/js/event.js"></script>
   <script src="/js/puzzle-pics.js"></script>
   <script src="/js/puzzle.js"></script>

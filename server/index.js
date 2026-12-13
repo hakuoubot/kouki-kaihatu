@@ -41,6 +41,8 @@ app.get('/api/areas', async (req, res) => {
 app.get('/healthz', (req, res) => res.send('ok'));
 // 新規登録に合言葉がいるかどうか（ログイン前に使う）
 app.get('/api/signup-config', (req, res) => res.json({ codeRequired: !!process.env.SIGNUP_CODE }));
+// ログインID・パスワードを忘れたとき（ログイン前に使う）
+app.use('/api', require('./routes/forgot'));
 // 退会したあと、ほかの端末に残っているログイン状態は使えないようにする
 app.use('/api', async (req, res, next) => {
   if (!req.session.userId) return next();
@@ -62,6 +64,7 @@ app.use('/api', require('./routes/timeline')); // 記録の教科・タイムラ
 app.use('/api', require('./routes/notices')); // お知らせ
 app.use('/api', require('./routes/gacha'));
 app.use('/api', require('./routes/settings'));
+app.use('/api', require('./routes/contact')); // お問い合わせ（運営に送る・返事を読む）
 app.use('/api', require('./routes/event'));
 app.use('/api', require('./routes/puzzles')); // みんなでパズル
 

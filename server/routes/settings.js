@@ -1,5 +1,6 @@
 // G18 設定 / G19 パスワード変更 / G20 退会 / G21 ブロック一覧 の API
 //  GET  /api/settings                   ログインID・ユーザー名・お知らせ設定・タイムライン公開・ブロック人数
+//  POST /api/settings/email             メールアドレスを登録・変える・消す {email, password}
 //  POST /api/settings/notify            お知らせのオン・オフ {key: friend|cheer|event, on}
 //  POST /api/settings/password          パスワードを変える {oldPassword, newPassword}
 //  POST /api/settings/delete            退会する {password, confirm}
@@ -31,13 +32,24 @@ async function checkPassword(userId, password) {
 router.get('/settings', need, async (req, res) => {
   const uid = req.session.userId;
   const [[u]] = await db.query(
-    `SELECT login_id, username, notify_friend, notify_cheer, notify_event, share_timeline FROM user_table WHERE user_id = ?`, [uid]);
+    `SELECT login_id, username, email, notify_friend, notify_cheer, notify_event, share_timeline FROM user_table WHERE user_id = ?`, [uid]);
   if (!u) return res.status(404).json({ error: 'ユーザーが見つかりません' });
   const [[b]] = await db.query('SELECT COUNT(*) AS n FROM block_table WHERE blocker_user_id = ?', [uid]);
   res.json({
-    loginId: u.login_id, username: u.username, blockCount: Number(b.n), shareTimeline: !!u.share_timeline,
+    loginId: u.login_id, username: u.username, email: u.email || '', blockCount: Number(b.n), shareTimeline: !!u.share_timeline,
     notify: { friend: !!u.notify_friend, cheer: !!u.notify_cheer, event: !!u.notify_event },
   });
+});
+
+// POST /api/settings/email {email, password}  メールアドレスを登録・変える・消す（空なら消す）
+// 乗っとられたときに勝手に変えられないよう、いまのパスワードもたしかめる
+router.post('/settings/email', need, async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (email && !require('../mail').isEmail(email)) return res.status(400).json({ error: 'メールアドレスの形がちがいます' });
+  const ng = await checkPassword(req.session.userId, req.body?.password);
+  if (ng) return res.status(ng.status).json({ error: ng.error });
+  await db.query('UPDATE user_table SET email = ? WHERE user_id = ?', [email || null, req.session.userId]);
+  res.json({ ok: true, email });
 });
 
 router.post('/settings/notify', need, async (req, res) => {
@@ -57,7 +69,7 @@ router.post('/settings/password', need, async (req, res) => {
   if (pw === oldPassword) return res.status(400).json({ error: 'いまと同じパスワードです' });
   const ng = await checkPassword(req.session.userId, oldPassword);
   if (ng) return res.status(ng.status).json({ error: ng.status === 403 ? 'いまのパスワードがちがいます' : ng.error });
-  await db.query('UPDATE user_table SET password_hash = ? WHERE user_id = ?', [await bcrypt.hash(pw, 10), req.session.userId]);
+  await db.query('UPDATE user_table SET password_hash = ?, must_change_password = FALSE WHERE user_id = ?', [await bcrypt.hash(pw, 10), req.session.userId]);
   res.json({ ok: true });
 });
 
@@ -83,7 +95,7 @@ router.post('/settings/delete', need, async (req, res) => {
     await conn.beginTransaction();
     await conn.query(
       `UPDATE user_table SET is_deleted = TRUE, deleted_at = NOW(),
-         login_id = CONCAT('~deleted~', user_id), username = CONCAT('~d', user_id), nickname = '退会した人',
+         login_id = CONCAT('~deleted~', user_id), email = NULL, username = CONCAT('~d', user_id), nickname = '退会した人',
          bio = NULL, password_hash = '!', show_town = FALSE, share_timeline = FALSE,
          notify_friend = FALSE, notify_cheer = FALSE, notify_event = FALSE, icon_type = 0
        WHERE user_id = ?`, [uid]);
@@ -91,7 +103,7 @@ router.post('/settings/delete', need, async (req, res) => {
       `UPDATE friend_table SET status = 3, responded_at = NOW() WHERE status IN (1, 2) AND (from_user_id = ? OR to_user_id = ?)`, [uid, uid]);
     await conn.query('DELETE FROM block_table WHERE blocker_user_id = ? OR blocked_user_id = ?', [uid, uid]);
     await conn.query('DELETE FROM cheer_table WHERE from_user_id = ?', [uid]); // 送った「がんばれ」
-    for (const t of ['avatar_table', 'user_skin_table', 'wallet_table', 'user_goal_table', 'room_member_table', 'notice_read_table', 'user_icon_table']) {
+    for (const t of ['avatar_table', 'user_skin_table', 'wallet_table', 'user_goal_table', 'room_member_table', 'notice_read_table', 'user_icon_table', 'password_reset_table']) {
       await conn.query(`DELETE FROM ${t} WHERE user_id = ?`, [uid]);
     }
     // 自分が作った部屋（公式の部屋は運営のものなので残す）
