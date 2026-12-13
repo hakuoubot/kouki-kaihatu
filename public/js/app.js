@@ -1,6 +1,6 @@
 // 画面の切りかえと、サーバーとのやりとり
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'notice', 'puzzle', 'quiz'];
+const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'contact', 'notice', 'puzzle', 'quiz'];
 const show = (id) => { document.body.dataset.scr = id; if (window.PcNav) PcNav.mark(id); SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
 let toastTimer;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 2400); }
@@ -48,8 +48,10 @@ async function enter(user) {
   $('to-admin').hidden = !user.isAdmin;
   $('to-notice-admin').hidden = !user.isAdmin;
   $('to-icon-admin').hidden = !user.isAdmin;
+  $('to-contact-admin').hidden = !user.isAdmin;
   me.avatar = (await api('/avatar')).avatar;
   connect();
+  if (window.Contact) Contact.check(); // 運営からの返事が届いていたら知らせる
   if (!me.avatar) return openChara(true); // はじめての人は、先にキャラを作る（G15）
   drawMeFace();
   await openLobby();
@@ -226,6 +228,7 @@ function connect() {
     if (s.from === me.userId) toast(`「${s.label}」を送りました`);
   });
   socket.on('friend_update', (u) => Friends.update(u));
+  socket.on('contact_reply', () => window.Contact && Contact.replied());
   socket.on('friend_invite', (v) => Friends.invited(v));
   socket.on('puzzle_update', (u) => Puzzle.update(u));
   socket.on('puzzle_invite', (v) => Puzzle.invited(v));
@@ -414,7 +417,7 @@ new MutationObserver(resetBlockBtn).observe($('act'), { attributes: true, attrib
 // 左のメニュー（#pc-nav）。押すと、スマホで部屋一覧のボタンを押したときと同じ画面を開く
 window.PcNav = (() => {
   const GO = { profile: 'to-profile', log: 'to-log', friends: 'to-friends', gacha: 'to-gacha', closet: 'to-closet' };
-  const PARENT = { settings: 'profile', blocks: 'profile', puzzle: 'lobby', notice: 'lobby' }; // 設定などはプロフィールの中の画面
+  const PARENT = { settings: 'profile', blocks: 'profile', contact: 'profile', puzzle: 'lobby', notice: 'lobby' }; // 設定などはプロフィールの中の画面
   const btns = [...document.querySelectorAll('#pc-nav [data-go]')];
   btns.forEach((b) => (b.onclick = () => { const g = b.dataset.go; if (g === 'lobby') openLobby(); else $(GO[g]).onclick(); }));
   // バッジ（友だち申請・パズルのさそい・お知らせ）は部屋一覧のバッジと同じにする

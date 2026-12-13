@@ -1,0 +1,111 @@
+// お問い合わせ（設定 → お問い合わせ）の API
+// ・ログインした人: 送る、自分が送ったものと運営の返事を見る、返事を読んだしるし
+// ・管理者（.env の ADMIN_USERNAMES）だけ: 一覧、返事を書く、状態・メモを変える（/api/admin/contacts...）
+//  POST /api/contacts            送る {category, body, device}
+//  GET  /api/contacts            自分が送ったもの（新しい順）と、まだ読んでいない返事の数
+//  POST /api/contacts/read       返事を読んだしるし（お問い合わせの画面を開いたとき）
+//  GET  /api/admin/contacts      ?status=new|doing|done|all
+//  POST /api/admin/contacts/:id  {reply, status, note}
+const express = require('express');
+const db = require('../db');
+const live = require('../live');
+const { isAdmin } = require('./admin');
+
+const router = express.Router();
+const need = (req, res, next) => (req.session.userId ? next() : res.status(401).json({ error: 'ログインしていません' }));
+const needAdmin = async (req, res, next) => {
+  try { if (await isAdmin(req.session.userId)) return next(); } catch (e) { return next(e); }
+  res.status(403).json({ error: '管理者だけが使えます' });
+};
+const wrap = (fn) => async (req, res) => {
+  try { await fn(req, res); } catch (e) { if (!e.status) console.error(e); res.status(e.status || 500).json({ error: e.status ? e.message : 'エラーが起きました' }); }
+};
+const bad = (msg, status = 400) => Object.assign(new Error(msg), { status });
+
+// 種類（画面のえらぶボタンと同じ順）
+const CATEGORIES = ['使い方', '不具合', 'アカウント', '安全', 'ガチャ・きせかえ', '要望', 'その他'];
+const STATUS = ['new', 'doing', 'done'];
+const PER_DAY = 5; // 1人が1日に送れる数（いたずら・まちがい連打よけ）
+const UNREAD = 'c.reply IS NOT NULL AND (c.read_at IS NULL OR c.read_at < c.replied_at)';
+const iso = (d) => (d ? new Date(d).toISOString() : null);
+
+// POST /api/contacts
+router.post('/contacts', need, wrap(async (req, res) => {
+  const uid = req.session.userId, b = req.body || {};
+  if (!CATEGORIES.includes(b.category)) throw bad('種類をえらんでください');
+  const body = String(b.body || '').replace(/\r\n/g, '\n').trim();
+  if (body.length < 10) throw bad('内容は10文字以上で書いてください');
+  if (body.length > 1000) throw bad('内容は1000文字までです');
+  const device = b.device ? String(b.device).slice(0, 255) : null;
+  const [[n]] = await db.query(
+    'SELECT COUNT(*) AS n FROM contact_table WHERE user_id = ? AND created_at >= NOW() - INTERVAL 1 DAY', [uid]);
+  if (Number(n.n) >= PER_DAY) throw bad(`お問い合わせは1日${PER_DAY}件までです。返事を待ってから、また送ってください`, 429);
+  const [r] = await db.query(
+    "INSERT INTO contact_table (user_id, category, body, device, status) VALUES (?, ?, ?, ?, 'new')",
+    [uid, b.category, body, device]);
+  res.json({ id: r.insertId });
+}));
+
+// GET /api/contacts
+router.get('/contacts', need, wrap(async (req, res) => {
+  const [rows] = await db.query(
+    `SELECT c.contact_id AS id, c.category, c.body, c.status, c.reply, c.replied_at AS repliedAt, c.created_at AS createdAt,
+            (${UNREAD}) AS unread
+       FROM contact_table c WHERE c.user_id = ? ORDER BY c.contact_id DESC LIMIT 50`, [req.session.userId]);
+  const list = rows.map((r) => ({ ...r, unread: !!r.unread, repliedAt: iso(r.repliedAt), createdAt: iso(r.createdAt) }));
+  res.json({ contacts: list, unread: list.filter((c) => c.unread).length, categories: CATEGORIES, perDay: PER_DAY });
+}));
+
+// POST /api/contacts/read
+router.post('/contacts/read', need, wrap(async (req, res) => {
+  await db.query(`UPDATE contact_table c SET c.read_at = NOW() WHERE c.user_id = ? AND ${UNREAD}`, [req.session.userId]);
+  res.json({ ok: true });
+}));
+
+// ---------- 管理者 ----------
+// GET /api/admin/contacts
+router.get('/admin/contacts', needAdmin, wrap(async (req, res) => {
+  const st = STATUS.includes(req.query.status) ? req.query.status : null;
+  const [rows] = await db.query(
+    `SELECT c.contact_id AS id, c.category, c.body, c.device, c.status, c.reply, c.replied_at AS repliedAt,
+            c.read_at AS readAt, c.admin_note AS note, c.created_at AS createdAt,
+            u.user_id AS userId, u.nickname, u.username, u.is_deleted AS deleted, a.area_name AS areaName
+       FROM contact_table c JOIN user_table u ON u.user_id = c.user_id
+       LEFT JOIN area_table a ON a.area_code = u.area_code
+      ${st ? 'WHERE c.status = ?' : ''}
+      ORDER BY FIELD(c.status, 'new', 'doing', 'done'), c.contact_id DESC LIMIT 200`, st ? [st] : []);
+  const [cnt] = await db.query('SELECT status, COUNT(*) AS n FROM contact_table GROUP BY status');
+  const counts = Object.fromEntries(STATUS.map((s) => [s, 0]));
+  cnt.forEach((r) => (counts[r.status] = Number(r.n)));
+  res.json({
+    contacts: rows.map((r) => ({
+      ...r, deleted: !!r.deleted, repliedAt: iso(r.repliedAt), readAt: iso(r.readAt), createdAt: iso(r.createdAt),
+      // 返事のあとに読んだか
+      seen: !!(r.reply && r.readAt && r.repliedAt && new Date(r.readAt) >= new Date(r.repliedAt)),
+    })),
+    counts, categories: CATEGORIES,
+  });
+}));
+
+// POST /api/admin/contacts/:id  返事（空なら返事なしのまま）・状態・メモ
+router.post('/admin/contacts/:id', needAdmin, wrap(async (req, res) => {
+  const id = Number(req.params.id), b = req.body || {};
+  const [[c]] = await db.query('SELECT user_id, reply FROM contact_table WHERE contact_id = ?', [id]);
+  if (!c) throw bad('お問い合わせが見つかりません', 404);
+  const reply = b.reply == null ? c.reply : String(b.reply).replace(/\r\n/g, '\n').trim() || null;
+  if (reply && reply.length > 1000) throw bad('返事は1000文字までです');
+  const status = STATUS.includes(b.status) ? b.status : null;
+  if (!status) throw bad('状態をえらんでください');
+  const note = b.note == null ? undefined : String(b.note).trim().slice(0, 500) || null;
+  const changed = (reply || null) !== (c.reply || null);
+  await db.query(
+    `UPDATE contact_table SET status = ?, reply = ?
+       ${changed ? ', replied_by = ?, replied_at = NOW()' : ''}${note !== undefined ? ', admin_note = ?' : ''}
+     WHERE contact_id = ?`,
+    [status, reply, ...(changed ? [req.session.userId] : []), ...(note !== undefined ? [note] : []), id]);
+  // 返事を書いた・直したときは、アプリを開いている本人に知らせる
+  if (changed && reply && live.io) live.io.to(`user:${c.user_id}`).emit('contact_reply', {});
+  res.json({ ok: true });
+}));
+
+module.exports = router;

@@ -110,6 +110,7 @@
     <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
     <a id="to-notice-admin" class="admin-link" href="/notice-admin.html" hidden>管理者：お知らせを書く</a>
     <a id="to-icon-admin" class="admin-link" href="/icon-admin.html" hidden>管理者：通報された写真アイコン</a>
+    <a id="to-contact-admin" class="admin-link" href="/contact-admin.html" hidden>管理者：お問い合わせ</a>
     </div>
   </main>
 
@@ -183,7 +184,7 @@
   <main id="scr-profile" class="form-screen" hidden>
     <button type="button" class="backbtn" id="pf-back">‹ ホーム</button>
     <section class="card pf-head">
-      <button type="button" class="pf-gear" id="to-settings">⚙ 設定</button>
+      <button type="button" class="pf-gear" id="to-settings">⚙ 設定<span class="ct-dot" data-ct-dot hidden></span></button>
       <button type="button" id="pf-av-btn" class="pf-av-btn" aria-label="アイコンをかえる">
         <canvas id="pf-av" width="120" height="120" aria-hidden="true"></canvas>
         <span class="pf-cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M9 4.5 7.6 6.5H5a2.5 2.5 0 0 0-2.5 2.5v8.5A2.5 2.5 0 0 0 5 20h14a2.5 2.5 0 0 0 2.5-2.5V9A2.5 2.5 0 0 0 19 6.5h-2.6L15 4.5H9Zm3 4.3a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8Zm0 2a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></span>
@@ -255,7 +256,7 @@
     <div class="set-list">
       <button type="button" class="set-item" data-doc="terms">利用規約<span class="chev">›</span></button>
       <button type="button" class="set-item" data-doc="privacy">プライバシーポリシー<span class="chev">›</span></button>
-      <button type="button" class="set-item" data-doc="contact">お問い合わせ<span class="chev">›</span></button>
+      <button type="button" class="set-item" id="st-contact">お問い合わせ<span class="ct-right"><span data-ct-new hidden>返事がとどいています</span><span class="ct-dot" data-ct-dot hidden></span><span class="chev">›</span></span></button>
       <div class="set-item">バージョン<span class="v">0.1.0</span></div>
     </div>
     <div class="set-list">
@@ -270,6 +271,26 @@
     <h2>ブロックした人</h2>
     <p class="small">ブロックした人とは、おたがいのアバター・チャット・記録が見えなくなります。ブロックしたことも、解除したことも、相手には知らされません。</p>
     <div class="fr-list" id="bk-list"></div>
+  </main>
+
+  <!-- お問い合わせ（設定から） -->
+  <main id="scr-contact" class="form-screen" hidden>
+    <button type="button" class="backbtn" id="ct-back">‹ 設定</button>
+    <h2>お問い合わせ</h2>
+    <p class="small">こまったこと、まちがい、「こうしてほしい」を運営に送れます。返事はこの画面にとどきます（返事にはしばらくかかることがあります）。</p>
+    <form id="ct-form" class="card ct-form" novalidate>
+      <fieldset class="ct-cats"><legend>どんなこと？</legend><div id="ct-cats" class="gl-chips"></div></fieldset>
+      <p class="small ct-hint" id="ct-hint"></p>
+      <label for="ct-body"><b>内容</b>（10〜1000文字）</label>
+      <textarea id="ct-body" maxlength="1000" rows="6" placeholder="いつ・どの画面で・何をしたら・どうなったか を書いてもらえると早く直せます"></textarea>
+      <div class="ct-count"><span id="ct-n">0</span> / 1000</div>
+      <p class="small ct-warn">本名・学校名・住所・電話番号・SNSのIDは書かないでください。</p>
+      <label class="ct-dev"><input type="checkbox" id="ct-dev" checked> 端末の情報（ブラウザの種類・画面の大きさ）もいっしょに送る</label>
+      <p class="err" id="ct-err" hidden></p>
+      <button type="submit" class="btn" id="ct-send">送る</button>
+    </form>
+    <h2 class="st-h">送ったお問い合わせ</h2>
+    <div id="ct-list" class="ct-list"></div>
   </main>
 
   <!-- G24 記録 -->
@@ -698,6 +719,7 @@
   <script src="/js/notice.js"></script>
   <script src="/js/gacha.js"></script>
   <script src="/js/settings.js"></script>
+  <script src="/js/contact.js"></script>
   <script src="/js/event.js"></script>
   <script src="/js/puzzle-pics.js"></script>
   <script src="/js/puzzle.js"></script>

@@ -83,3 +83,24 @@ body.admin { background: #F7FAF8; }
 .ia-who { flex: 1; min-width: 180px; }
 .ia-det { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
 .ia-btns { display: flex; flex-direction: column; gap: 6px; }
+
+/* お問い合わせ（管理者） */
+.ca-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0 10px; }
+.ca-tabs button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer; }
+.ca-tabs button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+.ca-tabs span { font-variant-numeric: tabular-nums; margin-left: 2px; }
+.ca-list { list-style: none; margin: 0; padding: 0; }
+.ca-list > li.adm-card { display: flex; flex-direction: column; gap: 8px; }
+.ca-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ca-when { margin-left: auto; }
+.ca-st { font-size: 12px; font-weight: 700; color: #fff; border-radius: 4px; padding: 1px 6px; }
+.ca-st.new { background: #E53935; } .ca-st.doing { background: #E08A00; } .ca-st.done { background: #9E9E9E; }
+.ca-cat { font-size: 12px; font-weight: 700; color: var(--primary); background: var(--surface); border-radius: 4px; padding: 1px 6px; }
+.ca-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; background: #F7FAF8; border-radius: 8px; padding: 10px; }
+.ca-dev { font-size: 12px; color: var(--sub); } .ca-dev code { display: block; overflow-wrap: anywhere; margin-top: 4px; }
+.ca-lbl { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--sub); }
+.ca-lbl textarea, .ca-lbl input { font: inherit; font-size: 14px; color: var(--text); padding: 8px; border: 1px solid var(--border); border-radius: 8px; }
+.ca-ops { display: flex; gap: 10px; align-items: center; justify-content: flex-end; }
+.ca-ops select { font: inherit; padding: 6px; }
+.ca-ops .btn { padding: 8px 18px; font-size: 14px; }
+.ca-empty { padding: 14px; }

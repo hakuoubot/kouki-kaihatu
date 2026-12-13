@@ -62,6 +62,7 @@ app.use('/api', require('./routes/timeline')); // 記録の教科・タイムラ
 app.use('/api', require('./routes/notices')); // お知らせ
 app.use('/api', require('./routes/gacha'));
 app.use('/api', require('./routes/settings'));
+app.use('/api', require('./routes/contact')); // お問い合わせ（運営に送る・返事を読む）
 app.use('/api', require('./routes/event'));
 app.use('/api', require('./routes/puzzles')); // みんなでパズル
 
