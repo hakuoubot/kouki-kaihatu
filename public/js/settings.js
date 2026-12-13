@@ -102,7 +102,6 @@
       const bs = document.createElement('div'); bs.className = 'btns';
       const un = document.createElement('button'); un.type = 'button'; un.className = 'fr-btn sub'; un.textContent = '解除';
       un.onclick = async () => {
-        if (un.dataset.sure !== '1') { un.dataset.sure = '1'; un.textContent = '本当に解除？'; return; } // 2回目のタップで実行
         try { await api(`/blocks/${p.userId}/unblock`, {}); toast(`${p.nickname}さんのブロックを解除しました`); openBlocks(); }
         catch (e) { toast(e.message); }
       };

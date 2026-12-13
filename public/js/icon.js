@@ -63,6 +63,41 @@ window.Icon = (function () {
     return cv;
   }
 
+  // 写真を通報する理由をえらぶ。その他は書きこみ（必須）。えらんだ理由は report_table.detail に入る
+  const REASONS = ['なりすまし', 'ヌードまたは性的な内容', '暴力的・グロテスクな内容', 'いじめまたは嫌がらせ',
+    '個人情報が写っている', 'スパム/宣伝目的'];
+  function askReason(name) {
+    let d = document.getElementById('ic-report');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'ic-report'; d.className = 'ic-report';
+      d.innerHTML = `<form class="report" method="dialog">
+        <h2></h2><p class="small">通報したことは相手に通知されません。</p>
+        ${REASONS.map((r) => `<label><input type="radio" name="reason" value="${r}"> ${r}</label>`).join('')}
+        <label><input type="radio" name="reason" value="その他"> その他</label>
+        <textarea name="other" maxlength="80" placeholder="詳細を入力してください（80文字以内）" hidden></textarea>
+        <button class="btn" type="submit">通報する</button>
+        <button class="btn ghost-s" type="button" data-act="cancel">キャンセル</button></form>`;
+      d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+      document.body.append(d);
+    }
+    const f = d.querySelector('form'), other = f.elements.other;
+    f.reset(); other.hidden = true;
+    d.querySelector('h2').textContent = 'この写真を通報する理由';
+    f.onchange = () => { other.hidden = f.elements.reason.value !== 'その他'; if (!other.hidden) other.focus(); };
+    return new Promise((resolve) => {
+      let out = null;
+      f.onsubmit = (e) => {
+        const v = f.elements.reason.value, t = other.value.trim();
+        if (!v) { e.preventDefault(); return toast('理由をえらんでください'); }
+        if (v === 'その他' && !t) { e.preventDefault(); other.focus(); return toast('詳細を入力してください'); }
+        out = v === 'その他' ? `その他：${t}` : v;
+      };
+      d.querySelector('[data-act=cancel]').onclick = () => d.close();
+      d.onclose = () => resolve(out);
+      d.showModal();
+    });
+  }
+
   // ほかの人の写真を大きく見る。いやな写真なら通報できる（ちがう3人から通報されると自動ではずれる）
   function view(ic, name) {
     let dlg = document.getElementById('ic-view');
@@ -78,11 +113,12 @@ window.Icon = (function () {
     dlg.querySelector('img').alt = `${name}さんの写真`;
     dlg.querySelector('.nm').textContent = name ? `${name}さん` : '';
     const rp = dlg.querySelector('[data-act=report]');
-    rp.disabled = false; rp.dataset.sure = ''; rp.textContent = 'この写真を通報する';
+    rp.disabled = false; rp.textContent = 'この写真を通報する';
     rp.onclick = async () => {
-      if (rp.dataset.sure !== '1') { rp.dataset.sure = '1'; rp.textContent = '本当に通報する？（相手には知らせません）'; return; }
+      const detail = await askReason(name);
+      if (detail == null) return;
       rp.disabled = true;
-      try { await api(`/icon/${ic.u}/report`, {}); toast('通報しました。運営が確認します'); dlg.close(); }
+      try { await api(`/icon/${ic.u}/report`, { detail }); toast('通報しました。運営が確認します'); dlg.close(); }
       catch (e) { rp.disabled = false; toast(e.message); }
     };
     dlg.querySelector('[data-act=close]').onclick = () => dlg.close();

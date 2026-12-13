@@ -97,8 +97,10 @@ async function openLobby() {
       <span class="desc">${r.description && !r.official ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code ? ` ・ コード <span class="code">${esc(r.room_code)}</span>` : ''}</span>
     </button>${r.mine ? `<button class="del" type="button" data-del="${r.room_id}" aria-label="${esc(r.room_name)}を消す">消す</button>` : ''}</li>`).join('');
   $('room-list').querySelectorAll('button.room').forEach((b) => (b.onclick = () => openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor)));
+  // 「消す」→ 画面の真ん中に確認を出す
   $('room-list').querySelectorAll('button[data-del]').forEach((b) => (b.onclick = async () => {
-    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '本当に消す？'; return; } // 2回目のタップで実行
+    const r = rooms.find((x) => String(x.room_id) === b.dataset.del);
+    if (!(await Sure.ask({ title: `「${r ? r.room_name : ''}」を削除しますか？`, text: 'この操作は取り消せません。', ok: '削除' }))) return;
     try { await api(`/rooms/${b.dataset.del}/delete`, {}); toast('部屋を消しました'); openLobby(); } catch (e) { toast(e.message); }
   }));
 }
@@ -380,22 +382,29 @@ document.querySelectorAll('#act [data-stamp]').forEach((b) => (b.onclick = () =>
   socket.emit('stamp', { to: actTarget.userId, type: Number(b.dataset.stamp) }); $('act').hidden = true;
 }));
 $('act-close').onclick = () => ($('act').hidden = true);
-$('act-block').onclick = () => {
-  // 確認をはさむ（2回目のタップで実行）
-  const b = $('act-block');
-  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '本当にブロック？'; return; }
-  socket.emit('block', actTarget.userId); $('act').hidden = true;
+$('act-block').onclick = async () => {
+  const t = actTarget;
+  if (!(await Sure.ask({ title: `${t.name}さんをブロックしますか？`, text: '相手のチャットやスタンプが表示されなくなります。ブロックしたことは相手に通知されません。', ok: 'ブロック' }))) return;
+  socket.emit('block', t.userId); $('act').hidden = true;
 };
 $('act-report').onclick = () => {
   $('act').hidden = true; $('rep-name').textContent = actTarget.name + 'さん';
-  $('report-form').reset(); $('report').hidden = false;
+  $('report-form').reset(); $('rep-detail').hidden = true; $('report').hidden = false;
 };
+// 「その他」をえらんだときだけ書きこみ欄を出す
+$('report-form').addEventListener('change', (e) => {
+  if (e.target.name !== 'reason') return;
+  $('rep-detail').hidden = e.target.value !== '9';
+  if (!$('rep-detail').hidden) $('rep-detail').focus();
+});
 $('rep-cancel').onclick = () => ($('report').hidden = true);
 $('report-form').onsubmit = (e) => {
   e.preventDefault();
   const r = document.querySelector('#report-form input[name=reason]:checked');
   if (!r) return toast('理由をえらんでください');
-  socket.emit('report', { to: actTarget.userId, reason: Number(r.value), detail: $('rep-detail').value, alsoBlock: $('rep-block').checked });
+  const other = r.value === '9';
+  if (other && !$('rep-detail').value.trim()) { $('rep-detail').focus(); return toast('詳細を入力してください'); }
+  socket.emit('report', { to: actTarget.userId, reason: Number(r.value), detail: other ? $('rep-detail').value.trim() : '', alsoBlock: $('rep-block').checked });
   $('report').hidden = true;
 };
 const resetBlockBtn = () => { $('act-block').dataset.sure = ''; $('act-block').textContent = 'ブロック'; };
