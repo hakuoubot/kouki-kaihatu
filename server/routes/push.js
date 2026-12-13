@@ -64,7 +64,7 @@ router.post('/comeback', need, wrap(async (req, res) => {
   // 部屋の人には、離席中のキャラの上に「もどってきて」を出す（ブロックの関係の人にはのぞく）
   const sender = { userId: from, blocks: await blocksOf(from) };
   for (const v of away.room.members.values()) {
-    if (v.userId !== from && (v.blocks.has(from) || sender.blocks.has(v.userId))) continue;
+    if (v.shard !== away.member.shard || (v.userId !== from && (v.blocks.has(from) || sender.blocks.has(v.userId)))) continue;
     live.io?.to(v.socketId).emit('stamp', { from, to, type: 4, label: 'もどってきて', fromName: away.room.anonymous ? '名無しさん' : me.nickname, quiet: true });
   }
 
