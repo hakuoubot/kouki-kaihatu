@@ -97,11 +97,20 @@ async function openLobby() {
       <span class="desc">${r.description && !r.official ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code ? ` ・ コード <span class="code">${esc(r.room_code)}</span>` : ''}</span>
     </button>${r.mine ? `<button class="del" type="button" data-del="${r.room_id}" aria-label="${esc(r.room_name)}を消す">消す</button>` : ''}</li>`).join('');
   $('room-list').querySelectorAll('button.room').forEach((b) => (b.onclick = () => openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor)));
-  $('room-list').querySelectorAll('button[data-del]').forEach((b) => (b.onclick = async () => {
-    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '本当に消す？'; return; } // 2回目のタップで実行
-    try { await api(`/rooms/${b.dataset.del}/delete`, {}); toast('部屋を消しました'); openLobby(); } catch (e) { toast(e.message); }
+  // 「消す」→ 画面の真ん中に確認を出す
+  $('room-list').querySelectorAll('button[data-del]').forEach((b) => (b.onclick = () => {
+    const r = rooms.find((x) => String(x.room_id) === b.dataset.del);
+    $('room-del-name').textContent = r ? r.room_name : '';
+    $('room-del-dlg').hidden = false; $('room-del-no').focus();
+    $('room-del-ok').onclick = async () => {
+      $('room-del-ok').disabled = true;
+      try { await api(`/rooms/${b.dataset.del}/delete`, {}); $('room-del-dlg').hidden = true; toast('部屋を消しました'); openLobby(); }
+      catch (e) { toast(e.message); } finally { $('room-del-ok').disabled = false; }
+    };
   }));
 }
+$('room-del-no').onclick = () => ($('room-del-dlg').hidden = true);
+$('room-del-dlg').addEventListener('click', (e) => { if (e.target.id === 'room-del-dlg') $('room-del-dlg').hidden = true; });
 
 // ---------- 部屋を作る・ルームコードで入る ----------
 const THEME_NAMES = { classic: 'いまの部屋', aizu: '会津の雪の夜', washitsu: '和室', library: '図書館', cafe: 'カフェ', attic: '屋根裏',
