@@ -120,7 +120,7 @@ function renderRooms() {
     try { await api(`/rooms/${b.dataset.del}/delete`, {}); toast('部屋を消しました'); openLobby(); } catch (e) { toast(e.message); }
   }));
 }
-// 部屋をさがす：カテゴリをプルダウンでえらんで「検索」を押すと、「みんな」が入れる部屋（公式以外）を出す
+// 部屋をさがす：カテゴリをプルダウンでえらんで「検索」を押すと、「みんな」が入れる部屋（公式と自分の部屋以外）を出す
 function openFind() {
   $('find-cat').innerHTML = ['すべて', ...roomCats].map((c) => opt(c, c === 'すべて' ? 'すべてのカテゴリ' : c)).join('');
   $('find-cat').value = roomCat;
@@ -130,7 +130,7 @@ function openFind() {
 $('find-form').onsubmit = (e) => {
   e.preventDefault();
   roomCat = $('find-cat').value;
-  const shown = lobbyRooms.filter((r) => !r.official && r.visibility === 'public' && (roomCat === 'すべて' || r.category === roomCat));
+  const shown = lobbyRooms.filter((r) => !r.official && !r.mine && r.visibility === 'public' && (roomCat === 'すべて' || r.category === roomCat));
   $('find-list').innerHTML = shown.length ? shown.map((r) => roomCard(r, false)).join('')
     : `<li class="rl-empty">${roomCat === 'すべて' ? 'まだだれも部屋を作っていません。' : `「${esc(roomCat)}」の部屋はまだありません。`}<br>「＋ 部屋を作る」から作れます</li>`;
   bindRoomCards($('find-list'), () => ($('find').hidden = true));
