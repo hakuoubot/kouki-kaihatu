@@ -38,9 +38,12 @@ function newCode() {
 const shape = (r, userId) => ({
   room_id: r.room_id, room_name: r.room_name, room_type: r.room_type, category: r.category, description: r.description,
   capacity: r.capacity, theme: r.theme, floor_style: r.floor_style, visibility: r.visibility,
-  official: r.room_type === 'official', mine: r.owner_user_id === userId,
+  // 公式 = 管理者が「公式」で作った部屋と、はじめから入っている部屋（作った人がいない部屋）
+  official: r.room_type === 'official' || r.owner_user_id == null, mine: r.owner_user_id === userId,
   room_code: r.owner_user_id === userId ? r.room_code : undefined, // コードは作った人にだけ見せる
   owner_name: r.visibility === 'friends' && r.owner_user_id !== userId ? r.owner_name : undefined, // 友だちの部屋は「〇〇さんの部屋」と出す
+  // みんなが作った部屋は、作った人の名前を出す（公式・自分の部屋・友だちだけの部屋はのぞく）
+  maker: r.room_type !== 'official' && r.owner_user_id != null && r.owner_user_id !== userId && r.visibility !== 'friends' && r.room_type !== 'anonymous' ? r.owner_name : undefined,
   ...live.count(r.room_id),
 });
 
@@ -55,7 +58,7 @@ router.get('/rooms', async (req, res) => {
       WHERE (r.visibility = 'public' OR r.owner_user_id = ?
          OR (r.visibility = 'code' AND EXISTS (SELECT 1 FROM room_member_table m WHERE m.room_id = r.room_id AND m.user_id = ?))
          OR (r.visibility = 'friends' AND r.owner_user_id IN (?)))
-      ORDER BY (r.room_type = 'official') DESC, r.room_id`, [uid, uid, fids.length ? fids : [0]]);
+      ORDER BY (r.room_type = 'official' OR r.owner_user_id IS NULL) DESC, r.room_id`, [uid, uid, fids.length ? fids : [0]]);
   res.json(rows.map((r) => shape(r, uid)));
 });
 
