@@ -477,17 +477,17 @@
   <div id="report" class="dialog" hidden>
     <form class="dialog-card report" id="report-form">
       <h2><span id="rep-name"></span>を通報</h2>
-      <p class="small">通報したことは相手に知らされません。</p>
-      <label><input type="radio" name="reason" value="1"> 悪口・いやがらせ</label>
-      <label><input type="radio" name="reason" value="2"> 連絡先やSNSを聞かれた・書かれた</label>
-      <label><input type="radio" name="reason" value="3"> 会おうと言われた</label>
-      <label><input type="radio" name="reason" value="4"> 名前やアバターがよくない</label>
+      <p class="small">通報したことは相手に通知されません。</p>
+      <label><input type="radio" name="reason" value="1"> いじめまたは嫌がらせ</label>
+      <label><input type="radio" name="reason" value="2"> 連絡先・SNSの交換目的</label>
+      <label><input type="radio" name="reason" value="3"> 出会い目的</label>
+      <label><input type="radio" name="reason" value="4"> 不適切な名前・アバター</label>
       <label><input type="radio" name="reason" value="5"> なりすまし</label>
       <label><input type="radio" name="reason" value="9"> その他</label>
-      <textarea id="rep-detail" maxlength="100" placeholder="どんなことがあったか書いてください（100文字まで）" hidden></textarea>
-      <label><input type="checkbox" id="rep-block" checked> この人をブロックもする</label>
+      <textarea id="rep-detail" maxlength="100" placeholder="詳細を入力してください（100文字以内）" hidden></textarea>
+      <label><input type="checkbox" id="rep-block" checked> この人をブロックする</label>
       <button class="btn" type="submit">通報する</button>
-      <button class="btn ghost-s" type="button" id="rep-cancel">やめる</button>
+      <button class="btn ghost-s" type="button" id="rep-cancel">キャンセル</button>
     </form>
   </div>
 

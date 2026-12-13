@@ -100,7 +100,7 @@ async function openLobby() {
   // 「消す」→ 画面の真ん中に確認を出す
   $('room-list').querySelectorAll('button[data-del]').forEach((b) => (b.onclick = async () => {
     const r = rooms.find((x) => String(x.room_id) === b.dataset.del);
-    if (!(await Sure.ask({ title: '本当に消しますか？', text: `「${r ? r.room_name : ''}」を消します。消した部屋はもとに戻せません。`, ok: '消す' }))) return;
+    if (!(await Sure.ask({ title: `「${r ? r.room_name : ''}」を削除しますか？`, text: 'この操作は取り消せません。', ok: '削除' }))) return;
     try { await api(`/rooms/${b.dataset.del}/delete`, {}); toast('部屋を消しました'); openLobby(); } catch (e) { toast(e.message); }
   }));
 }
@@ -384,7 +384,7 @@ document.querySelectorAll('#act [data-stamp]').forEach((b) => (b.onclick = () =>
 $('act-close').onclick = () => ($('act').hidden = true);
 $('act-block').onclick = async () => {
   const t = actTarget;
-  if (!(await Sure.ask({ title: '本当にブロックしますか？', text: `${t.name}さんのチャットやスタンプが見えなくなります。あとで設定から解除できます。`, ok: 'ブロックする' }))) return;
+  if (!(await Sure.ask({ title: `${t.name}さんをブロックしますか？`, text: '相手のチャットやスタンプが表示されなくなります。ブロックしたことは相手に通知されません。', ok: 'ブロック' }))) return;
   socket.emit('block', t.userId); $('act').hidden = true;
 };
 $('act-report').onclick = () => {
@@ -403,7 +403,7 @@ $('report-form').onsubmit = (e) => {
   const r = document.querySelector('#report-form input[name=reason]:checked');
   if (!r) return toast('理由をえらんでください');
   const other = r.value === '9';
-  if (other && !$('rep-detail').value.trim()) { $('rep-detail').focus(); return toast('その他の理由を書いてください'); }
+  if (other && !$('rep-detail').value.trim()) { $('rep-detail').focus(); return toast('詳細を入力してください'); }
   socket.emit('report', { to: actTarget.userId, reason: Number(r.value), detail: other ? $('rep-detail').value.trim() : '', alsoBlock: $('rep-block').checked });
   $('report').hidden = true;
 };

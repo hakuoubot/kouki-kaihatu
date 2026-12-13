@@ -9,7 +9,7 @@ const Sure = (() => {
     dlg.setAttribute('role', 'alertdialog');
     dlg.innerHTML = '<h2></h2><p class="small"></p><div class="res-btns">'
       + '<button type="button" class="btn danger" data-v="1"></button>'
-      + '<button type="button" class="btn sub" data-v="0">やめる</button></div>';
+      + '<button type="button" class="btn sub" data-v="0">キャンセル</button></div>';
     document.body.append(dlg);
   }
   function ask({ title, text = '', ok = 'はい', danger = true }) {

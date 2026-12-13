@@ -64,32 +64,32 @@ window.Icon = (function () {
   }
 
   // 写真を通報する理由をえらぶ。その他は書きこみ（必須）。えらんだ理由は report_table.detail に入る
-  const REASONS = ['本人ではない人の写真（なりすまし）', 'はずかしい・こわい写真', '住所や学校など個人情報が写っている',
-    '悪口・いやがらせ', '宣伝・連絡先が写っている'];
+  const REASONS = ['なりすまし', 'ヌードまたは性的な内容', '暴力的・グロテスクな内容', 'いじめまたは嫌がらせ',
+    '個人情報が写っている', 'スパム/宣伝目的'];
   function askReason(name) {
     let d = document.getElementById('ic-report');
     if (!d) {
       d = document.createElement('dialog'); d.id = 'ic-report'; d.className = 'ic-report';
       d.innerHTML = `<form class="report" method="dialog">
-        <h2></h2><p class="small">通報したことは相手に知らされません。</p>
+        <h2></h2><p class="small">通報したことは相手に通知されません。</p>
         ${REASONS.map((r) => `<label><input type="radio" name="reason" value="${r}"> ${r}</label>`).join('')}
         <label><input type="radio" name="reason" value="その他"> その他</label>
-        <textarea name="other" maxlength="80" placeholder="どんなところがよくないか書いてください（80文字まで）" hidden></textarea>
+        <textarea name="other" maxlength="80" placeholder="詳細を入力してください（80文字以内）" hidden></textarea>
         <button class="btn" type="submit">通報する</button>
-        <button class="btn ghost-s" type="button" data-act="cancel">やめる</button></form>`;
+        <button class="btn ghost-s" type="button" data-act="cancel">キャンセル</button></form>`;
       d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
       document.body.append(d);
     }
     const f = d.querySelector('form'), other = f.elements.other;
     f.reset(); other.hidden = true;
-    d.querySelector('h2').textContent = name ? `${name}さんの写真を通報` : '写真を通報';
+    d.querySelector('h2').textContent = 'この写真を通報する理由';
     f.onchange = () => { other.hidden = f.elements.reason.value !== 'その他'; if (!other.hidden) other.focus(); };
     return new Promise((resolve) => {
       let out = null;
       f.onsubmit = (e) => {
         const v = f.elements.reason.value, t = other.value.trim();
         if (!v) { e.preventDefault(); return toast('理由をえらんでください'); }
-        if (v === 'その他' && !t) { e.preventDefault(); other.focus(); return toast('その他の理由を書いてください'); }
+        if (v === 'その他' && !t) { e.preventDefault(); other.focus(); return toast('詳細を入力してください'); }
         out = v === 'その他' ? `その他：${t}` : v;
       };
       d.querySelector('[data-act=cancel]').onclick = () => d.close();

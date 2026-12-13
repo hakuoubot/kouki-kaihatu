@@ -70,7 +70,7 @@ const Friends = (function () {
     $('fr-sent-wrap').hidden = !d.sent.length;
     const sent = $('fr-sent'); sent.textContent = '';
     d.sent.forEach((p) => sent.append(row(p, idTown(p), [
-      sureBtn('取り消す', { title: '申請を取り消しますか？', text: `${p.nickname}さんへの友だち申請を取り消します。`, ok: '取り消す' }, () => act('/friends/remove', { userId: p.userId }, '申請を取り消しました')),
+      sureBtn('取り消す', { title: '友だち申請を取り消しますか？', ok: '取り消す' }, () => act('/friends/remove', { userId: p.userId }, '申請を取り消しました')),
     ])));
 
     const sug = $('fr-suggest'); sug.textContent = '';
@@ -84,7 +84,7 @@ const Friends = (function () {
       const meta = `<span class="fr-on${on ? '' : ' off'}"></span>${esc(p.presenceText)}` + (p.town ? ' ・ ' + esc(p.town) : '');
       list.append(row(p, meta, [
         btn('さそう', '', () => openInvite(p), !on),
-        sureBtn('解除', { title: '友だちを解除しますか？', text: `${p.nickname}さんを友だちから外します。相手には知らされません。`, ok: '解除する' }, () => act('/friends/remove', { userId: p.userId }, `${p.nickname}さんを友だちから外しました`)),
+        sureBtn('解除', { title: `${p.nickname}さんを友だちから削除しますか？`, text: '削除したことは相手に通知されません。', ok: '削除' }, () => act('/friends/remove', { userId: p.userId }, `${p.nickname}さんを友だちから外しました`)),
       ]));
     });
   }

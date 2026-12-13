@@ -144,7 +144,7 @@ const Puzzle = (function () {
       };
     }
     if ($('pz-leave')) $('pz-leave').onclick = async (e) => {
-      if (!(await Sure.ask({ title: 'パズルの参加をやめますか？', text: '開けたピースはのこります。', ok: '参加をやめる' }))) return;
+      if (!(await Sure.ask({ title: 'パズルから退出しますか？', text: '開けたピースはそのまま残ります。', ok: '退出' }))) return;
       try { await api(`/puzzles/${p.puzzleId}/leave`, {}); toast('参加をやめました'); open(); } catch (er) { toast(er.message); }
     };
     paintBoard(); paintMembers();

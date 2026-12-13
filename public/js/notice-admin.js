@@ -91,7 +91,7 @@
     const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
     if (ed) return edit(notices.find((n) => n.id === Number(ed.dataset.edit)));
     if (!del) return;
-    if (!(await Sure.ask({ title: '本当に消しますか？', text: 'このお知らせを消します。もとに戻せません。', ok: '消す' }))) return;
+    if (!(await Sure.ask({ title: 'お知らせを削除しますか？', text: 'この操作は取り消せません。', ok: '削除' }))) return;
     try { await api(`/admin/notices/${del.dataset.del}/delete`, {}); toast('消しました'); if (editing === Number(del.dataset.del)) reset(); await load(); } catch (er) { toast(er.message); }
   };
   load().catch((er) => toast(er.message));
