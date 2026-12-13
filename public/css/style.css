@@ -501,7 +501,8 @@ div.set-item { cursor: default; }
   body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) { padding-left: 232px; }
   body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) .pc-nav { display: flex; }
   .pc-nav { position: fixed; top: 0; left: 0; bottom: 0; width: 232px; flex-direction: column; gap: 10px; padding: 24px 16px; background: var(--surface); border-right: 1px solid var(--border); z-index: 5; overflow-y: auto; }
-  .pc-logo { font-size: 22px; font-weight: 700; color: var(--primary); padding: 0 6px 12px; }
+  .pc-logo { padding: 0 4px 12px; }
+  .pc-logo img { display: block; width: 100%; max-width: 190px; height: auto; }
   .pc-nav button { position: relative; display: flex; align-items: center; justify-content: center; min-height: 48px; border: 2px solid var(--primary); background: #fff; color: var(--primary);
     border-radius: 12px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .pc-nav button:hover { background: #E3F5EC; }
