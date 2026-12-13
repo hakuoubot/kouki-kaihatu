@@ -74,3 +74,12 @@ body.admin { background: #F7FAF8; }
 .na-list .ops { display: flex; gap: 6px; }
 .na-list .ops button { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 13px; cursor: pointer; }
 .na-list .ops .del { color: #C62828; }
+
+/* 通報された写真アイコン */
+.ia-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.ia-list > li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px; border: 1px solid #E0E0E0; border-radius: 12px; }
+.ia-list img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; background: #E3EEE8; }
+.ia-gone { width: 96px; font-size: 12px; color: #666; }
+.ia-who { flex: 1; min-width: 180px; }
+.ia-det { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.ia-btns { display: flex; flex-direction: column; gap: 6px; }

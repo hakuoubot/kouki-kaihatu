@@ -12,17 +12,32 @@
   }
 
   // ---------- G12 プロフィール ----------
+  // 大きい丸アイコン（キャラは全身）と、キャラの顔・なし・写真のボタン
   function drawAvatar() {
-    const cv = $('pf-av'), d = Math.min(2, window.devicePixelRatio || 1), S = 120;
-    cv.width = S * d; cv.height = S * d;
-    const c = cv.getContext('2d');
-    c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, S, S);
-    if (!me.avatar) return;
-    const sc = (S - 16) / 92;
-    c.save(); c.translate(S / 2, S - 6); c.scale(sc, sc);
-    Chara.drawChar(c, Chara.REST, me.avatar);
-    c.restore();
+    Icon.draw($('pf-av'), me.avatar, 120, { full: true });
+    const t = Icon.kind(me.avatar);
+    document.querySelectorAll('#pf-icon-btns button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
   }
+  async function setIcon(type, image) {
+    const btns = document.querySelectorAll('#pf-icon-btns button');
+    btns.forEach((b) => (b.disabled = true));
+    try {
+      const r = await api('/me/icon', { type, image });
+      me.avatar = Object.assign({}, me.avatar, { icon: r.icon });
+      drawAvatar(); drawMeFace();
+      toast(type === 'photo' ? '写真をアイコンにしました' : type === 'none' ? 'アイコンをなしにしました' : 'アイコンをキャラの顔にしました');
+    } catch (e) { toast(e.message); }
+    finally { btns.forEach((b) => (b.disabled = false)); }
+  }
+  document.querySelectorAll('#pf-icon-btns button').forEach((b) => {
+    b.onclick = () => (b.dataset.t === 'photo' ? $('pf-icon-file').click() : setIcon(b.dataset.t));
+  });
+  $('pf-icon-file').onchange = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try { await setIcon('photo', await Icon.shrink(f)); } catch (er) { toast(er.message); }
+  };
   function showHead() {
     $('pf-name-show').textContent = pf.nickname;
     $('pf-id-show').textContent = ['@' + pf.username, GRADE_NAME[pf.grade], pf.areaName].filter(Boolean).join(' ・ ');
@@ -224,7 +239,7 @@
     }
     r.items.forEach((it) => {
       const row = document.createElement('div'); row.className = 'tl-item';
-      row.append(Friends.face(it.avatar));
+      row.append(Friends.face(it.avatar, it.nickname));
       const body = document.createElement('div'); body.className = 'body';
       const top = document.createElement('div');
       const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = it.nickname;

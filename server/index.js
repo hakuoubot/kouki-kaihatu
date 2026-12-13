@@ -28,6 +28,7 @@ const sessionMiddleware = session({
   cookie: { httpOnly: true, sameSite: 'lax', secure: PROD, maxAge: 1000 * 60 * 60 * 24 * 30 },
 });
 app.use(sessionMiddleware);
+app.use('/api/me/icon', express.json({ limit: '200kb' })); // 丸アイコンの写真（ほかは 100kb まで）
 app.use(express.json());
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
@@ -55,6 +56,7 @@ app.use('/api', require('./routes/rooms'));
 app.use('/api', require('./routes/map'));
 app.use('/api', require('./routes/avatar'));
 app.use('/api', require('./routes/profile'));
+app.use('/api', require('./routes/icon')); // 丸アイコン（キャラの顔・なし・写真）と写真の通報
 app.use('/api', require('./routes/friends'));
 app.use('/api', require('./routes/timeline')); // 記録の教科・タイムライン（同じ目標の人・友だち）・がんばれ
 app.use('/api', require('./routes/notices')); // お知らせ

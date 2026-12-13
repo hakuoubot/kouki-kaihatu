@@ -109,6 +109,7 @@
     <ul id="room-list" class="room-list"></ul>
     <a id="to-admin" class="admin-link" href="/admin.html" hidden>管理者：市や町に返す集計を見る</a>
     <a id="to-notice-admin" class="admin-link" href="/notice-admin.html" hidden>管理者：お知らせを書く</a>
+    <a id="to-icon-admin" class="admin-link" href="/icon-admin.html" hidden>管理者：通報された写真アイコン</a>
     </div>
   </main>
 
@@ -192,6 +193,14 @@
         <div><b id="pf-streak">0日</b><span>連続で勉強</span></div>
       </div>
       <button type="button" id="pf-chara" class="btn ghost-s">キャラをかえる</button>
+      <div class="pf-icon">
+        <b class="lbl">丸アイコン</b>
+        <div id="pf-icon-btns" class="pf-icon-btns" role="group" aria-label="丸アイコン">
+          <button type="button" data-t="chara">キャラの顔</button><button type="button" data-t="none">なし</button><button type="button" data-t="photo">写真をえらぶ</button>
+        </div>
+        <input type="file" id="pf-icon-file" accept="image/*" hidden>
+        <p class="hint">友だち・タイムライン・クイズ対戦などで名前の横に出ます。写真はアプリを使うみんなに見えるので、顔・制服・名札・家のまわりが分かる写真はやめよう。</p>
+      </div>
     </section>
     <form id="pf-form" class="card pf-form" autocomplete="off">
       <label>なまえ（部屋で頭の上に出ます）<input id="pf-nick" maxlength="8"></label>
@@ -641,6 +650,7 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/js/chara.js"></script>
+  <script src="/js/icon.js"></script>
   <script src="/js/subjects.js"></script>
   <script src="/js/charamaker.js"></script>
   <script src="/js/room.js"></script>
