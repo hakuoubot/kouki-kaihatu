@@ -38,5 +38,12 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+      # ログインID・パスワードを忘れたときのメール（Brevo の APIキーと、Brevo で確認した送り主のアドレス、アプリのURL）
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: APP_URL
+        sync: false
       - key: ANTHROPIC_MODEL
         sync: false
