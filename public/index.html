@@ -68,7 +68,7 @@
   <!-- 部屋一覧 -->
   <main id="scr-lobby" class="form-screen" hidden>
     <header class="top">
-      <button id="to-chara" class="me-btn" type="button" aria-label="キャラをかえる"><canvas id="me-face" width="44" height="44"></canvas><span><b id="me-name"></b>さん<small>キャラをかえる</small></span></button>
+      <div class="me-btn"><canvas id="me-face" width="44" height="44" aria-hidden="true"></canvas><span><b id="me-name"></b>さん</span></div>
       <div class="today">今日 <b id="today-min">0</b>分 ・ チケット <b id="today-tk">0</b>枚</div>
       <button id="to-notice" class="nt-bell" type="button" aria-label="お知らせ"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 22zm7-6v-5a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>お知らせ<span id="nt-badge" class="nbadge" hidden></span></button>
     </header>
@@ -184,7 +184,10 @@
     <button type="button" class="backbtn" id="pf-back">‹ ホーム</button>
     <section class="card pf-head">
       <button type="button" class="pf-gear" id="to-settings">⚙ 設定</button>
-      <canvas id="pf-av" width="120" height="120" aria-hidden="true"></canvas>
+      <button type="button" id="pf-av-btn" class="pf-av-btn" aria-label="アイコンをかえる">
+        <canvas id="pf-av" width="120" height="120" aria-hidden="true"></canvas>
+        <span class="pf-cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M9 4.5 7.6 6.5H5a2.5 2.5 0 0 0-2.5 2.5v8.5A2.5 2.5 0 0 0 5 20h14a2.5 2.5 0 0 0 2.5-2.5V9A2.5 2.5 0 0 0 19 6.5h-2.6L15 4.5H9Zm3 4.3a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8Zm0 2a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Z"/></svg></span>
+      </button>
       <div class="pf-name" id="pf-name-show"></div>
       <div class="pf-id" id="pf-id-show"></div>
       <div class="pf-bio" id="pf-bio-show"></div>
@@ -193,14 +196,17 @@
         <div><b id="pf-streak">0日</b><span>連続で勉強</span></div>
       </div>
       <button type="button" id="pf-chara" class="btn ghost-s">キャラをかえる</button>
-      <div class="pf-icon">
-        <b class="lbl">丸アイコン</b>
-        <div id="pf-icon-btns" class="pf-icon-btns" role="group" aria-label="丸アイコン">
-          <button type="button" data-t="chara">キャラの顔</button><button type="button" data-t="none">なし</button><button type="button" data-t="photo">写真をえらぶ</button>
+      <input type="file" id="pf-icon-file" accept="image/*" hidden>
+      <dialog id="pf-icon-dlg" class="pf-icon-dlg" aria-labelledby="pf-icon-h">
+        <h2 id="pf-icon-h">アイコンをかえる</h2>
+        <div id="pf-icon-btns" class="pf-icon-btns">
+          <button type="button" data-t="photo">写真をえらぶ</button>
+          <button type="button" data-t="chara">キャラの顔にする</button>
+          <button type="button" data-t="none">アイコンなしにする</button>
         </div>
-        <input type="file" id="pf-icon-file" accept="image/*" hidden>
         <p class="hint">友だち・タイムライン・クイズ対戦などで名前の横に出ます。写真はアプリを使うみんなに見えるので、顔・制服・名札・家のまわりが分かる写真はやめよう。</p>
-      </div>
+        <button type="button" class="btn ghost-s" id="pf-icon-close">やめる</button>
+      </dialog>
     </section>
     <form id="pf-form" class="card pf-form" autocomplete="off">
       <label>なまえ（部屋で頭の上に出ます）<input id="pf-nick" maxlength="8"></label>

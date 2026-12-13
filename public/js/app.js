@@ -71,7 +71,6 @@ function openChara(first) {
     onCancel: () => openLobby(),
   });
 }
-$('to-chara').onclick = () => openChara(false);
 // 部屋一覧の左上に、自分のキャラの顔を出す
 function drawMeFace() { Icon.draw($('me-face'), me.avatar, 44); } // 丸アイコン（キャラの顔・なし・写真）
 

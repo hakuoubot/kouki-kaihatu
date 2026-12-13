@@ -98,9 +98,8 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .ch-chip:focus-visible, .ch-sw:focus-visible, .ch-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ch-actions { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); box-shadow: 0 -1px 6px rgba(0,0,0,.08); display: flex; gap: 8px; justify-content: center; }
 .ch-actions .btn { flex: 1; max-width: 300px; }
-.me-btn { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.me-btn { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; }
 .me-btn canvas { width: 44px; height: 44px; border-radius: 50%; background: #fff; }
-.me-btn small { display: block; font-size: 11px; color: var(--primary); }
 .admin-link { display: block; margin-top: 20px; text-align: center; color: var(--primary); font-size: 14px; }
 
 /* 部屋を作る・ルームコード・公式の部屋 */
@@ -664,13 +663,20 @@ div.set-item { cursor: default; }
 .lobby-side > .home-av { margin-top: 12px; }
 
 /* ---------- 丸アイコン（キャラの顔・なし・写真） ---------- */
-.pf-icon { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
-.pf-icon .lbl { font-size: 13px; }
-.pf-icon-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.pf-icon-btns button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; min-height: 36px; }
-.pf-icon-btns button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+.pf-av-btn { position: relative; border: 0; padding: 0; background: none; border-radius: 50%; cursor: pointer; line-height: 0; }
+.pf-av-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.pf-cam { position: absolute; right: 0; bottom: 2px; width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff;
+  border: 3px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.pf-icon-dlg { border: none; border-radius: 16px; padding: 20px; width: min(320px, 90vw); }
+.pf-icon-dlg::backdrop { background: rgba(0, 0, 0, .45); }
+.pf-icon-dlg h2 { font-size: 17px; margin: 0 0 12px; text-align: center; color: var(--text); }
+.pf-icon-btns { display: flex; flex-direction: column; gap: 8px; }
+.pf-icon-btns button { border: 1px solid var(--border); background: #fff; border-radius: 12px; padding: 12px; font-size: 15px; cursor: pointer; font: inherit; }
+.pf-icon-btns button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 700; }
+.pf-icon-btns button[aria-pressed="true"]::after { content: '（いま）'; font-weight: 400; font-size: 12px; }
 .pf-icon-btns button:disabled { opacity: .6; cursor: wait; }
-.pf-icon .hint { font-size: 12px; color: var(--sub, #666); margin: 0; text-align: left; }
+.pf-icon-dlg .hint { font-size: 12px; color: var(--sub); margin: 12px 0; }
+.pf-icon-dlg .btn { width: 100%; }
 canvas.ic-tap { cursor: zoom-in; }
 canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .ic-view { border: none; border-radius: 16px; padding: 20px; width: min(300px, 90vw); text-align: center; }
