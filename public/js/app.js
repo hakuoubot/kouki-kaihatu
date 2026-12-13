@@ -1,6 +1,6 @@
 // 画面の切りかえと、サーバーとのやりとり
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'notice', 'puzzle'];
+const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'notice', 'puzzle', 'quiz'];
 const show = (id) => { document.body.dataset.scr = id; if (window.PcNav) PcNav.mark(id); SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
 let toastTimer;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 2400); }
@@ -17,7 +17,7 @@ async function api(path, body) {
   return data;
 }
 
-let me = null, socket = null, currentRoom = null, names = new Map(), actTarget = null;
+let me = null, socket = null, currentRoom = null, names = new Map(), actTarget = null, roomAnon = false, roomMembers = [];
 let seatedAt = null, awayMs = 0, awaySince = null, timerId = null;
 
 // ---------- ログイン・新規登録 ----------
@@ -182,6 +182,7 @@ function connect() {
   socket = io();
   socket.on('state', (s) => {
     if (s.roomId !== currentRoom) return;
+    roomAnon = !!s.anonymous; roomMembers = s.members; // クイズ対戦でさそう相手のアバターに使う
     Room.setState(s.members, me.userId);
     Room.setHiddenSeats(s.hiddenSeats);
     names = new Map(s.members.map((m) => [m.userId, m.nickname]));
@@ -232,6 +233,7 @@ function connect() {
   socket.on('friend_invite', (v) => Friends.invited(v));
   socket.on('puzzle_update', (u) => Puzzle.update(u));
   socket.on('puzzle_invite', (v) => Puzzle.invited(v));
+  if (window.Quiz) Quiz.bind(socket); // クイズ対戦の申し込み・試合の進行
   socket.on('kicked', () => { toast('別の画面でこの部屋に入りました'); leaveRoom(); });
   socket.on('connect', () => { if (currentRoom != null) socket.emit('join', currentRoom); }); // つながり直したら入り直す
 }
@@ -364,6 +366,7 @@ $('chat-open').onclick = () => { $('chat-min').onclick(); $('chat-in').focus(); 
 // ---------- 人をタップ → がんばれ / ブロック / 通報 ----------
 function openAct(userId, name) {
   actTarget = { userId, name }; $('act-name').textContent = name + 'さん'; $('act').hidden = false;
+  $('act-quiz').hidden = roomAnon; // 全国（名前を出さない）の部屋では、人に申し込めない（CPUとはできる）
   // 友だち申請（全国の部屋ではできない）。いまの関係をサーバーに聞いてボタンを出す
   const fb = $('act-friend'); fb.hidden = true;
   socket.emit('friend_status', userId, (st) => {

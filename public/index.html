@@ -426,8 +426,8 @@
     <div class="dialog-card room-menu" role="dialog" aria-modal="true" aria-labelledby="rm-title">
       <h2 id="rm-title">自習室のメニュー</h2>
       <button type="button" id="to-puzzle" class="rm-item"><b>みんなでパズル</b><span>1問正解で1ピース。友だちと、またはひとりで絵を完成させる</span><span id="pz-badge" class="nbadge" hidden></span></button>
-      <button type="button" id="to-quiz" class="rm-item" disabled><b>クイズ対戦 <em>じゅんび中</em></b><span>同じ部屋の人やCPUと、お題をきめて早おしクイズ</span></button>
-      <p class="small">勉強中の席はそのままです。パズルから「‹ 自習室」でもどれます。</p>
+      <button type="button" id="to-quiz" class="rm-item"><b>クイズ対戦</b><span>同じ部屋の人やCPUと、お題をきめて早おしクイズ</span></button>
+      <p class="small">勉強中の席はそのままです。パズル・クイズから「‹ 自習室」でもどれます。</p>
       <button type="button" id="rm-close" class="btn ghost-s">とじる</button>
     </div>
   </div>
@@ -449,6 +449,7 @@
       <button class="btn" data-stamp="1">「がんばれ」を送る</button>
       <button class="btn sub" data-stamp="2">「おつかれ」を送る</button>
       <button class="btn sub" data-stamp="3">「いっしょにがんばろう」を送る</button>
+      <button class="btn sub" id="act-quiz">クイズ対戦にさそう</button>
       <button class="btn sub" id="act-friend" hidden>友だち申請する</button>
       <div class="act-row">
         <button class="btn ghost-s" id="act-block">ブロック</button>
@@ -637,6 +638,34 @@
     </div>
   </div>
 
+  <!-- クイズ対戦（quiz.js）：相手をえらぶ・お題・申し込み・カットイン・早おし・結果 -->
+  <main id="scr-quiz" class="form-screen" hidden>
+    <div class="qz-topbar"><button type="button" class="backbtn" id="qz-back">‹ 自習室</button><button type="button" class="chip qz-snd" id="qz-snd" aria-pressed="true">音：ON</button></div>
+    <div id="qz-view"></div>
+  </main>
+
+  <!-- クイズ対戦の申し込みが届いた（どの画面にいても出る） -->
+  <div id="qz-recv" class="dialog" hidden>
+    <div class="dialog-card act qz-req" role="dialog" aria-modal="true" aria-labelledby="qz-rv-t">
+      <canvas id="qz-rv-av" width="160" height="160" aria-hidden="true"></canvas>
+      <h2 id="qz-rv-t"></h2>
+      <div class="qz-topicbox"><small>お題</small><b id="qz-rv-topic"></b></div>
+      <p class="small qz-c">早おしで、先に50点とったほうが勝ち。勉強中の席はそのままです</p>
+      <div class="act-row"><button type="button" class="btn ghost-s" id="qz-rv-no">ことわる</button><button type="button" class="btn" id="qz-rv-ok">承認する</button></div>
+      <p class="small qz-c" id="qz-rv-left"></p>
+    </div>
+  </div>
+
+  <!-- この問題おかしい -->
+  <div id="qz-rep" class="dialog" hidden>
+    <div class="dialog-card report" role="dialog" aria-modal="true" aria-labelledby="qz-rep-t">
+      <h2 id="qz-rep-t">この問題おかしい</h2>
+      <p class="small" id="qz-rep-q"></p>
+      <div id="qz-rep-opts" class="qz-rep-opts"></div>
+      <div class="act-row"><button type="button" class="btn ghost-s" id="qz-rep-no">やめる</button><button type="button" class="btn" id="qz-rep-send" disabled>報告する</button></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" hidden></div>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -655,5 +684,6 @@
   <script src="/js/event.js"></script>
   <script src="/js/puzzle-pics.js"></script>
   <script src="/js/puzzle.js"></script>
+  <script src="/js/quiz.js"></script>
 </body>
 </html>
