@@ -29,8 +29,15 @@
     } catch (e) { toast(e.message); }
     finally { btns.forEach((b) => (b.disabled = false)); }
   }
+  // 大きい丸（右下のカメラ）を押すと、アイコンをかえるメニュー
+  $('pf-av-btn').onclick = () => $('pf-icon-dlg').showModal();
+  $('pf-icon-close').onclick = () => $('pf-icon-dlg').close();
+  $('pf-icon-dlg').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   document.querySelectorAll('#pf-icon-btns button').forEach((b) => {
-    b.onclick = () => (b.dataset.t === 'photo' ? $('pf-icon-file').click() : setIcon(b.dataset.t));
+    b.onclick = () => {
+      $('pf-icon-dlg').close();
+      if (b.dataset.t === 'photo') $('pf-icon-file').click(); else setIcon(b.dataset.t);
+    };
   });
   $('pf-icon-file').onchange = async (e) => {
     const f = e.target.files && e.target.files[0];
