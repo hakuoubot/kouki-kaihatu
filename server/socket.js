@@ -18,6 +18,7 @@ const avatarLib = require('./avatar');
 const { canJoin } = require('./routes/rooms');
 const { setSubject } = require('./routes/timeline');
 const friends = require('./friends');
+const quiz = require('./quiz');
 
 const CHAT_MAX = 40;              // チャット1回の文字数
 const CHAT_GAP_MS = 2000;         // 2秒に1回まで
@@ -43,6 +44,7 @@ const blocked = (a, b) => a.blocks.has(b.userId) || b.blocks.has(a.userId);
 
 module.exports = (io) => {
   live.io = io; // 友だち申請・さそうの知らせを、routes からも送れるようにする
+  quiz.setup(io); // クイズ対戦（server/quiz.js）
   // 前回サーバーが止まったときに終わっていない記録を閉じる（時間は数えない）
   db.query(`UPDATE study_session_table SET ended_at = NOW(), study_minutes = COALESCE(study_minutes, 0)
              WHERE ended_at IS NULL`).catch((e) => console.error(e.message));
@@ -54,7 +56,7 @@ module.exports = (io) => {
     const all = [...r.members.values()];
     for (const viewer of all) {
       io.to(viewer.socketId).emit('state', {
-        roomId, capacity: r.capacity,
+        roomId, capacity: r.capacity, anonymous: !!r.anonymous,
         members: all.filter((m) => m === viewer || !blocked(viewer, m)).map((m) => publicMember(m, viewer.userId, r.anonymous)),
         // ブロックの相手が座っている席も「使用中」として知らせる（その席には座れないので）
         hiddenSeats: all.filter((m) => m !== viewer && blocked(viewer, m) && m.seat != null).map((m) => m.seat),
@@ -326,6 +328,9 @@ module.exports = (io) => {
       const res = await friends.request(userId, t.userId, u.nickname);
       cb(res.error ? { error: res.error } : { status: res.status });
     }));
+
+    // クイズ対戦（自習室のメニュー・人をタップ → CPU か同じ部屋の人と早おしクイズ）
+    quiz.attach(socket, { userId, roomId: () => roomId, nickname: () => u.nickname });
 
     socket.on('leave', safe(leave));
     socket.data.leave = leave; // 退会のとき（routes/settings.js）、先に立ち上がらせて記録を閉じる

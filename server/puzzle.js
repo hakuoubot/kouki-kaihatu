@@ -149,23 +149,30 @@ const SYSTEM = `あなたは日本の高校生向け学習アプリの問題作�
 - 問題文は60文字以内、解説は1文で60文字以内
 - お題が勉強と関係ない、人をきずつける、個人情報や連絡先をふくむときは ok=false、questions は空にする`;
 
-async function generate(topic, n, avoid) {
+// Claude API に JSON（schema の形）で答えてもらう。キーがなければ null。断られたら { refused: true }
+async function askJson(system, user, schema) {
   const c = ai();
   if (!c) return null;
   const model = MODEL();
   const fallback = /^claude-(opus-5|sonnet-5-5|fable)/.test(model); // 断られたとき、別のモデルでやり直す（使えるモデルだけ）
   const req = {
     model, max_tokens: 16000,
-    system: SYSTEM,
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
-    messages: [{ role: 'user', content: `お題：「${topic}」\n${n}問つくってください。` +
-      (avoid.length ? `\nすでに出した問題（同じ・ほぼ同じ問題は出さない）：\n${avoid.slice(-60).map((q) => '- ' + q).join('\n')}` : '') }],
+    system,
+    output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+    messages: [{ role: 'user', content: user }],
   };
   if (fallback) { req.betas = ['server-side-fallback-2026-07-01']; req.fallbacks = 'default'; }
   const res = await c.beta.messages.create(req);
-  if (res.stop_reason === 'refusal') return { ok: false, questions: [] };
+  if (res.stop_reason === 'refusal') return { refused: true };
   const text = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
-  const data = JSON.parse(text);
+  return JSON.parse(text);
+}
+
+async function generate(topic, n, avoid) {
+  const data = await askJson(SYSTEM, `お題：「${topic}」\n${n}問つくってください。` +
+    (avoid.length ? `\nすでに出した問題（同じ・ほぼ同じ問題は出さない）：\n${avoid.slice(-60).map((q) => '- ' + q).join('\n')}` : ''), SCHEMA);
+  if (!data) return null;
+  if (data.refused) return { ok: false, questions: [] };
   return { ok: !!data.ok, questions: (data.questions || []).map(clean).filter(Boolean) };
 }
 
@@ -239,6 +246,6 @@ function pickPicture() { return Pics.KEYS[Math.floor(Math.random() * Pics.KEYS.l
 
 module.exports = {
   SIZES, MAX_MEMBERS, PLAYING_MAX, PER_DAY, LOCK_MS, COOL_MS, FIRST_BATCH, EXTRA, SAMPLE_TOPICS,
-  addQuestions, topUp, panels, locks, cools, lockOf, locksFor, coolLeft, coolsFor, releaseUser, pickPicture,
+  addQuestions, topUp, panels, askJson, shuffle, PANEL_OK, locks, cools, lockOf, locksFor, coolLeft, coolsFor, releaseUser, pickPicture,
   aiReady: () => !!process.env.ANTHROPIC_API_KEY, pictureName: (k) => Pics.NAMES[k] || '',
 };
