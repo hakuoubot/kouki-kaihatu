@@ -102,7 +102,6 @@
       const bs = document.createElement('div'); bs.className = 'btns';
       const un = document.createElement('button'); un.type = 'button'; un.className = 'fr-btn sub'; un.textContent = '解除';
       un.onclick = async () => {
-        if (!(await Sure.ask({ title: 'ブロックを解除しますか？', text: `${p.nickname}さんのチャットやスタンプがまた見えるようになります。`, ok: '解除する' }))) return;
         try { await api(`/blocks/${p.userId}/unblock`, {}); toast(`${p.nickname}さんのブロックを解除しました`); openBlocks(); }
         catch (e) { toast(e.message); }
       };

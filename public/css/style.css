@@ -822,3 +822,9 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .sure-dlg::backdrop { background: rgba(0, 0, 0, .45); }
 .sure-dlg h2 { font-size: 18px; margin: 4px 0 8px; }
 .sure-dlg p { margin: 0 0 14px; }
+.ic-report { border: none; border-radius: 16px; padding: 20px; width: min(360px, 92vw); color: var(--text); }
+.ic-report::backdrop { background: rgba(0, 0, 0, .45); }
+.ic-report form { display: flex; flex-direction: column; gap: 8px; }
+.ic-report h2 { font-size: 18px; margin: 0; text-align: center; }
+.ic-report p.small { margin: 0 0 4px; text-align: center; }
+.report textarea[hidden] { display: none; }

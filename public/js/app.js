@@ -389,14 +389,22 @@ $('act-block').onclick = async () => {
 };
 $('act-report').onclick = () => {
   $('act').hidden = true; $('rep-name').textContent = actTarget.name + 'さん';
-  $('report-form').reset(); $('report').hidden = false;
+  $('report-form').reset(); $('rep-detail').hidden = true; $('report').hidden = false;
 };
+// 「その他」をえらんだときだけ書きこみ欄を出す
+$('report-form').addEventListener('change', (e) => {
+  if (e.target.name !== 'reason') return;
+  $('rep-detail').hidden = e.target.value !== '9';
+  if (!$('rep-detail').hidden) $('rep-detail').focus();
+});
 $('rep-cancel').onclick = () => ($('report').hidden = true);
 $('report-form').onsubmit = (e) => {
   e.preventDefault();
   const r = document.querySelector('#report-form input[name=reason]:checked');
   if (!r) return toast('理由をえらんでください');
-  socket.emit('report', { to: actTarget.userId, reason: Number(r.value), detail: $('rep-detail').value, alsoBlock: $('rep-block').checked });
+  const other = r.value === '9';
+  if (other && !$('rep-detail').value.trim()) { $('rep-detail').focus(); return toast('その他の理由を書いてください'); }
+  socket.emit('report', { to: actTarget.userId, reason: Number(r.value), detail: other ? $('rep-detail').value.trim() : '', alsoBlock: $('rep-block').checked });
   $('report').hidden = true;
 };
 const resetBlockBtn = () => { $('act-block').dataset.sure = ''; $('act-block').textContent = 'ブロック'; };
