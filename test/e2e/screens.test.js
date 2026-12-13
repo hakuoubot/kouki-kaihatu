@@ -149,3 +149,28 @@ test('RANK-08 記録 →「町の順位」で、自分の町と順位の一覧�
   if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/町の順位.png` });
   assert.deepEqual(p.errors, []);
 });
+
+test('ADM-15 管理画面: スタッフでログインして、市や町に渡すレポート（PDF用）が出る。左のメニューは役割で変わる', { skip }, async () => {
+  const { staffLogin } = require('../helpers');
+  const owner = await staffLogin(ctx, 'owner', { loginId: 'e2e_owner', password: 'ownerpass123' });
+  await staffLogin(ctx, 'support', { loginId: 'e2e_support', password: 'supportpass1' });
+  const p = await page({ width: 1280, height: 900 });
+  await p.goto(ctx.base + '/admin/report.html');
+  await p.waitForURL(/login\.html/); // ログインしていないとログイン画面へ
+  await p.fill('#lg-id', 'e2e_owner'); await p.fill('#lg-pw', 'ownerpass123'); await p.click('#lg button[type=submit]');
+  await p.waitForURL(/report\.html/);
+  await p.waitForSelector('#report h1');
+  assert.match(await p.textContent('#report'), /5人未満/);
+  assert.ok(await p.locator('.con-nav a[href="/admin/staff.html"]').count());
+  const pdf = await p.pdf({ format: 'A4' });
+  assert.ok(pdf.length > 10000);
+  assert.deepEqual(p.errors, []);
+  const q = await page({ width: 1280, height: 900 });
+  await q.goto(ctx.base + '/admin/login.html');
+  await q.fill('#lg-id', 'e2e_support'); await q.fill('#lg-pw', 'supportpass1'); await q.click('#lg button[type=submit]');
+  await q.waitForSelector('.con-nav a');
+  assert.equal(await q.locator('.con-nav a[href="/admin/staff.html"]').count(), 0);
+  assert.equal(await q.locator('.con-nav a[href="/admin/report.html"]').count(), 0);
+  assert.equal(await q.locator('.con-nav a[href="/admin/contacts.html"]').count(), 1);
+  void owner;
+});

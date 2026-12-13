@@ -176,3 +176,13 @@ body.admin { background: #F7FAF8; }
 .rp-chat { background: #F7FAF8; border-radius: 8px; padding: 8px 10px; font-size: 13px; max-height: 260px; overflow-y: auto; }
 .rp-chat p { margin: 2px 0; } .rp-chat p span { color: var(--sub); margin-right: 6px; } .rp-chat p b { margin-right: 6px; }
 .rp-chat p.tg { background: #FDECEA; border-radius: 4px; }
+
+/* 管理画面を印刷するとき（左のメニューやボタンは出さない・色はそのまま） */
+@media print {
+  .con-side, .con-burger, .toast, .adm-range, .adm-quick { display: none !important; }
+  .con { display: block; }
+  body.admin { background: #fff; }
+  body.admin * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tbl-wrap, .heat-wrap { overflow: visible; }
+  .adm-card { break-inside: avoid; }
+}

@@ -13,6 +13,7 @@
     { group: '運営' },
     { href: '/admin/notices.html', label: 'お知らせ', perm: 'notices', icon: '✎' },
     { href: '/admin/stats.html', label: '市や町に返す集計', perm: 'stats', icon: '▤' },
+    { href: '/admin/report.html', label: '市や町に渡すレポート（PDF）', perm: 'stats', icon: '⎙' },
     { group: '管理' },
     { href: '/admin/staff.html', label: 'スタッフ', perm: 'staff', icon: '★' },
     { href: '/admin/audit.html', label: '操作の記録', perm: 'audit', icon: '≡' },
