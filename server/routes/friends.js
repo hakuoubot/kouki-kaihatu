@@ -16,7 +16,7 @@ const fr = require('../friends');
 const router = express.Router();
 router.use('/friends', (req, res, next) => (req.session.userId ? next() : res.status(401).json({ error: 'ログインしていません' })));
 
-const PRESENCE = { studying: '勉強中', away: '勉強中（画面を閉じています）', in_room: '部屋にいる', online: 'オンライン', offline: 'オフライン' };
+const PRESENCE = { studying: '勉強中', away: '離席中', in_room: '部屋にいる', online: 'オンライン', offline: 'オフライン' };
 const NOT_BLOCKED = (col) => `NOT EXISTS (SELECT 1 FROM block_table b WHERE (b.blocker_user_id = ? AND b.blocked_user_id = ${col})
                                               OR (b.blocker_user_id = ${col} AND b.blocked_user_id = ?))`;
 

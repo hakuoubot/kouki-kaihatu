@@ -83,7 +83,7 @@ const Friends = (function () {
       const on = p.presence !== 'offline';
       const meta = `<span class="fr-on${on ? '' : ' off'}"></span>${esc(p.presenceText)}` + (p.town ? ' ・ ' + esc(p.town) : '');
       list.append(row(p, meta, [
-        btn('さそう', '', () => openInvite(p), !on),
+        p.presence === 'away' ? btn('もどってきて', '', () => PushNotify.send(p.userId, p.nickname)) : btn('さそう', '', () => openInvite(p), !on),
         sureBtn('解除', { title: `${p.nickname}さんを友だちから削除しますか？`, text: '削除したことは相手に通知されません。', ok: '削除' }, () => act('/friends/remove', { userId: p.userId }, `${p.nickname}さんを友だちから外しました`)),
       ]));
     });

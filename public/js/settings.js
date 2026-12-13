@@ -39,6 +39,7 @@
     $('st-block-n').textContent = st.blockCount + '人';
     $('st-share').checked = st.shareTimeline;
     document.querySelectorAll('[data-notify]').forEach((c) => (c.checked = !!st.notify[c.dataset.notify]));
+    if (window.PushNotify) PushNotify.draw();
   }
   $('to-settings').onclick = openSettings;
   $('st-back').onclick = () => $('to-profile').onclick();
