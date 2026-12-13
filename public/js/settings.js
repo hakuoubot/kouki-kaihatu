@@ -9,10 +9,10 @@
       'ルールを守らない人は、使えなくなることがあります。',
       '（本番では正式な規約を入れます）']],
     privacy: ['プライバシーポリシー（ようやく）', [
-      '集めるもの: ログインID、ユーザー名、なまえ、学年、市町村、勉強した時間、チャット、ワンタップ調査の答え。',
+      '集めるもの: ログインID、メールアドレス（登録した人だけ。ログインID・パスワードを忘れたときのメールにだけ使います）、ユーザー名、なまえ、学年、市町村、勉強した時間、チャット、ワンタップ調査の答え。',
       '市や町に返すのは、市町村ごとに集計した数だけで、5人未満の町は出しません。',
       '住所や学校名、位置情報は集めません。',
-      '退会すると、ログインID・ユーザー名・なまえ・キャラ・きせかえ・友だちは消します。勉強した時間と調査の答えは、だれのものか分からない形で集計にだけ残します。',
+      '退会すると、ログインID・メールアドレス・ユーザー名・なまえ・キャラ・きせかえ・友だちは消します。勉強した時間と調査の答えは、だれのものか分からない形で集計にだけ残します。',
       '（本番では正式な文書を入れます）']],
   };
   function openDoc(key) {
@@ -35,6 +35,7 @@
     show('settings');
     $('st-login').textContent = st.loginId;
     $('st-user').textContent = '@' + st.username;
+    $('st-mail-v').textContent = st.email || 'まだ登録していません';
     $('st-block-n').textContent = st.blockCount + '人';
     $('st-share').checked = st.shareTimeline;
     document.querySelectorAll('[data-notify]').forEach((c) => (c.checked = !!st.notify[c.dataset.notify]));
@@ -68,6 +69,24 @@
     if (n !== $('pw-new2').value) return fail('pw-err', '新しいパスワードが一致しません');
     try { await api('/settings/password', { oldPassword: o, newPassword: n }); $('pw').hidden = true; toast('パスワードを変えました'); }
     catch (er) { fail('pw-err', er.message); }
+  };
+
+  // ---------- メールアドレス ----------
+  $('st-mail').onclick = () => {
+    $('ml-form').reset(); $('ml-err').hidden = true; $('ml-mail').value = st?.email || ''; $('ml-user').value = st?.loginId || '';
+    $('ml').hidden = false; $('ml-mail').focus();
+  };
+  $('ml-cancel').onclick = () => ($('ml').hidden = true);
+  $('ml-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const email = $('ml-mail').value.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('ml-err', 'メールアドレスの形がちがいます');
+    if (!$('ml-pw').value) return fail('ml-err', 'いまのパスワードを入れてください');
+    try {
+      const r = await api('/settings/email', { email, password: $('ml-pw').value });
+      st.email = r.email; $('st-mail-v').textContent = r.email || 'まだ登録していません';
+      $('ml').hidden = true; toast(r.email ? 'メールアドレスを保存しました' : 'メールアドレスを消しました');
+    } catch (er) { fail('ml-err', er.message); }
   };
 
   // ---------- G20 退会する ----------

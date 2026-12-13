@@ -7,6 +7,7 @@ CREATE TABLE `user_table` (
   `user_id` INT NOT NULL AUTO_INCREMENT COMMENT 'ユーザーID：自動採番',
   `login_id` VARCHAR(50) NOT NULL UNIQUE COMMENT 'ログインID：重複不可。ログインにだけ使い、ほかの人には見せない',
   `password_hash` VARCHAR(255) NOT NULL COMMENT 'パスワード：bcrypt でハッシュ化して保存する',
+  `email` VARCHAR(254) COMMENT 'メールアドレス：【追加】任意。ログインIDを忘れた・パスワードの再発行のメールを送る先。ほかの人には見せない。兄弟で同じアドレスもOK（重複可）。退会で NULL',
   `username` VARCHAR(15) NOT NULL UNIQUE COMMENT 'ユーザー名：【追加】友だち申請に使う公開ID。半角英数字と_で4〜15文字、重複不可',
   `nickname` VARCHAR(8) NOT NULL COMMENT 'なまえ：部屋で頭の上に出る名前。本名は登録しない',
   `grade` TINYINT COMMENT '学年：【変更】高1〜3=1〜3 中学生(学年なし)=4 その他=9、中1〜3=11〜13 大学1〜4=21〜24 大学院=25 専門1〜3=31〜33 浪人生=41（public/js/grades.js）。市町への集計は高1〜3だけ',
@@ -29,6 +30,7 @@ CREATE TABLE `user_table` (
   `updated_at` DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新日時',
   PRIMARY KEY (`user_id`),
   INDEX `idx_login_id` (`login_id`),
+  INDEX `idx_email` (`email`),
   INDEX `idx_username` (`username`),
   INDEX `idx_area_code` (`area_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='ユーザー登録テーブル';
@@ -502,6 +504,19 @@ CREATE TABLE `user_icon_table` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '写真をえらんだ日時：画像のURLの版に使う。これより前の写真の通報は数えない',
   PRIMARY KEY (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='ユーザーアイコン写真テーブル';
+
+DROP TABLE IF EXISTS `password_reset_table`;
+CREATE TABLE `password_reset_table` (
+  `reset_id` INT NOT NULL AUTO_INCREMENT COMMENT '再発行ID：自動採番',
+  `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照',
+  `token_hash` CHAR(64) NOT NULL COMMENT 'トークンのハッシュ：メールのリンクにつけるランダムな文字列の SHA-256。リンクそのものは保存しない',
+  `expires_at` DATETIME NOT NULL COMMENT '期限：送ってから30分。すぎたリンクは使えない',
+  `used_at` DATETIME COMMENT '使った日時：新しいパスワードにした日時。1回使ったリンクは使えない。NULL はまだ',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '申請した日時：メールを送った日時',
+  PRIMARY KEY (`reset_id`),
+  INDEX `idx_user_id` (`user_id`),
+  INDEX `idx_token_hash` (`token_hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='パスワード再発行テーブル';
 
 DROP TABLE IF EXISTS `contact_table`;
 CREATE TABLE `contact_table` (

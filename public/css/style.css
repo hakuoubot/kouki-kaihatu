@@ -495,7 +495,7 @@ div.set-item { cursor: default; }
 .room-side, .pc-nav, .chat-open { display: none; }
 @media (min-width: 960px) {
   .form-screen { max-width: 1040px; padding: 32px 32px 48px; }
-  #scr-login, #scr-signup { max-width: 480px; padding-top: 10vh; }
+  #scr-login, #scr-signup, #scr-forgot, #scr-reset { max-width: 480px; padding-top: 10vh; }
   #scr-settings, #scr-blocks, #scr-contact { max-width: 640px; }
   #scr-notice, #scr-friends, #scr-puzzle { max-width: 860px; }
   .card { padding: 20px; }
@@ -503,8 +503,8 @@ div.set-item { cursor: default; }
 
 
   /* 左のメニュー。ログイン・新規登録・キャラ作成・自習室の中では出さない */
-  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) { padding-left: 232px; }
-  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks]) .pc-nav { display: flex; }
+  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks],[data-scr=contact]) { padding-left: 232px; }
+  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks],[data-scr=contact]) .pc-nav { display: flex; }
   .pc-nav { position: fixed; top: 0; left: 0; bottom: 0; width: 232px; flex-direction: column; gap: 10px; padding: 24px 16px; background: var(--surface); border-right: 1px solid var(--border); z-index: 5; overflow-y: auto; }
   .pc-logo { padding: 0 4px 12px; }
   .pc-logo img { display: block; width: 100%; max-width: 190px; height: auto; }
@@ -867,3 +867,5 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .ct-done p { margin: 0; }
 .ct-done .ct-no { font-size: 20px; font-weight: 800; color: var(--primary); }
 .ct-meta .ct-no { font-variant-numeric: tabular-nums; }
+.su-note { margin: -4px 2px 0; }
+#rs-form label.col { display: flex; flex-direction: column; gap: 4px; } #rs-form label.col input { width: 100%; }

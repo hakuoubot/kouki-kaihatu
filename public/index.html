@@ -30,6 +30,46 @@
       <input id="li-pw" type="password" placeholder="パスワード" autocomplete="current-password">
       <button id="li-btn" class="btn">ログイン</button>
       <a href="#" id="to-signup">はじめての人は新規登録</a>
+      <a href="#" id="to-forgot" class="small">ログインID・パスワードを忘れたとき</a>
+    </section>
+  </main>
+
+  <!-- ログインID・パスワードを忘れたとき -->
+  <main id="scr-forgot" class="form-screen" hidden>
+    <h1>StudyNest</h1>
+    <section class="card" id="fg-ask">
+      <h2>ログインID・パスワードを忘れたとき</h2>
+      <p class="small">登録したメールアドレスに、ログインIDと、パスワードを作りなおすリンクを送ります。</p>
+      <input id="fg-mail" type="email" placeholder="登録したメールアドレス" autocomplete="email" inputmode="email" maxlength="254">
+      <button id="fg-btn" class="btn" type="button">メールを送る</button>
+      <p class="small">メールアドレスを登録していない人は、招待してくれた人（学校の先生など）に相談してください。</p>
+      <a href="#" class="to-login2">ログインにもどる</a>
+    </section>
+    <section class="card" id="fg-sent" hidden>
+      <h2>メールを確認してください</h2>
+      <p><b id="fg-sent-to"></b> が登録されていれば、ログインIDとパスワードを作りなおすリンクを送りました。</p>
+      <p class="small">リンクは30分だけ使えます。数分たってもとどかないときは、迷惑メールのフォルダも見てください。</p>
+      <a href="#" class="to-login2">ログインにもどる</a>
+    </section>
+  </main>
+
+  <!-- パスワードを作りなおす（メールのリンクから） -->
+  <main id="scr-reset" class="form-screen" hidden>
+    <h1>StudyNest</h1>
+    <form class="card" id="rs-form" novalidate>
+      <h2>パスワードを作りなおす</h2>
+      <p>ログインID: <b id="rs-id"></b></p>
+      <input type="text" autocomplete="username" id="rs-user" hidden>
+      <label class="col">新しいパスワード<input id="rs-pw" type="password" maxlength="64" autocomplete="new-password"></label>
+      <label class="col">新しいパスワード（もう一度）<input id="rs-pw2" type="password" maxlength="64" autocomplete="new-password"></label>
+      <p class="small">8文字以上で、英字と数字をまぜてください。</p>
+      <p class="err" id="rs-err" hidden></p>
+      <button class="btn" type="submit">このパスワードにする</button>
+    </form>
+    <section class="card" id="rs-bad" hidden>
+      <h2>このリンクは使えません</h2>
+      <p class="small" id="rs-bad-msg"></p>
+      <a href="#" class="to-login2">ログインにもどる</a>
     </section>
   </main>
 
@@ -41,6 +81,8 @@
       <input id="su-code" placeholder="合言葉（招待してくれた人に聞いてください）" autocomplete="off" hidden>
       <input id="su-id" placeholder="ログインID（ほかの人には見えません）" autocomplete="username">
       <input id="su-pw" type="password" placeholder="パスワード（8文字以上・英字と数字をまぜる）" maxlength="64" autocomplete="new-password">
+      <input id="su-mail" type="email" placeholder="メールアドレス（なくてもOK）" autocomplete="email" inputmode="email" maxlength="254">
+      <p class="small su-note">ログインIDやパスワードを忘れたときに、作りなおすメールを送ります。ほかの人には見えません。</p>
       <input id="su-user" placeholder="ユーザー名 @（半角4〜15文字）">
       <input id="su-nick" placeholder="なまえ（8文字まで・本名はNG）" maxlength="8">
       <select id="su-area"></select>
@@ -238,6 +280,7 @@
     <div class="set-list">
       <div class="set-item">ログインID<span class="v" id="st-login"></span></div>
       <div class="set-item">ユーザー名<span class="v" id="st-user"></span></div>
+      <button type="button" class="set-item" id="st-mail">メールアドレス<span class="v" id="st-mail-v"></span><span class="chev">›</span></button>
       <button type="button" class="set-item" id="st-pw">パスワードを変える<span class="chev">›</span></button>
     </div>
     <h2 class="st-h">安全</h2>
@@ -645,6 +688,20 @@
       <p class="err" id="pw-err" hidden></p>
       <button class="btn" type="submit">変える</button>
       <button class="btn ghost-s" type="button" id="pw-cancel">やめる</button>
+    </form>
+  </div>
+
+  <!-- メールアドレスを登録・変える -->
+  <div id="ml" class="dialog" hidden>
+    <form class="dialog-card report" id="ml-form" novalidate>
+      <h2>メールアドレス</h2>
+      <p class="small">ログインIDやパスワードを忘れたときに、作りなおすメールを送る先です。ほかの人には見えません。空にして保存すると消せます。</p>
+      <label class="col">メールアドレス<input id="ml-mail" type="email" maxlength="254" autocomplete="email" inputmode="email"></label>
+      <input type="text" autocomplete="username" id="ml-user" hidden>
+      <label class="col">いまのパスワード（本人か確かめます）<input id="ml-pw" type="password" maxlength="64" autocomplete="current-password"></label>
+      <p class="err" id="ml-err" hidden></p>
+      <button class="btn" type="submit">保存する</button>
+      <button class="btn ghost-s" type="button" id="ml-cancel">やめる</button>
     </form>
   </div>
 

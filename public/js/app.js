@@ -1,6 +1,6 @@
 // 画面の切りかえと、サーバーとのやりとり
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['login', 'signup', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'contact', 'notice', 'puzzle', 'quiz'];
+const SCREENS = ['login', 'signup', 'forgot', 'reset', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'contact', 'notice', 'puzzle', 'quiz'];
 const show = (id) => { document.body.dataset.scr = id; if (window.PcNav) PcNav.mark(id); SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
 let toastTimer;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 2400); }
@@ -29,13 +29,44 @@ $('to-signup').onclick = async (e) => {
     areas.map((a) => `<option value="${esc(a.area_code)}">${esc(a.area_name)}</option>`).join('');
 };
 $('to-login').onclick = (e) => { e.preventDefault(); show('login'); };
+// ログインID・パスワードを忘れたとき → 登録したメールに送る
+$('to-forgot').onclick = (e) => { e.preventDefault(); $('fg-ask').hidden = false; $('fg-sent').hidden = true; show('forgot'); $('fg-mail').focus(); };
+document.querySelectorAll('.to-login2').forEach((a) => (a.onclick = (e) => { e.preventDefault(); show('login'); }));
+$('fg-btn').onclick = async () => {
+  const email = $('fg-mail').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('メールアドレスを入れてください');
+  $('fg-btn').disabled = true;
+  try { await api('/forgot', { email }); $('fg-sent-to').textContent = email; $('fg-ask').hidden = true; $('fg-sent').hidden = false; }
+  catch (e) { toast(e.message); } finally { $('fg-btn').disabled = false; }
+};
+// メールのリンク（/?reset=…）から開いたとき
+async function openReset(token) {
+  history.replaceState(null, '', '/'); // リンクの文字列をアドレス欄に残さない
+  show('reset'); $('rs-form').hidden = true; $('rs-bad').hidden = true;
+  try {
+    const r = await api('/forgot/check?token=' + encodeURIComponent(token));
+    $('rs-id').textContent = r.loginId; $('rs-user').value = r.loginId; $('rs-form').hidden = false; $('rs-pw').focus();
+  } catch (e) { $('rs-bad-msg').textContent = e.message; $('rs-bad').hidden = false; }
+  $('rs-form').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const fail = (m) => { $('rs-err').textContent = m; $('rs-err').hidden = false; };
+    const pw = $('rs-pw').value;
+    if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return fail('8文字以上で、英字と数字をまぜてください');
+    if (pw !== $('rs-pw2').value) return fail('2つのパスワードが一致しません');
+    try {
+      const r = await api('/forgot/reset', { token, password: pw });
+      $('li-id').value = r.loginId; $('li-pw').value = ''; show('login'); $('li-pw').focus();
+      toast('パスワードを作りなおしました。新しいパスワードでログインしてください');
+    } catch (e) { fail(e.message); }
+  };
+}
 $('li-btn').onclick = async () => {
   try { await enter(await api('/login', { loginId: $('li-id').value, password: $('li-pw').value })); } catch (e) { toast(e.message); }
 };
 $('su-btn').onclick = async () => {
   try {
     await enter(await api('/signup', {
-      loginId: $('su-id').value, password: $('su-pw').value, username: $('su-user').value,
+      loginId: $('su-id').value, password: $('su-pw').value, email: $('su-mail').value, username: $('su-user').value,
       nickname: $('su-nick').value, areaCode: $('su-area').value,
       parentConsent: $('su-parent').checked, termsAgreed: $('su-terms').checked, code: $('su-code').value,
     }));
@@ -495,6 +526,8 @@ document.addEventListener('visibilitychange', () => {
   if (visible && awaySince) { awayMs += Date.now() - awaySince; awaySince = null; tick(); }
 });
 
-api('/me').then(enter).catch(() => show('login'));
+const resetToken = new URLSearchParams(location.search).get('reset');
+if (resetToken) openReset(resetToken);
+else api('/me').then(enter).catch(() => show('login'));
 placeChat();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
