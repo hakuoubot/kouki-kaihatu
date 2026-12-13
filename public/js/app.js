@@ -86,16 +86,36 @@ async function openLobby() {
   $('today-min').textContent = today.minutes;
   $('today-tk').textContent = today.tickets;
   if (typeof Notice !== 'undefined') Notice.refresh(); // お知らせの赤い数字と、重要なお知らせのポップアップ
-  // 公式の部屋と、みんなが作った部屋を見出しで分ける（公式が先に届く）
-  const heads = { true: '<li class="rl-head off">公式の部屋</li>', false: '<li class="rl-head">みんなが作った部屋</li>' };
-  $('room-list').innerHTML = rooms.map((r, i) => `${i === 0 || rooms[i - 1].official !== r.official ? heads[r.official] : ''}
-    <li class="${r.official ? 'official' : 'user-made'} ${r.mine ? 'has-del' : ''}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
+  if (!roomCats) roomCats = (await api('/rooms/options')).categories; // カテゴリの一覧（部屋を作る画面と同じ）
+  lobbyRooms = rooms;
+  renderRooms();
+}
+// 部屋一覧を書く。みんなが作った部屋は、えらんだカテゴリの部屋だけ出す（公式の部屋はいつも出す）
+let lobbyRooms = [], roomCats = null, roomCat = 'すべて';
+function renderRooms() {
+  const rooms = lobbyRooms;
+  const official = rooms.filter((r) => r.official), made = rooms.filter((r) => !r.official);
+  if (roomCat !== 'すべて' && !roomCats.includes(roomCat)) roomCat = 'すべて';
+  const shown = made.filter((r) => roomCat === 'すべて' || r.category === roomCat);
+  const card = (r) => `<li class="${r.official ? 'official' : 'user-made'} ${r.mine ? 'has-del' : ''}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
       <button class="room" data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}">
       ${r.official ? '' : `<span class="num">${r.here}人</span>`}
       ${r.official ? '<span class="badge off">★ 公式</span>' : ''}${r.mine ? '<span class="badge mine">自分の部屋</span>' : ''}${r.visibility === 'code' ? '<span class="badge lock">コード</span>' : ''}${r.visibility === 'friends' ? `<span class="badge fri">${r.owner_name ? esc(r.owner_name) + 'さんの部屋' : '友だちの部屋'}</span>` : ''}<b>${esc(r.room_name)}</b>
       ${r.maker ? `<span class="maker">${esc(r.maker)}さんが作った部屋</span>` : ''}
       <span class="desc">${r.description && !r.official ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code ? ` ・ コード <span class="code">${esc(r.room_code)}</span>` : ''}</span>
-    </button>${r.mine ? `<button class="del" type="button" data-del="${r.room_id}" aria-label="${esc(r.room_name)}を消す">消す</button>` : ''}</li>`).join('');
+    </button>${r.mine ? `<button class="del" type="button" data-del="${r.room_id}" aria-label="${esc(r.room_name)}を消す">消す</button>` : ''}</li>`;
+  // カテゴリのボタン。部屋の数も出す（0の部屋のカテゴリもえらべる）
+  const n = (c) => (c === 'すべて' ? made.length : made.filter((r) => r.category === c).length);
+  const chips = `<li class="rl-cats" role="group" aria-label="カテゴリでしぼりこむ">${['すべて', ...roomCats].map((c) =>
+    `<button type="button" data-cat="${esc(c)}" class="${c === roomCat ? 'on' : ''}" aria-pressed="${c === roomCat}">${esc(c)}<span>${n(c)}</span></button>`).join('')}</li>`;
+  $('room-list').innerHTML = (official.length ? '<li class="rl-head off">公式の部屋</li>' + official.map(card).join('') : '')
+    + '<li class="rl-head">みんなが作った部屋</li>' + chips
+    + (shown.length ? shown.map(card).join('')
+      : `<li class="rl-empty">${roomCat === 'すべて' ? 'まだだれも部屋を作っていません。' : `「${esc(roomCat)}」の部屋はまだありません。`}<br>「＋ 部屋を作る」から作れます</li>`);
+  $('room-list').querySelectorAll('.rl-cats button').forEach((b) => (b.onclick = () => {
+    roomCat = b.dataset.cat; renderRooms();
+    const on = $('room-list').querySelector('.rl-cats button.on'); if (on) on.focus();
+  }));
   $('room-list').querySelectorAll('button.room').forEach((b) => (b.onclick = () => openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor)));
   // 「消す」→ 画面の真ん中に確認を出す
   $('room-list').querySelectorAll('button[data-del]').forEach((b) => (b.onclick = async () => {
