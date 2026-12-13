@@ -257,7 +257,7 @@
       <button type="button" class="set-item" data-doc="terms">利用規約<span class="chev">›</span></button>
       <button type="button" class="set-item" data-doc="privacy">プライバシーポリシー<span class="chev">›</span></button>
       <button type="button" class="set-item" id="st-contact">お問い合わせ<span class="ct-right"><span data-ct-new hidden>返事がとどいています</span><span class="ct-dot" data-ct-dot hidden></span><span class="chev">›</span></span></button>
-      <div class="set-item">バージョン<span class="v">0.1.0</span></div>
+      <div class="set-item">バージョン<span class="v" id="st-ver">0.1.0</span></div>
     </div>
     <div class="set-list">
       <button type="button" class="set-item" id="st-logout">ログアウト</button>
@@ -277,18 +277,32 @@
   <main id="scr-contact" class="form-screen" hidden>
     <button type="button" class="backbtn" id="ct-back">‹ 設定</button>
     <h2>お問い合わせ</h2>
-    <p class="small">こまったこと、まちがい、「こうしてほしい」を運営に送れます。返事はこの画面にとどきます（返事にはしばらくかかることがあります）。</p>
+    <p class="small">こまったこと、まちがい、「こうしてほしい」を運営に送れます。返事はこの画面にとどきます。</p>
     <form id="ct-form" class="card ct-form" novalidate>
       <fieldset class="ct-cats"><legend>どんなこと？</legend><div id="ct-cats" class="gl-chips"></div></fieldset>
-      <p class="small ct-hint" id="ct-hint"></p>
-      <label for="ct-body"><b>内容</b>（10〜1000文字）</label>
-      <textarea id="ct-body" maxlength="1000" rows="6" placeholder="いつ・どの画面で・何をしたら・どうなったか を書いてもらえると早く直せます"></textarea>
-      <div class="ct-count"><span id="ct-n">0</span> / 1000</div>
-      <p class="small ct-warn">本名・学校名・住所・電話番号・SNSのIDは書かないでください。</p>
-      <label class="ct-dev"><input type="checkbox" id="ct-dev" checked> 端末の情報（ブラウザの種類・画面の大きさ）もいっしょに送る</label>
-      <p class="err" id="ct-err" hidden></p>
-      <button type="submit" class="btn" id="ct-send">送る</button>
+      <div id="ct-faq" class="ct-faq" hidden>
+        <b>よくある質問</b>
+        <div id="ct-faq-list"></div>
+        <button type="button" class="btn sub" id="ct-go">解決しないので、運営に送る</button>
+      </div>
+      <div id="ct-write" class="ct-write" hidden>
+        <p class="small ct-hint" id="ct-hint"></p>
+        <label for="ct-body"><b>内容</b>（10〜1000文字）</label>
+        <textarea id="ct-body" maxlength="1000" rows="6" placeholder="いつ・どの画面で・何をしたら・どうなったか を書いてもらえると早く直せます"></textarea>
+        <div class="ct-count"><span id="ct-n">0</span> / 1000</div>
+        <p class="small ct-warn">本名・学校名・住所・電話番号・SNSのIDは書かないでください。</p>
+        <label class="ct-dev"><input type="checkbox" id="ct-dev" checked> 端末の情報（ブラウザの種類・画面の大きさ・アプリの版）もいっしょに送る</label>
+        <p class="small">返事には数日かかることがあります。土日や休みの日は、もう少しかかります。</p>
+        <p class="err" id="ct-err" hidden></p>
+        <button type="submit" class="btn" id="ct-send">送る</button>
+      </div>
     </form>
+    <div id="ct-done" class="card ct-done" hidden>
+      <b>送りました</b>
+      <p>受付番号 <span class="ct-no" id="ct-done-no"></span></p>
+      <p class="small">返事はこの画面の「送ったお問い合わせ」にとどきます。とどいたら ⚙ 設定 に赤い点がつきます。同じことを何度も送らなくてだいじょうぶです。</p>
+      <button type="button" class="btn ghost-s" id="ct-again">べつのことを送る</button>
+    </div>
     <h2 class="st-h">送ったお問い合わせ</h2>
     <div id="ct-list" class="ct-list"></div>
   </main>

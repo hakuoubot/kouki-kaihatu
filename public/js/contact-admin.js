@@ -22,7 +22,7 @@
     ul.innerHTML = list.map((c) => `
       <li class="adm-card" data-id="${c.id}">
         <div class="ca-head">
-          <span class="ca-st ${c.status}">${ST[c.status]}</span><span class="ca-cat">${esc(c.category)}</span>
+          <span class="small">#${String(c.id).padStart(5, "0")}</span><span class="ca-st ${c.status}">${ST[c.status]}</span><span class="ca-cat">${esc(c.category)}</span>
           <b>${esc(c.nickname)}</b> <span class="small">@${esc(c.username)}${c.areaName ? ' ・' + esc(c.areaName) : ''}${c.deleted ? ' ・退会した人' : ''}</span>
           <span class="small ca-when">${esc(when(c.createdAt))}</span>
         </div>

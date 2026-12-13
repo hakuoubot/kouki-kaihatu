@@ -856,3 +856,14 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .ct-reply b { color: var(--primary); font-size: 13px; }
 .ct-reply p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 0; font-size: 14px; }
 .ct-newtag { background: #E53935; color: #fff; font-size: 10px; border-radius: 999px; padding: 1px 6px; margin-left: 6px; }
+.ct-faq { display: flex; flex-direction: column; gap: 6px; }
+.ct-q { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 0 12px; }
+.ct-q summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 10px 0; }
+.ct-q p { margin: 0 0 10px; font-size: 14px; }
+.ct-faq .btn { margin-top: 4px; }
+.ct-write { display: flex; flex-direction: column; gap: 10px; }
+.ct-write[hidden] { display: none; }
+.ct-done { background: #fff; border: 2px solid var(--primary); margin: 12px 0; }
+.ct-done p { margin: 0; }
+.ct-done .ct-no { font-size: 20px; font-weight: 800; color: var(--primary); }
+.ct-meta .ct-no { font-variant-numeric: tabular-nums; }
