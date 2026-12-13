@@ -94,7 +94,7 @@ async function openLobby() {
       <span class="num">${r.here}人</span>
       ${r.official ? '<span class="badge off">★ 公式</span>' : ''}${r.mine ? '<span class="badge mine">自分の部屋</span>' : ''}${r.visibility === 'code' ? '<span class="badge lock">コード</span>' : ''}${r.visibility === 'friends' ? `<span class="badge fri">${r.owner_name ? esc(r.owner_name) + 'さんの友だちだけ' : '友だちだけ'}</span>` : ''}<b>${esc(r.room_name)}</b>
       ${r.maker ? `<span class="maker">${esc(r.maker)}さんが作った部屋</span>` : ''}
-      <span class="desc">${r.description ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code ? ` ・ コード <span class="code">${esc(r.room_code)}</span>` : ''}</span>
+      <span class="desc">${r.description && !r.official ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code ? ` ・ コード <span class="code">${esc(r.room_code)}</span>` : ''}</span>
     </button>${r.mine ? `<button class="del" type="button" data-del="${r.room_id}" aria-label="${esc(r.room_name)}を消す">消す</button>` : ''}</li>`).join('');
   $('room-list').querySelectorAll('button.room').forEach((b) => (b.onclick = () => openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor)));
   $('room-list').querySelectorAll('button[data-del]').forEach((b) => (b.onclick = async () => {
