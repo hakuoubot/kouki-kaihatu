@@ -45,6 +45,8 @@ const shape = (r, userId) => ({
   owner_name: r.visibility === 'friends' && r.owner_user_id !== userId ? r.owner_name : undefined, // 友だちの部屋は「〇〇さんの部屋」と出す
   // みんなが作った部屋は、作った人の名前を出す（公式・自分の部屋・友だちだけの部屋はのぞく）
   maker: r.room_type !== 'official' && !!r.owner_user_id && r.owner_user_id !== userId && r.visibility !== 'friends' && r.room_type !== 'anonymous' ? r.owner_name : undefined,
+  joined: !!r.joined, // 一回でも入ったことがある（room_member_table にいる）
+  friend: !!r.is_friend, // 友だちが作った部屋
   ...live.count(r.room_id),
 });
 
@@ -55,11 +57,14 @@ router.get('/rooms', async (req, res) => {
   const uid = req.session.userId;
   const fids = await friends.friendIds(uid);
   const [rows] = await db.query(
-    `SELECT r.*, o.nickname AS owner_name FROM room_table r LEFT JOIN user_table o ON o.user_id = r.owner_user_id
+    `SELECT r.*, o.nickname AS owner_name,
+        EXISTS (SELECT 1 FROM room_member_table m WHERE m.room_id = r.room_id AND m.user_id = ?) AS joined,
+        r.owner_user_id IN (?) AS is_friend
+      FROM room_table r LEFT JOIN user_table o ON o.user_id = r.owner_user_id
       WHERE (r.visibility = 'public' OR r.owner_user_id = ?
          OR (r.visibility = 'code' AND EXISTS (SELECT 1 FROM room_member_table m WHERE m.room_id = r.room_id AND m.user_id = ?))
          OR (r.visibility = 'friends' AND r.owner_user_id IN (?)))
-      ORDER BY (r.room_type = 'official' OR r.owner_user_id IS NULL OR r.owner_user_id = 0) DESC, r.room_id`, [uid, uid, fids.length ? fids : [0]]);
+      ORDER BY (r.room_type = 'official' OR r.owner_user_id IS NULL OR r.owner_user_id = 0) DESC, r.room_id`, [uid, fids.length ? fids : [-1], uid, uid, fids.length ? fids : [-1]]);
   res.json(rows.map((r) => shape(r, uid)));
 });
 
