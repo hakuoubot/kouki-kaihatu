@@ -491,6 +491,19 @@
     </form>
   </div>
 
+  <!-- 部屋をさがす（みんなが入れる部屋をカテゴリで見つける） -->
+  <div id="find" class="dialog" hidden>
+    <div class="dialog-card find" role="dialog" aria-modal="true" aria-labelledby="find-title">
+      <h2 id="find-title">部屋をさがす</h2>
+      <form id="find-form" class="find-form">
+        <select id="find-cat" aria-label="カテゴリ"></select>
+        <button type="submit" class="btn find-go">検索</button>
+      </form>
+      <ul id="find-list" class="room-list find-list"></ul>
+      <button type="button" id="find-close" class="btn ghost-s">とじる</button>
+    </div>
+  </div>
+
   <!-- 部屋を作る -->
   <div id="create" class="dialog" hidden>
     <form class="dialog-card report" id="create-form">
