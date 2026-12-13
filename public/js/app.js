@@ -102,7 +102,7 @@ async function openLobby() {
 
 // ---------- 部屋を作る・ルームコードで入る ----------
 const THEME_NAMES = { classic: 'いまの部屋', aizu: '会津の雪の夜', washitsu: '和室', library: '図書館', cafe: 'カフェ', attic: '屋根裏',
-  school: '夜の教室', train: '只見線の車内', rooftop: '屋上の星空', spring: '春の桜' };
+  school: '夜の教室', train: '只見線の車内', rooftop: '屋上の星空', spring: '春の桜', cozy: 'おうちの部屋' };
 const FLOOR_NAMES = { '': '内装のまま', planks: 'フローリング', parquet: '寄木', stone: '石のタイル', hex: '六角タイル', checker: '白黒の市松',
   carpet: 'じゅうたん', rug: '丸いラグ', concrete: 'コンクリート', grass: '芝生' };
 let previewing = false;

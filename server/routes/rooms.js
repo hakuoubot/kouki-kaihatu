@@ -17,7 +17,7 @@ router.use((req, res, next) => {
 });
 
 // public/js/room.js にある内装と床（ここにない名前は受けつけない）
-const THEMES = ['classic', 'aizu', 'washitsu', 'library', 'cafe', 'attic', 'school', 'train', 'rooftop', 'spring'];
+const THEMES = ['classic', 'aizu', 'washitsu', 'library', 'cafe', 'attic', 'school', 'train', 'rooftop', 'spring', 'cozy'];
 const FLOORS = ['planks', 'parquet', 'stone', 'hex', 'checker', 'carpet', 'rug', 'concrete', 'grass'];
 const CATEGORIES = ['地域', '受験', 'テスト前', '資格', '進路', '生活', 'クラス・部活'];
 const VISIBILITIES = ['public', 'code', 'friends']; // friends = 作った人の友だちだけ
