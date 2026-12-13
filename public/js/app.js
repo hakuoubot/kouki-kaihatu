@@ -264,6 +264,8 @@ function connect() {
     names = new Map(s.members.map((m) => [m.userId, m.nickname]));
     const seated = s.members.filter((m) => m.seat != null).length;
     // 人が多くて号室に分かれているときは「2号室」と出す（チャットは部屋全体でつながっている）
+    // はじめての人にだけ、座り方を1行で出す（一度座ったら、もう出さない）
+    $('hint').hidden = !!seatedAt || localStorage.getItem('sn_sat') === '1';
     $('room-count').textContent = (s.shards > 1 ? `${s.shard}号室 ・ ` : '') + `${s.members.length}人 ・ 勉強中${seated}`;
     $('room-count').title = s.shards > 1 ? `人が多いので${s.shards}つに分かれています（部屋全体で${s.total}人）。チャットは全体でつながっています` : '';
     renderSide(s.members);
@@ -277,7 +279,7 @@ function connect() {
     Room.setState(roomMembers, me.userId);
   });
   socket.on('sat', () => {
-    seatedAt = Date.now(); awayMs = 0; awaySince = null; setSeated(true); toast('着席しました。タイマーが動きはじめます');
+    seatedAt = Date.now(); awayMs = 0; awaySince = null; setSeated(true); localStorage.setItem('sn_sat', '1'); $('hint').hidden = true; toast('着席しました。タイマーが動きはじめます');
     // 教科・内容は、立ち上がったあとの「勉強の記録」で書く
   });
   socket.on('result', (r) => {
