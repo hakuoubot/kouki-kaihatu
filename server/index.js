@@ -62,6 +62,7 @@ app.use('/api', require('./routes/avatar'));
 app.use('/api', require('./routes/profile'));
 app.use('/api', require('./routes/icon')); // 丸アイコン（キャラの顔・なし・写真）と写真の通報
 app.use('/api', require('./routes/friends'));
+app.use('/api', require('./routes/push')); // プッシュ通知の登録と、友だちへの「もどってきて」
 app.use('/api', require('./routes/timeline')); // 記録の教科・タイムライン（同じ目標の人・友だち）・がんばれ
 app.use('/api', require('./routes/notices')); // お知らせ
 app.use('/api', require('./routes/gacha'));

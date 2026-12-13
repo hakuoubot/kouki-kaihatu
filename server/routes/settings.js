@@ -14,7 +14,7 @@ const avatarLib = require('../avatar');
 
 const router = express.Router();
 const need = (req, res, next) => (req.session.userId ? next() : res.status(401).json({ error: 'ログインしていません' }));
-const NOTIFY = { friend: 'notify_friend', cheer: 'notify_cheer', event: 'notify_event' };
+const NOTIFY = { friend: 'notify_friend', cheer: 'notify_cheer', event: 'notify_event', comeback: 'notify_comeback' };
 
 // いまのパスワードを5回まちがえたら、15分は変更・退会できない（なりすまし対策。サーバーのメモリで数える）
 const pwFails = new Map();
@@ -32,12 +32,12 @@ async function checkPassword(userId, password) {
 router.get('/settings', need, async (req, res) => {
   const uid = req.session.userId;
   const [[u]] = await db.query(
-    `SELECT login_id, username, email, notify_friend, notify_cheer, notify_event, share_timeline FROM user_table WHERE user_id = ?`, [uid]);
+    `SELECT login_id, username, email, notify_friend, notify_cheer, notify_event, notify_comeback, share_timeline FROM user_table WHERE user_id = ?`, [uid]);
   if (!u) return res.status(404).json({ error: 'ユーザーが見つかりません' });
   const [[b]] = await db.query('SELECT COUNT(*) AS n FROM block_table WHERE blocker_user_id = ?', [uid]);
   res.json({
     loginId: u.login_id, username: u.username, email: u.email || '', blockCount: Number(b.n), shareTimeline: !!u.share_timeline,
-    notify: { friend: !!u.notify_friend, cheer: !!u.notify_cheer, event: !!u.notify_event },
+    notify: { friend: !!u.notify_friend, cheer: !!u.notify_cheer, event: !!u.notify_event, comeback: !!u.notify_comeback },
   });
 });
 
@@ -97,13 +97,13 @@ router.post('/settings/delete', need, async (req, res) => {
       `UPDATE user_table SET is_deleted = TRUE, deleted_at = NOW(),
          login_id = CONCAT('~deleted~', user_id), email = NULL, username = CONCAT('~d', user_id), nickname = '退会した人',
          bio = NULL, password_hash = '!', show_town = FALSE, share_timeline = FALSE,
-         notify_friend = FALSE, notify_cheer = FALSE, notify_event = FALSE, icon_type = 0
+         notify_friend = FALSE, notify_cheer = FALSE, notify_event = FALSE, notify_comeback = FALSE, icon_type = 0
        WHERE user_id = ?`, [uid]);
     await conn.query(
       `UPDATE friend_table SET status = 3, responded_at = NOW() WHERE status IN (1, 2) AND (from_user_id = ? OR to_user_id = ?)`, [uid, uid]);
     await conn.query('DELETE FROM block_table WHERE blocker_user_id = ? OR blocked_user_id = ?', [uid, uid]);
     await conn.query('DELETE FROM cheer_table WHERE from_user_id = ?', [uid]); // 送った「がんばれ」
-    for (const t of ['avatar_table', 'user_skin_table', 'wallet_table', 'user_goal_table', 'room_member_table', 'notice_read_table', 'user_icon_table', 'password_reset_table']) {
+    for (const t of ['avatar_table', 'user_skin_table', 'wallet_table', 'user_goal_table', 'room_member_table', 'notice_read_table', 'user_icon_table', 'password_reset_table', 'push_subscription_table']) {
       await conn.query(`DELETE FROM ${t} WHERE user_id = ?`, [uid]);
     }
     // 自分が作った部屋（公式の部屋は運営のものなので残す）
