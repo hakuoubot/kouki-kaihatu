@@ -4,6 +4,8 @@
 //  POST /api/contacts            送る {category, body, device, mailReply}
 //  GET  /api/contacts            自分が送ったもの（新しい順）と、まだ読んでいない返事の数
 //  POST /api/contacts/read       返事を読んだしるし（お問い合わせの画面を開いたとき）
+//  POST /api/contacts/guest      ログインできない人がログイン画面から送る {category, body, email, loginId, device}
+//                                返事は email にメールで送る（user_id = 0 で保存）
 //  GET  /api/admin/contacts      ?status=new|doing|done|all
 //  POST /api/admin/contacts/:id  {reply, status, note}
 //  GET  /api/admin/users/find?q=           ログインIDか @ユーザー名 で1人さがす（パスワードの作りなおし用）
@@ -70,6 +72,36 @@ router.post('/contacts/read', need, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// ---------- ログイン前（ログイン画面の「ログインできないときのお問い合わせ」） ----------
+const GUEST_CATEGORIES = ['ログインできない', '新規登録できない', 'その他'];
+const GUEST_PER_IP = 3;     // 同じ場所（IP）から1時間に3件まで
+const GUEST_PER_MAIL = 3;   // 同じメールアドレスから1日に3件まで
+const guestHits = new Map(); // ip -> 送った時刻のリスト
+// ログインが必要なルートより前に置く（server/index.js）
+const guestRouter = express.Router();
+guestRouter.post('/contacts/guest', wrap(async (req, res) => {
+  const b = req.body || {};
+  if (b.website) return res.json({ id: 0 }); // 人には見えない入力欄に何か入っていたら、ロボットとみなして保存しない
+  if (!GUEST_CATEGORIES.includes(b.category)) throw bad('種類をえらんでください');
+  const email = String(b.email || '').trim().toLowerCase();
+  if (!mail.isEmail(email)) throw bad('返事を送るメールアドレスを、正しく入れてください');
+  const body = String(b.body || '').replace(/\r\n/g, '\n').trim();
+  if (body.length < 10) throw bad('内容は10文字以上で書いてください');
+  if (body.length > 1000) throw bad('内容は1000文字までです');
+  const loginId = String(b.loginId || '').trim().slice(0, 64) || null;
+  const device = b.device ? String(b.device).slice(0, 255) : null;
+  const now = Date.now(), hits = (guestHits.get(req.ip) || []).filter((t) => now - t < 3600000);
+  if (hits.length >= GUEST_PER_IP) throw bad('たくさん送られたので、1時間ほど待ってください', 429);
+  const [[n]] = await db.query(
+    'SELECT COUNT(*) AS n FROM contact_table WHERE user_id = 0 AND guest_email = ? AND created_at >= NOW() - INTERVAL 1 DAY', [email]);
+  if (Number(n.n) >= GUEST_PER_MAIL) throw bad(`同じメールアドレスからは1日${GUEST_PER_MAIL}件までです。返事を待ってください`, 429);
+  hits.push(now); guestHits.set(req.ip, hits);
+  const [r] = await db.query(
+    "INSERT INTO contact_table (user_id, category, body, device, mail_reply, status, guest_email, guest_login_id) VALUES (0, ?, ?, ?, TRUE, 'new', ?, ?)",
+    [b.category, body, device, email, loginId]);
+  res.json({ id: r.insertId });
+}));
+
 // ---------- 管理者 ----------
 // GET /api/admin/contacts
 router.get('/admin/contacts', needAdmin, wrap(async (req, res) => {
@@ -77,9 +109,11 @@ router.get('/admin/contacts', needAdmin, wrap(async (req, res) => {
   const [rows] = await db.query(
     `SELECT c.contact_id AS id, c.category, c.body, c.device, c.status, c.reply, c.replied_at AS repliedAt,
             c.read_at AS readAt, c.admin_note AS note, c.mail_reply AS mailReply, c.created_at AS createdAt,
-            u.user_id AS userId, u.nickname, u.username, u.is_deleted AS deleted, a.area_name AS areaName
-       FROM contact_table c JOIN user_table u ON u.user_id = c.user_id
+            u.user_id AS userId, u.nickname, u.username, u.is_deleted AS deleted, a.area_name AS areaName,
+            c.guest_email AS guestEmail, c.guest_login_id AS guestLoginId, g.user_id AS guestMatch
+       FROM contact_table c LEFT JOIN user_table u ON u.user_id = c.user_id AND c.user_id <> 0
        LEFT JOIN area_table a ON a.area_code = u.area_code
+       LEFT JOIN user_table g ON c.user_id = 0 AND g.login_id = c.guest_login_id AND g.is_deleted = FALSE
       ${st ? 'WHERE c.status = ?' : ''}
       ORDER BY FIELD(c.status, 'new', 'doing', 'done'), c.contact_id DESC LIMIT 200`, st ? [st] : []);
   const [cnt] = await db.query('SELECT status, COUNT(*) AS n FROM contact_table GROUP BY status');
@@ -87,11 +121,11 @@ router.get('/admin/contacts', needAdmin, wrap(async (req, res) => {
   cnt.forEach((r) => (counts[r.status] = Number(r.n)));
   res.json({
     contacts: rows.map((r) => ({
-      ...r, deleted: !!r.deleted, mailReply: !!r.mailReply, repliedAt: iso(r.repliedAt), readAt: iso(r.readAt), createdAt: iso(r.createdAt),
+      ...r, guest: !r.userId, guestMatch: !!r.guestMatch, deleted: !!r.deleted, mailReply: !!r.mailReply, repliedAt: iso(r.repliedAt), readAt: iso(r.readAt), createdAt: iso(r.createdAt),
       // 返事のあとに読んだか
       seen: !!(r.reply && r.readAt && r.repliedAt && new Date(r.readAt) >= new Date(r.repliedAt)),
     })),
-    counts, categories: CATEGORIES,
+    counts, categories: [...CATEGORIES, ...GUEST_CATEGORIES],
   });
 }));
 
@@ -99,7 +133,8 @@ router.get('/admin/contacts', needAdmin, wrap(async (req, res) => {
 router.post('/admin/contacts/:id', needAdmin, wrap(async (req, res) => {
   const id = Number(req.params.id), b = req.body || {};
   const [[c]] = await db.query(
-    'SELECT c.user_id, c.reply, c.category, c.mail_reply, u.email, u.nickname FROM contact_table c JOIN user_table u ON u.user_id = c.user_id WHERE c.contact_id = ?', [id]);
+    `SELECT c.user_id, c.reply, c.category, c.mail_reply, COALESCE(u.email, c.guest_email) AS email, COALESCE(u.nickname, 'お問い合わせをくださった方') AS nickname
+       FROM contact_table c LEFT JOIN user_table u ON u.user_id = c.user_id AND c.user_id <> 0 WHERE c.contact_id = ?`, [id]);
   if (!c) throw bad('お問い合わせが見つかりません', 404);
   const reply = b.reply == null ? c.reply : String(b.reply).replace(/\r\n/g, '\n').trim() || null;
   if (reply && reply.length > 1000) throw bad('返事は1000文字までです');
@@ -113,20 +148,25 @@ router.post('/admin/contacts/:id', needAdmin, wrap(async (req, res) => {
      WHERE contact_id = ?`,
     [status, reply, ...(changed ? [req.session.userId] : []), ...(note !== undefined ? [note] : []), id]);
   // 返事を書いた・直したときは、アプリを開いている本人に知らせる
-  if (changed && reply && live.io) live.io.to(`user:${c.user_id}`).emit('contact_reply', {});
+  if (changed && reply && live.io && c.user_id) live.io.to(`user:${c.user_id}`).emit('contact_reply', {});
   // 送った人が「メールにも送る」にしていたら、返事をメールでも送る。
   // 保護者のアドレスのこともあるので、問い合わせの内容は入れない（返事だけ）
   let mailed = false;
   if (changed && reply && c.mail_reply && c.email) {
     const no = '#' + String(id).padStart(5, '0');
     try {
+      const guest = !c.user_id; // ログイン画面から送った人（アプリでは返事を読めない）
       await mail.send(c.email, `【StudyNest】お問い合わせ ${no} への返事`,
-        `${c.nickname} さん\n\nStudyNest のお問い合わせ（受付番号 ${no}・${c.category}）に運営から返事がありました。\n\n` +
-        `---\n${reply}\n---\n\nアプリの 設定 → お問い合わせ でも見られます。\nこのメールには返信できません。続きはアプリのお問い合わせから送ってください。\n\nStudyNest 運営`);
+        `${guest ? '' : c.nickname + ' さん\n\n'}StudyNest のお問い合わせ（受付番号 ${no}・${c.category}）に運営から返事がありました。\n\n` +
+        `---\n${reply}\n---\n\n` +
+        (guest
+          ? `このメールには返信できません。続きは、ログイン画面の「ログインできないときのお問い合わせ」から、受付番号 ${no} を書いて送ってください。`
+          : `アプリの 設定 → お問い合わせ でも見られます。\nこのメールには返信できません。続きはアプリのお問い合わせから送ってください。`) +
+        `\n\nStudyNest 運営`);
       mailed = true;
     } catch (e) { console.error('返事のメールを送れませんでした', e.message); }
   }
-  res.json({ ok: true, mailed });
+  res.json({ ok: true, mailed, mailFailed: !!(changed && reply && c.mail_reply && c.email && !mailed) });
 }));
 
 // ---------- 管理者: パスワードの作りなおし（メールを登録していない人用） ----------
@@ -165,3 +205,5 @@ router.post('/admin/users/:id/temp-password', needAdmin, wrap(async (req, res) =
 }));
 
 module.exports = router;
+module.exports.guestRouter = guestRouter;
+module.exports.__guestHits = guestHits; // 自動テストで制限をリセットするため
