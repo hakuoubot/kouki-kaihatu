@@ -115,6 +115,7 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .room-list .rl-head { list-style: none; font-size: 13px; font-weight: 700; color: var(--sub); margin: 6px 2px -2px; display: flex; align-items: center; gap: 6px; }
 .room-list .rl-head.off { color: #A57A00; }
 .room-list .rl-head.off::before { content: '★'; }
+.room-list li.official .desc { display: none; } /* 公式の部屋は名前だけ（人数・席数は出さない） */
 .room-list .maker { display: block; font-size: 12px; color: var(--sub); margin-top: 4px; }
 .room-list .badge.mine { background: #333; color: #fff; }
 .room-list .badge.lock { background: var(--surface); color: var(--sub); }

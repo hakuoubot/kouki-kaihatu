@@ -91,7 +91,7 @@ async function openLobby() {
   $('room-list').innerHTML = rooms.map((r, i) => `${i === 0 || rooms[i - 1].official !== r.official ? heads[r.official] : ''}
     <li class="${r.official ? 'official' : 'user-made'} ${r.mine ? 'has-del' : ''}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
       <button class="room" data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}">
-      <span class="num">${r.here}人</span>
+      ${r.official ? '' : `<span class="num">${r.here}人</span>`}
       ${r.official ? '<span class="badge off">★ 公式</span>' : ''}${r.mine ? '<span class="badge mine">自分の部屋</span>' : ''}${r.visibility === 'code' ? '<span class="badge lock">コード</span>' : ''}${r.visibility === 'friends' ? `<span class="badge fri">${r.owner_name ? esc(r.owner_name) + 'さんの友だちだけ' : '友だちだけ'}</span>` : ''}<b>${esc(r.room_name)}</b>
       ${r.maker ? `<span class="maker">${esc(r.maker)}さんが作った部屋</span>` : ''}
       <span class="desc">${r.description && !r.official ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code ? ` ・ コード <span class="code">${esc(r.room_code)}</span>` : ''}</span>
