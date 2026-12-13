@@ -10,7 +10,7 @@ const stats = require('../stats');
 
 const router = express.Router();
 const need = (req, res, next) => (req.session.userId ? next() : res.status(401).json({ error: 'ログインしていません' }));
-const GRADES = [1, 2, 3, 4, 9]; // 1=高1 2=高2 3=高3 4=中学生 9=その他
+const GRADES = require('../../public/js/grades.js').CODES; // 学年の番号（public/js/grades.js）
 const NAME_MAX = 8, BIO_MAX = 30, GOAL_MAX = 22;
 const adminNames = () => new Set((process.env.ADMIN_USERNAMES || '').split(',').map((s) => s.trim()).filter(Boolean));
 
