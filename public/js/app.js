@@ -98,19 +98,12 @@ async function openLobby() {
     </button>${r.mine ? `<button class="del" type="button" data-del="${r.room_id}" aria-label="${esc(r.room_name)}を消す">消す</button>` : ''}</li>`).join('');
   $('room-list').querySelectorAll('button.room').forEach((b) => (b.onclick = () => openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor)));
   // 「消す」→ 画面の真ん中に確認を出す
-  $('room-list').querySelectorAll('button[data-del]').forEach((b) => (b.onclick = () => {
+  $('room-list').querySelectorAll('button[data-del]').forEach((b) => (b.onclick = async () => {
     const r = rooms.find((x) => String(x.room_id) === b.dataset.del);
-    $('room-del-name').textContent = r ? r.room_name : '';
-    $('room-del-dlg').hidden = false; $('room-del-no').focus();
-    $('room-del-ok').onclick = async () => {
-      $('room-del-ok').disabled = true;
-      try { await api(`/rooms/${b.dataset.del}/delete`, {}); $('room-del-dlg').hidden = true; toast('部屋を消しました'); openLobby(); }
-      catch (e) { toast(e.message); } finally { $('room-del-ok').disabled = false; }
-    };
+    if (!(await Sure.ask({ title: '本当に消しますか？', text: `「${r ? r.room_name : ''}」を消します。消した部屋はもとに戻せません。`, ok: '消す' }))) return;
+    try { await api(`/rooms/${b.dataset.del}/delete`, {}); toast('部屋を消しました'); openLobby(); } catch (e) { toast(e.message); }
   }));
 }
-$('room-del-no').onclick = () => ($('room-del-dlg').hidden = true);
-$('room-del-dlg').addEventListener('click', (e) => { if (e.target.id === 'room-del-dlg') $('room-del-dlg').hidden = true; });
 
 // ---------- 部屋を作る・ルームコードで入る ----------
 const THEME_NAMES = { classic: 'いまの部屋', aizu: '会津の雪の夜', washitsu: '和室', library: '図書館', cafe: 'カフェ', attic: '屋根裏',
@@ -389,11 +382,10 @@ document.querySelectorAll('#act [data-stamp]').forEach((b) => (b.onclick = () =>
   socket.emit('stamp', { to: actTarget.userId, type: Number(b.dataset.stamp) }); $('act').hidden = true;
 }));
 $('act-close').onclick = () => ($('act').hidden = true);
-$('act-block').onclick = () => {
-  // 確認をはさむ（2回目のタップで実行）
-  const b = $('act-block');
-  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '本当にブロック？'; return; }
-  socket.emit('block', actTarget.userId); $('act').hidden = true;
+$('act-block').onclick = async () => {
+  const t = actTarget;
+  if (!(await Sure.ask({ title: '本当にブロックしますか？', text: `${t.name}さんのチャットやスタンプが見えなくなります。あとで設定から解除できます。`, ok: 'ブロックする' }))) return;
+  socket.emit('block', t.userId); $('act').hidden = true;
 };
 $('act-report').onclick = () => {
   $('act').hidden = true; $('rep-name').textContent = actTarget.name + 'さん';

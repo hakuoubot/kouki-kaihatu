@@ -387,18 +387,6 @@
     </div>
   </div>
 
-  <!-- 自分の部屋を消す確認（画面の真ん中に出す） -->
-  <div id="room-del-dlg" class="dialog" hidden>
-    <div class="dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="room-del-h">
-      <h2 id="room-del-h">本当に消しますか？</h2>
-      <p class="small">「<b id="room-del-name"></b>」を消します。消した部屋はもとに戻せません。</p>
-      <div class="res-btns">
-        <button type="button" id="room-del-ok" class="btn danger">消す</button>
-        <button type="button" id="room-del-no" class="btn sub">やめる</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ガチャの提供割合（「提供割合」ボタンで開く） -->
   <div id="ga-rate-dlg" class="dialog" hidden>
     <div class="dialog-card ga-rate" role="dialog" aria-modal="true" aria-labelledby="ga-rate-h">
@@ -695,6 +683,7 @@
   <div id="toast" class="toast" hidden></div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sure.js"></script>
   <script src="/js/chara.js"></script>
   <script src="/js/icon.js"></script>
   <script src="/js/subjects.js"></script>

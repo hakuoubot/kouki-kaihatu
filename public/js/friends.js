@@ -10,9 +10,9 @@ const Friends = (function () {
     return b;
   }
   // 2回目のタップで実行するボタン（解除・取り消しなど）
-  function sureBtn(label, sureLabel, fn) {
-    const b = btn(label, 'sub', () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = sureLabel; return; } fn(); });
-    return b;
+  // 押すと画面の真ん中に確認を出す（public/js/sure.js）
+  function sureBtn(label, q, fn) {
+    return btn(label, 'sub', async () => { if (await Sure.ask(q)) fn(); });
   }
   function row(p, metaHtml, buttons) {
     const r = document.createElement('div'); r.className = 'fr-row';
@@ -70,7 +70,7 @@ const Friends = (function () {
     $('fr-sent-wrap').hidden = !d.sent.length;
     const sent = $('fr-sent'); sent.textContent = '';
     d.sent.forEach((p) => sent.append(row(p, idTown(p), [
-      sureBtn('取り消す', '本当に取り消す？', () => act('/friends/remove', { userId: p.userId }, '申請を取り消しました')),
+      sureBtn('取り消す', { title: '申請を取り消しますか？', text: `${p.nickname}さんへの友だち申請を取り消します。`, ok: '取り消す' }, () => act('/friends/remove', { userId: p.userId }, '申請を取り消しました')),
     ])));
 
     const sug = $('fr-suggest'); sug.textContent = '';
@@ -84,7 +84,7 @@ const Friends = (function () {
       const meta = `<span class="fr-on${on ? '' : ' off'}"></span>${esc(p.presenceText)}` + (p.town ? ' ・ ' + esc(p.town) : '');
       list.append(row(p, meta, [
         btn('さそう', '', () => openInvite(p), !on),
-        sureBtn('解除', '本当に解除？', () => act('/friends/remove', { userId: p.userId }, `${p.nickname}さんを友だちから外しました`)),
+        sureBtn('解除', { title: '友だちを解除しますか？', text: `${p.nickname}さんを友だちから外します。相手には知らされません。`, ok: '解除する' }, () => act('/friends/remove', { userId: p.userId }, `${p.nickname}さんを友だちから外しました`)),
       ]));
     });
   }

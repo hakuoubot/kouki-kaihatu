@@ -78,9 +78,9 @@ window.Icon = (function () {
     dlg.querySelector('img').alt = `${name}さんの写真`;
     dlg.querySelector('.nm').textContent = name ? `${name}さん` : '';
     const rp = dlg.querySelector('[data-act=report]');
-    rp.disabled = false; rp.dataset.sure = ''; rp.textContent = 'この写真を通報する';
+    rp.disabled = false; rp.textContent = 'この写真を通報する';
     rp.onclick = async () => {
-      if (rp.dataset.sure !== '1') { rp.dataset.sure = '1'; rp.textContent = '本当に通報する？（相手には知らせません）'; return; }
+      if (!(await Sure.ask({ title: '本当に通報しますか？', text: 'この写真を運営に知らせます。相手には知らせません。', ok: '通報する' }))) return;
       rp.disabled = true;
       try { await api(`/icon/${ic.u}/report`, {}); toast('通報しました。運営が確認します'); dlg.close(); }
       catch (e) { rp.disabled = false; toast(e.message); }

@@ -816,3 +816,9 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .pf-grade .lbl { font-size: 13px; color: var(--sub); font-weight: 700; }
 .pf-grade .gr-row { display: flex; gap: 8px; }
 .pf-grade select { flex: 1; min-width: 0; color: var(--text); }
+
+/* 「本当に〜しますか？」の確認（public/js/sure.js） */
+.sure-dlg { border: none; border-radius: 16px; padding: 20px; width: min(340px, 90vw); text-align: center; color: var(--text); }
+.sure-dlg::backdrop { background: rgba(0, 0, 0, .45); }
+.sure-dlg h2 { font-size: 18px; margin: 4px 0 8px; }
+.sure-dlg p { margin: 0 0 14px; }
