@@ -73,6 +73,23 @@ $('su-btn').onclick = async () => {
   } catch (e) { toast(e.message); }
 };
 
+// 仮パスワードでログインしたら、先に新しいパスワードを決めてもらう（設定の「パスワードを変える」を使う）
+function forceNewPassword() {
+  return new Promise((done) => {
+    const dlg = $('pw'), typed = $('li-pw').value;
+    $('pw-form').reset(); $('pw-err').hidden = true;
+    $('pw-title').textContent = '新しいパスワードを決めてください';
+    $('pw-lead').hidden = false;
+    $('pw-old').value = typed; $('pw-old-l').hidden = !!typed; $('pw-cancel').hidden = true;
+    dlg.hidden = false; (typed ? $('pw-new') : $('pw-old')).focus();
+    new MutationObserver((_, ob) => {
+      if (!dlg.hidden) return;
+      ob.disconnect(); $('pw-title').textContent = 'パスワードを変える'; $('pw-lead').hidden = true; $('pw-old-l').hidden = false; $('pw-cancel').hidden = false;
+      done();
+    }).observe(dlg, { attributes: true, attributeFilter: ['hidden'] });
+  });
+}
+
 async function enter(user) {
   me = { userId: user.userId ?? user.user_id, nickname: user.nickname, avatar: null };
   $('me-name').textContent = me.nickname;
@@ -80,6 +97,7 @@ async function enter(user) {
   $('to-notice-admin').hidden = !user.isAdmin;
   $('to-icon-admin').hidden = !user.isAdmin;
   $('to-contact-admin').hidden = !user.isAdmin;
+  if (user.mustChange) await forceNewPassword(); // 運営が出した仮パスワードでログインしたとき
   me.avatar = (await api('/avatar')).avatar;
   connect();
   if (window.Contact) Contact.check(); // 運営からの返事が届いていたら知らせる

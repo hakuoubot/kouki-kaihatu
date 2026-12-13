@@ -75,7 +75,7 @@ router.post('/forgot/reset', async (req, res) => {
   const r = await findToken(token);
   if (!r) return res.status(410).json({ error: expired });
   const hash = await bcrypt.hash(pw, 10);
-  await db.query('UPDATE user_table SET password_hash = ?, failed_login_count = 0, locked_until = NULL WHERE user_id = ?', [hash, r.user_id]);
+  await db.query('UPDATE user_table SET password_hash = ?, must_change_password = FALSE, failed_login_count = 0, locked_until = NULL WHERE user_id = ?', [hash, r.user_id]);
   // この人のほかのリンクも使えなくする
   await db.query('UPDATE password_reset_table SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL', [r.user_id]);
   // ほかの端末に残っているログインを切る（だれかに使われていたときのため）

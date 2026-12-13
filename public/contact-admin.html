@@ -25,9 +25,16 @@
         <button type="button" data-st="all" aria-pressed="false">すべて</button>
       </div>
       <ul id="ca-list" class="ca-list"></ul>
+      <section class="adm-card ca-pw">
+        <h2>パスワードを作りなおす（メールを登録していない人）</h2>
+        <p class="small">本人かどうかを、学校の先生や招待した人を通して確かめてから出してください。仮パスワードはこの画面に1回だけ出ます。本人はそれでログインすると、すぐに新しいパスワードを決めます。</p>
+        <form id="pw-find" class="ca-find"><input id="pw-q" placeholder="ログインID か @ユーザー名" autocomplete="off"><button class="btn" type="submit">さがす</button></form>
+        <div id="pw-found"></div>
+      </section>
     </div>
   </main>
   <div id="toast" class="toast" hidden></div>
+  <script src="/js/grades.js"></script>
   <script src="/js/contact-admin.js"></script>
 </body>
 </html>

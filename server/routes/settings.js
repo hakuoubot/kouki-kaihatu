@@ -69,7 +69,7 @@ router.post('/settings/password', need, async (req, res) => {
   if (pw === oldPassword) return res.status(400).json({ error: 'いまと同じパスワードです' });
   const ng = await checkPassword(req.session.userId, oldPassword);
   if (ng) return res.status(ng.status).json({ error: ng.status === 403 ? 'いまのパスワードがちがいます' : ng.error });
-  await db.query('UPDATE user_table SET password_hash = ? WHERE user_id = ?', [await bcrypt.hash(pw, 10), req.session.userId]);
+  await db.query('UPDATE user_table SET password_hash = ?, must_change_password = FALSE WHERE user_id = ?', [await bcrypt.hash(pw, 10), req.session.userId]);
   res.json({ ok: true });
 });
 

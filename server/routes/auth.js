@@ -84,7 +84,7 @@ router.post('/login', async (req, res) => {
   }
   await db.query('UPDATE user_table SET failed_login_count = 0, locked_until = NULL WHERE user_id = ?', [user.user_id]);
   req.session.userId = user.user_id;
-  res.json({ userId: user.user_id, username: user.username, nickname: user.nickname, isAdmin: await require('./admin').isAdmin(user.user_id) });
+  res.json({ userId: user.user_id, username: user.username, nickname: user.nickname, mustChange: !!user.must_change_password, isAdmin: await require('./admin').isAdmin(user.user_id) });
 });
 
 // POST /api/logout
@@ -94,9 +94,10 @@ router.post('/logout', (req, res) => req.session.destroy(() => res.json({ ok: tr
 router.get('/me', async (req, res) => {
   if (!req.session.userId) return res.status(401).json({ error: 'ログインしていません' });
   const [rows] = await db.query(
-    'SELECT user_id, username, nickname, grade, area_code FROM user_table WHERE user_id = ?', [req.session.userId]);
+    'SELECT user_id, username, nickname, grade, area_code, must_change_password FROM user_table WHERE user_id = ?', [req.session.userId]);
   if (!rows[0]) return res.json(null);
-  res.json({ ...rows[0], isAdmin: await require('./admin').isAdmin(req.session.userId) });
+  const { must_change_password: mc, ...me } = rows[0];
+  res.json({ ...me, mustChange: !!mc, isAdmin: await require('./admin').isAdmin(req.session.userId) });
 });
 
 module.exports = router;

@@ -62,5 +62,35 @@
       load();
     } catch (er) { toast(er.message); b.disabled = false; }
   });
+  // ---------- パスワードを作りなおす ----------
+  const GRADE = (g) => (g && window.Grades ? Grades.NAME[g] || "" : "");
+  $('pw-find').onsubmit = async (e) => {
+    e.preventDefault();
+    const box = $('pw-found');
+    const r = await fetch('/api/admin/users/find?q=' + encodeURIComponent($('pw-q').value));
+    const j = await r.json();
+    if (!r.ok) { box.innerHTML = `<p class="small">${esc(j.error)}</p>`; return; }
+    if (!j.users.length) { box.innerHTML = '<p class="small">見つかりません（ログインIDかユーザー名を、そのまま入れてください）</p>'; return; }
+    box.innerHTML = j.users.map((u) => `
+      <div class="ca-user" data-id="${u.userId}">
+        <div><b>${esc(u.nickname)}</b> <span class="small">@${esc(u.username)} ・ ログインID ${esc(u.loginId)}</span></div>
+        <div class="small">${esc([u.areaName, GRADE(u.grade), '登録 ' + when(u.createdAt), u.lastStudy ? 'さいごの勉強 ' + when(u.lastStudy) : 'まだ勉強の記録なし'].filter(Boolean).join(' ・ '))}</div>
+        <div class="small">${u.hasEmail ? 'メールを登録しています（本人がログイン画面の「忘れたとき」からも作りなおせます）' : 'メールは登録していません'}${u.mustChange ? ' ・ 仮パスワードを出したあと、まだ変えていません' : ''}</div>
+        <button type="button" class="btn" data-act="temp">仮パスワードを出す</button>
+        <div class="ca-temp" hidden></div>
+      </div>`).join('');
+  };
+  $('pw-found').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-act=temp]'); if (!b) return;
+    const box = b.closest('.ca-user');
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = '本当に出す（いまのパスワードは使えなくなります）'; return; }
+    b.disabled = true;
+    const r = await fetch(`/api/admin/users/${box.dataset.id}/temp-password`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { toast(j.error || 'できませんでした'); b.disabled = false; return; }
+    b.hidden = true;
+    const t = box.querySelector('.ca-temp'); t.hidden = false;
+    t.innerHTML = `ログインID <b>${esc(j.loginId)}</b> ・ 仮パスワード <b class="ca-tpw">${esc(j.tempPassword)}</b><div class="small">この画面をとじると、もう見られません。本人に伝えてください。</div>`;
+  });
   load();
 })();

@@ -6,7 +6,11 @@
 //  POST /api/contacts/read       返事を読んだしるし（お問い合わせの画面を開いたとき）
 //  GET  /api/admin/contacts      ?status=new|doing|done|all
 //  POST /api/admin/contacts/:id  {reply, status, note}
+//  GET  /api/admin/users/find?q=           ログインIDか @ユーザー名 で1人さがす（パスワードの作りなおし用）
+//  POST /api/admin/users/:id/temp-password 仮パスワードを出す（メールを登録していない人がログインできないとき）
 const express = require('express');
+const crypto = require('crypto');
+const bcrypt = require('bcrypt');
 const db = require('../db');
 const live = require('../live');
 const { isAdmin } = require('./admin');
@@ -106,6 +110,41 @@ router.post('/admin/contacts/:id', needAdmin, wrap(async (req, res) => {
   // 返事を書いた・直したときは、アプリを開いている本人に知らせる
   if (changed && reply && live.io) live.io.to(`user:${c.user_id}`).emit('contact_reply', {});
   res.json({ ok: true });
+}));
+
+// ---------- 管理者: パスワードの作りなおし（メールを登録していない人用） ----------
+// 本人かどうかは、学校の先生や招待した人を通して確かめてから出す。
+router.get('/admin/users/find', needAdmin, wrap(async (req, res) => {
+  const q = String(req.query.q || '').trim().replace(/^@/, '');
+  if (!q) throw bad('ログインIDか @ユーザー名 を入れてください');
+  const [rows] = await db.query(
+    `SELECT u.user_id AS userId, u.login_id AS loginId, u.username, u.nickname, u.grade, a.area_name AS areaName,
+            (u.email IS NOT NULL) AS hasEmail, u.must_change_password AS mustChange, u.created_at AS createdAt,
+            (SELECT MAX(s.started_at) FROM study_session_table s WHERE s.user_id = u.user_id) AS lastStudy
+       FROM user_table u LEFT JOIN area_table a ON a.area_code = u.area_code
+      WHERE u.is_deleted = FALSE AND (u.login_id = ? OR u.username = ?) LIMIT 2`, [q, q]);
+  res.json({ users: rows.map((r) => ({ ...r, hasEmail: !!r.hasEmail, mustChange: !!r.mustChange, createdAt: iso(r.createdAt), lastStudy: iso(r.lastStudy) })) });
+}));
+
+// まちがえやすい文字（0/O・1/l/I）を使わない、英字4つ＋数字4つ
+function tempPassword() {
+  const L = 'abcdefghjkmnpqrstuvwxyz', D = '23456789';
+  const pick = (set) => set[crypto.randomInt(set.length)];
+  return Array.from({ length: 4 }, () => pick(L)).join('') + Array.from({ length: 4 }, () => pick(D)).join('');
+}
+router.post('/admin/users/:id/temp-password', needAdmin, wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  const [[u]] = await db.query('SELECT user_id, login_id FROM user_table WHERE user_id = ? AND is_deleted = FALSE', [id]);
+  if (!u) throw bad('ユーザーが見つかりません', 404);
+  const pw = tempPassword();
+  await db.query(
+    `UPDATE user_table SET password_hash = ?, must_change_password = TRUE, failed_login_count = 0, locked_until = NULL WHERE user_id = ?`,
+    [await bcrypt.hash(pw, 10), id]);
+  await db.query('UPDATE password_reset_table SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL', [id]);
+  // ほかの端末に残っているログインを切る
+  await db.query('DELETE FROM sessions WHERE data LIKE ? OR data LIKE ?', [`%"userId":${id},%`, `%"userId":${id}}%`]).catch(() => {});
+  console.log(`管理者 ${req.session.userId} が user ${id} の仮パスワードを出しました`);
+  res.json({ loginId: u.login_id, tempPassword: pw });
 }));
 
 module.exports = router;

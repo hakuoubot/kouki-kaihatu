@@ -19,6 +19,7 @@ CREATE TABLE `user_table` (
   `parent_consent` BOOLEAN NOT NULL COMMENT '保護者同意：保護者の同意を得たか',
   `failed_login_count` TINYINT NOT NULL DEFAULT 0 COMMENT 'ログイン失敗回数：【追加】続けてまちがえた回数。成功で0に戻す。初期値 0',
   `locked_until` DATETIME COMMENT 'ロック解除日時：【追加】5回まちがえたら今から15分後を入れ、それまでログインさせない',
+  `must_change_password` BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'パスワード変更が必要：【追加】運営が仮パスワードを出したら TRUE。次にログインしたとき新しいパスワードを決めてもらい、変えたら FALSE。初期値 FALSE',
   `terms_version` VARCHAR(10) NOT NULL COMMENT '同意した規約の版：【追加】例 2026-11。規約を変えたら再同意してもらう',
   `terms_agreed_at` DATETIME NOT NULL COMMENT '規約同意日時：【追加】利用規約・プライバシーポリシーに同意した日時',
   `notify_friend` BOOLEAN NOT NULL DEFAULT TRUE COMMENT '友だち申請の通知：【追加】設定画面のお知らせ。初期値 TRUE',
