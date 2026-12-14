@@ -427,8 +427,9 @@ function drawChar(c,p,debug,ch){
   part(-5,HIP,p.legL,1,p.legSY,()=>drawLeg(c,ch),13,'#18A0D8');
   part(5,HIP,p.legR,1,p.legSY,()=>drawLeg(c,ch),13,'#18A0D8');
   c.save();c.translate(0,HIP+p.bodyY);c.rotate(p.bodyRot);c.translate(0,-HIP);
-  part(-9.5,SH,p.armL,1,1,()=>drawArm(c,ch),14,'#9B59D0');
+  if(!p.armLFront)part(-9.5,SH,p.armL,1,1,()=>drawArm(c,ch),14,'#9B59D0');
   c.save();c.translate(0,HIP);c.scale(1+0.025*b,1+0.035*b);drawTorso(c,ch);c.restore();
+  if(p.armLFront)part(-7,SH+1,p.armL,1,1,()=>drawArm(c,ch),14,'#9B59D0'); // 座って机に両手をのせるときは、左手も体の前に出す
   part(9.5+p.armRX,SH,p.armR,1,1,()=>drawArm(c,ch),14,'#9B59D0');
   part(0,NECK-1.2*b+p.headY,p.headRot,1,1,()=>drawHead(c,ch,p.blink),-22,'#E84C8A');
   c.restore();
@@ -504,7 +505,7 @@ function pose(state,t,o){o=o||{};const p=Object.assign({},REST);const breath=Mat
   else if(state==='sit'){ // いすに座って、横（向いている方）の机に向かう。足は前へ出し、手は机の上で書く
     const w=Math.sin(t*5.5),pause=Math.sin(t*0.7)>0.75; // ときどき手を止める
     p.legL=-1.35;p.legR=-1.2;p.legSY=0.85;p.bodyY=0;
-    p.armL=-0.75;p.armR=-1.15+(pause?0:w*0.07);p.armRX=0;
+    p.armL=-0.95;p.armLFront=true;p.armR=-0.95+(pause?0:w*0.07);p.armRX=0;
     p.headRot=0.08+Math.sin(t*0.6)*0.03;p.headY=0.8+Math.sin(t*2.4-0.6)*0.4;}
   else{p.headRot=Math.sin(t*1.2)*0.03;p.headY=Math.sin(t*2.4-0.7)*0.6;p.armL=0.08+breath*0.03;p.armR=-0.08-breath*0.03;}
   if(o.greet){p.armR=-2.7+Math.sin(t*14)*0.35;p.armRX=0;p.headRot=-0.1;}
