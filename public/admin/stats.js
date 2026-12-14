@@ -25,7 +25,6 @@
     if (!r.ok) return toast(j.error || '読みこめませんでした');
     data = j;
     $('csv-stat').href = '/api/admin/area_stat.csv?' + q();
-    $('to-report').href = '/admin/report.html?' + q();
     $('csv-survey').href = '/api/admin/survey.csv?' + q();
     $('csv-study').href = '/api/admin/study.csv?' + q();
     if (!data.questions.some((x) => String(x.no) === qNo)) qNo = String(data.questions[0].no);
