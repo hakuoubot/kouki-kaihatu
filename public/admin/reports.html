@@ -11,11 +11,17 @@
 </head>
 <body class="admin">
   <main class="adm">
-    <header class="adm-head"><div><h1>通報</h1><p class="sub">写真アイコンの通報は「写真アイコン」で見ます。</p></div></header>
+    <header class="adm-head"><div><h1>通報</h1></div></header>
+    <section id="ia-box" class="adm-card ia-box" hidden>
+      <h2>写真アイコン</h2>
+      <p class="small">ちがう3人から通報された写真は、自動でキャラの顔にもどっています。</p>
+      <ul id="ia-list" class="ia-list"></ul>
+    </section>
     <div class="ca-tabs" id="rp-tabs" role="group"><button type="button" data-st="open" aria-pressed="true">まだ</button><button type="button" data-st="done" aria-pressed="false">おわり</button><button type="button" data-st="all" aria-pressed="false">すべて</button></div>
     <ul id="rp-list" class="ca-list"></ul>
   </main>
   <div id="toast" class="toast" hidden></div>
   <script src="/admin/reports.js"></script>
+  <script src="/admin/icons.js"></script>
 </body>
 </html>

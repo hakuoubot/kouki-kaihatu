@@ -5,7 +5,7 @@
   const d = await api('/admin/dashboard');
   const todo = [
     ['moderation', '/admin/reports.html', 'まだの通報', d.todo.reports],
-    ['moderation', '/admin/icons.html', '確認待ちの写真アイコン', d.todo.icons],
+    ['moderation', '/admin/reports.html', '確認待ちの写真アイコン', d.todo.icons],
     ['support', '/admin/contacts.html', '返事がおわっていないお問い合わせ', d.todo.contacts],
     ['moderation', '/admin/users.html?suspended=1', '利用を止めている人', d.todo.suspended],
   ].filter((t) => me.can.includes(t[0]));

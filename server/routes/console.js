@@ -156,7 +156,7 @@ admin.get('/dashboard', staff.need('dashboard'), wrap(async (req, res) => {
   });
 }));
 
-// ---------- 通報（写真アイコンの通報は「写真アイコン」で見る） ----------
+// ---------- 通報（写真アイコンの通報は、同じ画面の上に写真といっしょに出す: routes/icon.js） ----------
 const REASONS = { 1: '悪口・いやがらせ', 2: '連絡先・SNS', 3: '会おうと言われた', 4: '名前・アバター', 5: 'なりすまし', 6: '写真アイコン', 9: 'その他' };
 admin.get('/reports', staff.need('moderation'), wrap(async (req, res) => {
   const status = ['open', 'done', 'all'].includes(req.query.status) ? req.query.status : 'open';
