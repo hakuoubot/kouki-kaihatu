@@ -156,12 +156,14 @@ const Gacha = (function () {
   // 大きいキャラは、動いているのが分かるくらいに少しだけ動かす（まばたき・呼吸のゆれ）。目はマウス・指の方を見る
   const av = { on: false, last: 0, t: 0, blinkT: 1.5, blink: 0, px: null, py: null, lx: 0, ly: 0, react: null, rt: 0 };
   // 着がえたときのひとことと動き（yay = 両手をあげて2回はねる、tilt = 首をかしげる）
-  const REACT_ON = [['やったー！', 'yay'], ['にあうかな？', 'tilt'], ['どうかな？', 'tilt'], ['いいかんじ！', 'yay']];
-  const REACT_OFF = [['すっきり！', 'tilt'], ['もとにもどしたよ', 'tilt']];
+  // 3つ目は表情（そのあいだだけ目と口をかえる）
+  const REACT_ON = [['やったー！', 'yay', { eyeShape: 'smile', mouth: 'wide' }], ['にあうかな？', 'tilt', { mouth: 'tongue' }],
+    ['どうかな？', 'tilt', { mouth: 'o' }], ['いいかんじ！', 'yay', { eyeShape: 'smile', mouth: 'grin' }]];
+  const REACT_OFF = [['すっきり！', 'tilt', { eyeShape: 'smile', mouth: 'smile' }], ['もとにもどしたよ', 'tilt', { mouth: 'small' }]];
   let sayTimer = null;
   function react(on) {
-    const list = on ? REACT_ON : REACT_OFF, [text, kind] = list[Math.floor(Math.random() * list.length)];
-    av.react = kind; av.rt = 0;
+    const list = on ? REACT_ON : REACT_OFF, [text, kind, face] = list[Math.floor(Math.random() * list.length)];
+    av.react = kind; av.rt = 0; av.face = face; av.faceT = 1.8; // 表情は吹き出しが出ているあいだ
     const el = $('cl-say'); el.hidden = true; void el.offsetWidth; el.textContent = text; el.hidden = false;
     clearTimeout(sayTimer); sayTimer = setTimeout(() => (el.hidden = true), 1800);
   }
@@ -199,10 +201,14 @@ const Gacha = (function () {
         p.bodyRot = 0.05 * (r < 1.1 ? 1 : env * 3);
       }
       if (r > 1.4) av.react = null;
+    } else if (av.react && reduceMotion) {
+      av.rt += dt; if (av.rt > 1.4) av.react = null;
     }
     c.save(); c.translate(w / 2, h - 4 - hop * sc); c.scale(sc, sc);
     Chara.LOOK.x = av.lx; Chara.LOOK.y = av.ly;
-    Chara.drawChar(c, p, me.avatar || Chara.DEFAULT);
+    const base = me.avatar || Chara.DEFAULT;
+    if (av.faceT > 0) av.faceT -= dt;
+    Chara.drawChar(c, p, av.faceT > 0 && av.face ? Object.assign({}, base, av.face) : base);
     Chara.LOOK.x = 0; Chara.LOOK.y = 0;
     c.restore();
     requestAnimationFrame(avFrame);
