@@ -199,7 +199,6 @@ $('open-create').onclick = async () => {
     $('create-form').reset();
     $('cr-cat').innerHTML = opt('', 'カテゴリをえらぶ') + o.categories.map((c) => opt(c, c)).join('');
     $('cr-design').hidden = !o.canDesign;
-    $('cr-note').hidden = o.canDesign;
     if (o.canDesign) {
       $('cr-theme').innerHTML = o.themes.map((t) => opt(t, THEME_NAMES[t] || t)).join('');
       $('cr-floor').innerHTML = ['', ...o.floors].map((f) => opt(f, FLOOR_NAMES[f] || f)).join('');
