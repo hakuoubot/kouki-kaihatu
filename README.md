@@ -49,6 +49,27 @@
 
 DB設計書（Excel）を直したら `npm run db:schema` で `db/schema.sql` を作りなおし、`npm run db:init` を実行します。
 
+
+## 自動テスト
+
+テストケースの一覧と結果は [docs/テストケース.md](docs/テストケース.md) にあります。
+
+1. MySQL のユーザーに、テスト用のDB（`studynest_test`）も作れるようにしておく
+   ```sql
+   GRANT ALL ON studynest_test.* TO 'studynest'@'localhost';
+   ```
+2. 次を実行する（テスト用のDBを毎回作りなおすので、ふだんの `studynest` のデータは消えません）
+   ```
+   npm test
+   ```
+3. 画面のテスト（ブラウザを動かす）は、Playwright を入れてから
+   ```
+   npm i --no-save playwright && npx playwright install chromium
+   npm run test:e2e
+   ```
+
+GitHub に push すると、`.github/workflows/test.yml` で `npm test` が自動で動きます（PR の画面に ✓ か × が出ます）。
+
 ## いまできること
 
 - 新規登録・ログイン・ログアウト（パスワードは bcrypt、5回まちがえると15分ロック）

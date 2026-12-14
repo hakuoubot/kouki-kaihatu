@@ -72,8 +72,16 @@ app.use('/api', require('./routes/puzzles')); // みんなでパズル
 io.engine.use(sessionMiddleware);
 require('./socket')(io);
 
-const port = process.env.PORT || 3000;
-require('./autoinit')().then(() => {
-  require('./stats').startSchedule(); // 市や町に返す集計を1時間ごとに作りなおす
-  server.listen(port, () => console.log(`StudyNest: http://localhost:${port}`));
-}).catch((e) => { console.error('DB に接続できません:', e.message); process.exit(1); });
+// サーバーを起動する（自動テストでは test/helpers.js が port 0 で起動する）
+async function start(port = process.env.PORT || 3000, { schedule = true } = {}) {
+  await require('./autoinit')();
+  if (schedule) require('./stats').startSchedule(); // 市や町に返す集計を1時間ごとに作りなおす
+  await new Promise((resolve) => server.listen(port, resolve));
+  return server;
+}
+module.exports = { app, server, io, start };
+
+if (require.main === module) {
+  start().then(() => console.log(`StudyNest: http://localhost:${server.address().port}`))
+    .catch((e) => { console.error('DB に接続できません:', e.message); process.exit(1); });
+}

@@ -9,7 +9,9 @@
     "dev": "node --watch server/index.js",
     "db:schema": "python3 tools/make_schema.py",
     "db:init": "node tools/db_init.js",
-    "db:demo": "node tools/demo_data.js"
+    "db:demo": "node tools/demo_data.js",
+    "test": "node --test --test-concurrency=1 --test-force-exit \"test/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=1 --test-force-exit \"test/e2e/*.test.js\""
   },
   "engines": {
     "node": ">=20"
@@ -24,5 +26,8 @@
     "mysql2": "^3.24.6",
     "nodemailer": "^10.6.7",
     "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }
