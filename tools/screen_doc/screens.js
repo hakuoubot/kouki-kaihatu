@@ -458,7 +458,7 @@ module.exports = [
     ],
   },
   {
-    id: 'K02', name: 'ダッシュボード', kind: '管理画面', from: 'K01', to: 'K03〜K13', tables: 'report_table, contact_table, user_icon_table, user_table, study_session_table',
+    id: 'K02', name: 'ダッシュボード', kind: '管理画面', from: 'K01', to: 'K03〜K12', tables: 'report_table, contact_table, user_icon_table, user_table, study_session_table',
     go: async (t) => { await t.admin('/admin/'); await t.page.waitForSelector('.tiles'); },
     parts: [
       ['.con-burger', 'メニュー（btnMenu）', 'スマホでは ☰ で開く。PCでは左にいつも出す。役割で使える画面だけ出す。'],
@@ -505,23 +505,14 @@ module.exports = [
     ],
   },
   {
-    id: 'K08', name: '市や町に返す集計', kind: '管理画面', from: 'K02', to: 'K09', tables: 'area_stat_table, survey_answer_table, study_session_table',
+    id: 'K08', name: '市や町に返す集計', kind: '管理画面', from: 'K02', to: '—', tables: 'area_stat_table, survey_answer_table, study_session_table',
     go: async (t) => { await t.admin('/admin/stats.html'); await t.page.waitForTimeout(900); },
     parts: [
-      ['#to-report', 'レポートにする（lnkReport）', 'K09 へ。'],
       ['.heat-wrap, .tbl-wrap', '集計（tblStats）', '町×時間帯・町×学年・ワンタップ調査。5人（5件）未満は出さない。CSV でも出せる。'],
     ],
   },
   {
-    id: 'K09', name: '市や町に渡すレポート', kind: '管理画面', from: 'K08', to: 'PDF', tables: 'area_stat_table, survey_answer_table',
-    go: async (t) => { await t.admin('/admin/report.html'); await t.page.waitForTimeout(1200); },
-    parts: [
-      ['select', '期間・だれに渡す（selArea）', '会津地域ぜんぶ か 1つの町。'],
-      ['button', 'PDFにする（btnPrint）', 'A4たてで印刷・PDF保存。色もそのまま出る。'],
-    ],
-  },
-  {
-    id: 'K10', name: 'ジェムの購入（管理）', kind: '管理画面', from: 'K02', to: '—', tables: 'purchase_table',
+    id: 'K09', name: 'ジェムの購入（管理）', kind: '管理画面', from: 'K02', to: '—', tables: 'purchase_table',
     go: async (t) => { await t.admin('/admin/purchases.html'); await t.page.waitForSelector('#pu-table tr'); },
     parts: [
       ['#pu-sub', 'いまの状態（lblMode）', 'テスト用の支払いかどうかと、今月の件数・金額。'],
@@ -530,7 +521,7 @@ module.exports = [
     ],
   },
   {
-    id: 'K11', name: 'スタッフ', kind: '管理画面', from: 'K02（オーナーだけ）', to: '—', tables: 'staff_table, staff_audit_table',
+    id: 'K10', name: 'スタッフ', kind: '管理画面', from: 'K02（オーナーだけ）', to: '—', tables: 'staff_table, staff_audit_table',
     go: async (t) => { await t.admin('/admin/staff.html'); await t.page.waitForTimeout(600); },
     parts: [
       ['#sf-new', 'スタッフを足す（frmNew）', 'ログインID・なまえ・役割（オーナー / 管理者 / 見まもり / サポート）。仮パスワードを1回だけ出す。'],
@@ -538,7 +529,7 @@ module.exports = [
     ],
   },
   {
-    id: 'K12', name: '操作の記録', kind: '管理画面', from: 'K02', to: '—', tables: 'staff_audit_table',
+    id: 'K11', name: '操作の記録', kind: '管理画面', from: 'K02', to: '—', tables: 'staff_audit_table',
     go: async (t) => { await t.admin('/admin/audit.html'); await t.page.waitForSelector('#au-table tr:nth-child(2)'); },
     parts: [
       ['#au-action', '種類（selAction）', 'ログイン・利用者・通報 などでしぼる。'],
@@ -546,7 +537,7 @@ module.exports = [
     ],
   },
   {
-    id: 'K13', name: '自分のアカウント', kind: '管理画面', from: 'メニュー', to: '—', tables: 'staff_table',
+    id: 'K12', name: '自分のアカウント', kind: '管理画面', from: 'メニュー', to: '—', tables: 'staff_table',
     go: async (t) => { await t.admin('/admin/account.html'); await t.page.waitForTimeout(500); },
     parts: [
       ['form', 'パスワードを変える（frmPassword）', '10文字以上・英字と数字。仮パスワードのときは変えるまで何もできない。'],
