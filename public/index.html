@@ -132,7 +132,7 @@
   <!-- G15 キャラ作成 -->
   <main id="scr-chara" class="form-screen chara-screen" hidden>
     <h1 id="ch-title">キャラをつくろう</h1>
-    <p class="sub">あとからいつでも変えられます。</p>
+    <p class="sub">自習室では、このキャラがみんなと勉強します。あとからいつでも変えられます。</p>
     <div class="ch-preview"><canvas id="ch-canvas" role="img" aria-label="キャラのプレビュー。タップすると手をふります"></canvas></div>
     <div id="ch-presets" class="ch-presets"></div>
     <div id="ch-tabs" class="ch-tabs" role="tablist"></div>
@@ -435,9 +435,10 @@
 
     <h2>新しい友だちを追加</h2>
     <form class="fr-search" id="fr-search" role="search">
-      <input id="fr-q" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@ユーザー名をぜんぶ入れて探す" aria-label="ユーザー名">
+      <input id="fr-q" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="@ユーザー名で友だちを探す" aria-label="ユーザー名">
       <button type="submit">探す</button>
     </form>
+    <p class="small">ユーザー名をそのまま入れると見つかります（例: @kei_kitakata）。名前の一部では探せません。</p>
     <div class="fr-list" id="fr-result"></div>
 
     <h2>届いた申請</h2>
