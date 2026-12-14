@@ -123,3 +123,29 @@ test('MAP-02 陣取りマップは、勉強時間が多い町ほど色が濃い'
   };
   assert.ok(L(lum.many) < L(lum.few), `${lum.many} は ${lum.few} より濃い`);
 });
+
+test('RANK-08 記録 →「町の順位」で、自分の町と順位の一覧が出る', { skip }, async () => {
+  const people = [];
+  for (const [code, n, m] of [['07208', 5, 90], ['07202', 6, 60]]) {
+    for (let i = 0; i < n; i++) {
+      const c = await signup(ctx.base, { areaCode: code }); people.push(c);
+      await ctx.db.query(`INSERT INTO study_session_table (user_id, room_id, seat_no, started_at, ended_at, study_minutes, tickets_earned, is_shared)
+        VALUES (?, 1, 0, NOW() - INTERVAL 2 MINUTE, NOW() - INTERVAL 1 MINUTE, ?, 0, 0)`, [c.user.userId, m]);
+    }
+  }
+  const p = await page();
+  await loginAs(p, people[people.length - 1]);
+  await p.reload();
+  await p.waitForSelector('#scr-lobby:not([hidden]), #scr-chara:not([hidden])');
+  if (await visible(p, 'scr-chara')) { await p.click('#ch-save'); await p.waitForSelector('#scr-lobby:not([hidden])'); }
+  await p.click('#to-log');
+  await p.click('[data-lseg="rank"]');
+  await p.locator('#rk-list li').first().waitFor();
+  assert.match(await p.textContent('#rk-mine'), /会津若松市\d+位/);
+  assert.match(await p.textContent('#rk-mine'), /喜多方市まで.*あと31分/);
+  assert.equal(await p.locator('#rk-list li.me').count(), 1);
+  assert.match(await p.textContent('#rk-list'), /喜多方市/);
+  await p.waitForSelector('#toast', { state: 'hidden' });
+  if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/町の順位.png` });
+  assert.deepEqual(p.errors, []);
+});

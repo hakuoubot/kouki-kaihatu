@@ -392,9 +392,10 @@
   <main id="scr-log" class="form-screen" hidden>
     <button type="button" class="backbtn" id="lg-back">‹ ホーム</button>
     <div class="lg-seg" role="group" aria-label="記録の種類">
-      <button type="button" data-lseg="me" aria-pressed="true">自分の記録</button>
-      <button type="button" data-lseg="goal" aria-pressed="false">同じ目標の人</button>
+      <button type="button" data-lseg="me" aria-pressed="true">自分</button>
+      <button type="button" data-lseg="goal" aria-pressed="false">同じ目標</button>
       <button type="button" data-lseg="friends" aria-pressed="false">友だち</button>
+      <button type="button" data-lseg="rank" aria-pressed="false">町の順位</button>
     </div>
     <div id="lg-me">
       <section class="card">
@@ -425,6 +426,18 @@
       <div class="gl-chips tl-filter" id="tl-filter" role="group" aria-label="目標でしぼりこむ"></div>
       <div class="tl" id="tl-list"></div>
       <p class="small" id="tl-note"></p>
+    </div>
+    <!-- 月ごとの地区ランキング（rank.js） -->
+    <div id="lg-rank" hidden>
+      <div class="rk-month">
+        <button type="button" id="rk-prev" aria-label="前の月">‹</button>
+        <b id="rk-label"></b>
+        <button type="button" id="rk-next" aria-label="次の月">›</button>
+      </div>
+      <section class="card rk-mine" id="rk-mine"></section>
+      <ol class="rk-list" id="rk-list"></ol>
+      <p class="small" id="rk-hidden"></p>
+      <p class="small">1人あたり = 町の勉強時間の合計 ÷ その月に勉強した人数</p>
     </div>
   </main>
 
@@ -843,6 +856,7 @@
   <script src="/js/gacha.js"></script>
   <script src="/js/settings.js"></script>
   <script src="/js/contact.js"></script>
+  <script src="/js/rank.js"></script>
   <script src="/js/guest-contact.js"></script>
   <script src="/js/event.js"></script>
   <script src="/js/puzzle-pics.js"></script>

@@ -48,4 +48,51 @@ router.get('/map', async (req, res) => {
   });
 });
 
+// 月ごとの地区ランキング（記録 →「町の順位」）
+// 町の大きさがちがうので、合計ではなく「1人あたりの勉強時間」（町の合計 ÷ その月に勉強した人数）でくらべる。
+// 勉強した人が5人未満の町は、順位も数字も出さない（だれか分かってしまうので）。個人の名前や順位は出さない。
+//   GET /api/ranking?month=YYYY-MM   なければ今月。先月までは「確定」
+const pad2 = (n) => String(n).padStart(2, '0');
+function monthOf(q) {
+  const now = new Date(Date.now() + 9 * 3600000); // 日本時間
+  const cur = `${now.getUTCFullYear()}-${pad2(now.getUTCMonth() + 1)}`;
+  const m = /^(\d{4})-(\d{2})$/.exec(String(q || ''));
+  const month = m && Number(m[2]) >= 1 && Number(m[2]) <= 12 && `${m[1]}-${m[2]}` <= cur ? `${m[1]}-${m[2]}` : cur;
+  const [y, mo] = month.split('-').map(Number);
+  const next = mo === 12 ? `${y + 1}-01` : `${y}-${pad2(mo + 1)}`;
+  const prev = mo === 1 ? `${y - 1}-12` : `${y}-${pad2(mo - 1)}`;
+  return { month, from: `${month}-01`, to: `${next}-01`, prev, next: month < cur ? next : null, final: month < cur, label: `${y}年${mo}月` };
+}
+async function ranking(q, userId) {
+  const M = monthOf(q);
+  const [rows] = await db.query(
+    `SELECT a.area_code, a.area_name, COUNT(DISTINCT s.user_id) AS people, COALESCE(SUM(s.study_minutes), 0) AS minutes
+       FROM area_table a
+       LEFT JOIN user_table u ON u.area_code = a.area_code
+       LEFT JOIN study_session_table s ON s.user_id = u.user_id AND s.study_minutes > 0 AND s.started_at >= ? AND s.started_at < ?
+      GROUP BY a.area_code, a.area_name`, [M.from, M.to]);
+  const open = rows.filter((r) => r.people >= MIN_PEOPLE)
+    .map((r) => ({ code: r.area_code, name: r.area_name, people: Number(r.people), minutes: Number(r.minutes), perPerson: Math.round(Number(r.minutes) / Number(r.people)) }))
+    .sort((a, b) => b.perPerson - a.perPerson || b.minutes - a.minutes || a.code.localeCompare(b.code));
+  // 同じ「1人あたり」なら同じ順位
+  open.forEach((r, i) => { r.rank = i && r.perPerson === open[i - 1].perPerson ? open[i - 1].rank : i + 1; });
+  const hidden = rows.filter((r) => r.people > 0 && r.people < MIN_PEOPLE).map((r) => ({ code: r.area_code, name: r.area_name })).sort((a, b) => a.code.localeCompare(b.code));
+  const [[me]] = userId ? await db.query('SELECT area_code FROM user_table WHERE user_id = ?', [userId]) : [[null]];
+  const myArea = me?.area_code || null;
+  const myName = (rows.find((r) => r.area_code === myArea) || {}).area_name || null;
+  const i = open.findIndex((r) => r.code === myArea);
+  let mine = { code: myArea, name: myName, ranked: false };
+  if (i >= 0) {
+    // 1つ上の順位の町まで、1人あたりあと何分か（いちばん上なら null）
+    const above = open.slice(0, i).reverse().find((r) => r.perPerson > open[i].perPerson);
+    mine = { code: myArea, name: myName, ranked: true, rank: open[i].rank, of: open.length, gap: above ? above.perPerson - open[i].perPerson + 1 : null, aboveName: above ? above.name : null };
+  }
+  return { ...M, minPeople: MIN_PEOPLE, ranked: open, hidden, mine };
+}
+router.get('/ranking', async (req, res) => {
+  if (!req.session.userId) return res.status(401).json({ error: 'ログインしていません' });
+  res.json(await ranking(req.query.month, req.session.userId));
+});
+
 module.exports = router;
+module.exports.ranking = ranking;

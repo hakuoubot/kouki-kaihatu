@@ -221,8 +221,9 @@
     lseg = seg;
     document.querySelectorAll('[data-lseg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lseg === seg)));
     $('lg-me').hidden = seg !== 'me';
-    $('lg-tl').hidden = seg === 'me';
-    if (seg === 'me') openLog(); else loadTimeline();
+    $('lg-tl').hidden = seg === 'me' || seg === 'rank';
+    $('lg-rank').hidden = seg !== 'rank';
+    if (seg === 'me') openLog(); else if (seg === 'rank') Rank.open(); else loadTimeline();
   }
   document.querySelectorAll('[data-lseg]').forEach((b) => (b.onclick = () => setSeg(b.dataset.lseg)));
   function when(at) {
