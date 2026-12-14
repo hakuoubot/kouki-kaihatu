@@ -184,7 +184,7 @@ module.exports = [
     go: async (t) => { await t.app('lobby'); await t.page.click('#to-profile'); await t.page.click('#pf-chara'); await t.page.waitForSelector('#scr-chara:not([hidden])'); },
     parts: [
       ['#ch-canvas', 'プレビュー（cnvPreview）', 'えらんだキャラを出す。タップすると手をふる。'],
-      ['#ch-presets', 'おまかせ（btnPreset）', 'できあがったキャラからえらぶ・おまかせで作る。'],
+      ['#ch-presets', 'おまかせ（btnPreset）', 'おまかせで、かみ・かお・ふくをランダムに作る。'],
       ['#ch-tabs', '部位のタブ（tabParts）', 'かみ・目・口・はだ・服 などを切りかえる。'],
       ['#ch-opts', 'えらぶもの（lstOptions）', 'かたち と 色 をえらぶ。'],
       ['#ch-save', '決定ボタン（btnSave）', 'avatar_table を更新する。'],
@@ -227,7 +227,7 @@ module.exports = [
     parts: [
       ['#ch-title', '見出し（lblTitle）', '「キャラをつくろう」。あとからいつでも変えられる。'],
       ['#ch-canvas', 'プレビュー（cnvPreview）', 'えらんだキャラを出す。'],
-      ['#ch-presets', 'おまかせ（btnPreset）', 'できあがったキャラからえらぶ。'],
+      ['#ch-presets', 'おまかせ（btnPreset）', 'おまかせで、かみ・かお・ふくをランダムに作る。'],
       ['#ch-opts', 'えらぶもの（lstOptions）', '部位ごとに、かたちと色。'],
       ['#ch-save', '決定ボタン（btnSave）', 'avatar_table に入れて G02 ホームへ。'],
     ],
