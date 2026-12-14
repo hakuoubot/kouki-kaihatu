@@ -501,9 +501,11 @@ function pose(state,t,o){o=o||{};const p=Object.assign({},REST);const breath=Mat
   p.breath=state==='walk'?0:breath;p.blink=!!o.blink;
   if(state==='walk'){const ph=o.phase||0,sw=Math.sin(ph);p.legL=sw*0.55;p.legR=-sw*0.55;p.armL=-sw*0.6;p.armR=sw*0.6;
     p.bodyY=-Math.abs(Math.cos(ph))*2.4;p.bodyRot=0.05;p.headRot=Math.sin(ph*2)*0.035;p.headY=Math.abs(Math.cos(ph))*0.8;}
-  else if(state==='sit'){p.legL=-1.25;p.legR=-1.15;p.legSY=0.75;p.bodyY=3;
-    p.armL=-0.95;p.armR=-1.05+Math.sin(t*9)*0.09;p.armRX=Math.sin(t*9)*0.6; // ペンを動かす
-    p.headRot=0.07+Math.sin(t*0.9)*0.04;p.headY=Math.sin(t*2.4-0.6)*0.5;}
+  else if(state==='sit'){ // いすに座って机に向かう（正面向き）。足は短く見せ、手は机の上でノートに書く
+    const w=Math.sin(t*5.5),pause=Math.sin(t*0.7)>0.75; // ときどき手を止める
+    p.legL=0.12;p.legR=-0.12;p.legSY=0.7;p.bodyY=4;
+    p.armL=-0.55;p.armR=0.6+(pause?0:w*0.06);p.armRX=pause?0:w*0.35;
+    p.headRot=0.04+Math.sin(t*0.6)*0.03;p.headY=1.2+Math.sin(t*2.4-0.6)*0.4;}
   else{p.headRot=Math.sin(t*1.2)*0.03;p.headY=Math.sin(t*2.4-0.7)*0.6;p.armL=0.08+breath*0.03;p.armR=-0.08-breath*0.03;}
   if(o.greet){p.armR=-2.7+Math.sin(t*14)*0.35;p.armRX=0;p.headRot=-0.1;}
   return p;}
