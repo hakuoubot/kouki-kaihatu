@@ -4,13 +4,12 @@
   const MENU = [
     { href: '/admin/', label: 'ダッシュボード', perm: 'dashboard', icon: '▦' },
     { group: '見まもり' },
-    { href: '/admin/reports.html', label: '通報', perm: 'moderation', icon: '⚑', badge: 'reports' },
-    { href: '/admin/icons.html', label: '写真アイコン', perm: 'moderation', icon: '◉', badge: 'icons' },
+    { href: '/admin/reports.html', label: '通報', perm: 'moderation', icon: '⚑', badge: 'reports+icons' },
     { href: '/admin/users.html', label: '利用者・利用停止', perm: 'moderation', icon: '☺' },
-    { href: '/admin/rooms.html', label: '部屋', perm: 'rooms', icon: '▭' },
     { group: 'サポート' },
     { href: '/admin/contacts.html', label: 'お問い合わせ', perm: 'support', icon: '✉', badge: 'contacts' },
     { group: '運営' },
+    { href: '/admin/rooms.html', label: '部屋', perm: 'rooms', icon: '▭' },
     { href: '/admin/notices.html', label: 'お知らせ', perm: 'notices', icon: '✎' },
     { href: '/admin/stats.html', label: '市や町に返す集計', perm: 'stats', icon: '▤' },
     { group: '管理' },
@@ -79,7 +78,7 @@
     // 「まだ」の数（通報・写真・お問い合わせ）
     if (me.can.includes('dashboard')) {
       const d = await f('/api/admin/dashboard').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-      if (d) wrap.querySelectorAll('.con-badge').forEach((b) => { const n = d.todo[b.dataset.b]; if (n) { b.textContent = n; b.hidden = false; } });
+      if (d) wrap.querySelectorAll('.con-badge').forEach((b) => { const n = b.dataset.b.split('+').reduce((s, k) => s + (Number(d.todo[k]) || 0), 0); if (n) { b.textContent = n; b.hidden = false; } });
     }
   });
 })();
