@@ -57,7 +57,7 @@
         <p class="small ct-warn">パスワードは書かないでください。本名・学校名・住所・電話番号・SNSのIDも書かないでください。</p>
         <label class="ct-dev"><input type="checkbox" id="gc-dev" checked> 端末の情報（ブラウザの種類・画面の大きさ）もいっしょに送る</label>
         <input id="gc-website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <p class="small">メールアドレスは返事を送るためだけに使います。</p>
+        <p class="small">メールアドレスは返事を送るためだけに使います。返事には数日かかることがあります。</p>
         <p class="err" id="gc-err" hidden></p>
         <button type="submit" class="btn" id="gc-send">送る</button>
       </div>
@@ -367,7 +367,7 @@
         <p class="small ct-warn">本名・学校名・住所・電話番号・SNSのIDは書かないでください。</p>
         <label class="ct-dev" id="ct-mail-l" hidden><input type="checkbox" id="ct-mail" checked> <span>返事を登録したメール（<span id="ct-mail-v"></span>）にも送る</span></label>
         <label class="ct-dev"><input type="checkbox" id="ct-dev" checked> 端末の情報（ブラウザの種類・画面の大きさ・アプリの版）もいっしょに送る</label>
-        <p class="small"><span id="ct-mail-tip">メールを登録すると（設定 → メールアドレス）、返事をメールでも受けとれます。</span></p>
+        <p class="small">返事には数日かかることがあります。<span id="ct-mail-tip">メールを登録すると（設定 → メールアドレス）、返事をメールでも受けとれます。</span></p>
         <p class="err" id="ct-err" hidden></p>
         <button type="submit" class="btn" id="ct-send">送る</button>
       </div>
@@ -551,7 +551,7 @@
       <h2 id="rm-title">自習室のメニュー</h2>
       <button type="button" id="to-puzzle" class="rm-item"><b>みんなでパズル</b><span>1問正解で1ピース。友だちと、またはひとりで絵を完成させる</span><span id="pz-badge" class="nbadge" hidden></span></button>
       <button type="button" id="to-quiz" class="rm-item"><b>クイズ対戦</b><span>同じ部屋の人やCPUと、お題をきめて早おしクイズ</span></button>
-      <p class="small">勉強中の席はそのままです。</p>
+      <p class="small">パズルやクイズをしているあいだも、自習室の席と勉強時間はそのまま続きます。</p>
       <button type="button" id="rm-close" class="btn ghost-s">とじる</button>
     </div>
   </div>
@@ -560,7 +560,11 @@
   <div id="room-pick" class="dialog" hidden>
     <div class="dialog-card room-pick" role="dialog" aria-modal="true" aria-labelledby="rp-title">
       <h2 id="rp-title">部屋をうつる</h2>
-      <ul id="rp-list" class="rp-list"></ul>
+      <form id="rp-form" class="find-form">
+        <select id="rp-cat" aria-label="カテゴリ"></select>
+        <button type="submit" class="btn find-go">検索</button>
+      </form>
+      <ul id="rp-list" class="room-list find-list"></ul>
       <button type="button" id="rp-close" class="btn ghost-s">とじる</button>
     </div>
   </div>
