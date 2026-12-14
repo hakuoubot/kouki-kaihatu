@@ -312,6 +312,11 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
   background: radial-gradient(ellipse 60% 70% at 50% 45%, #fff 0%, #fff 35%, rgba(255,255,255,0) 72%); }
 .cl-stage::after { content: ''; position: absolute; bottom: 12px; left: 50%; width: 140px; height: 18px; margin-left: -70px; border-radius: 50%; background: rgba(0,0,0,.10); }
 .cl-stage canvas { position: relative; z-index: 1; }
+/* 着がえたときのひとこと（gacha.js）。少しして消える */
+.cl-say { position: absolute; top: 10px; right: 10px; z-index: 2; background: #fff; border: 2px solid var(--accent); border-radius: 14px; padding: 4px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; animation: cl-pop .25s ease-out; transform-origin: 20% 100%; }
+.cl-say::after { content: ''; position: absolute; left: 18px; bottom: -8px; border: 7px solid transparent; border-top-color: var(--accent); border-bottom: 0; }
+@keyframes cl-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cl-say { animation: none; } }
 .cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .cl-item { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid var(--border); background: #fff; border-radius: 14px; padding: 8px 4px; cursor: pointer; font: inherit; }
 .cl-item[aria-pressed="true"] { border-color: var(--primary); background: var(--surface); }
