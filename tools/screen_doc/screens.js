@@ -55,7 +55,7 @@ module.exports = [
     h: 1250,
     go: async (t) => { await t.app('lobby'); await t.page.click('#to-log'); await t.page.waitForSelector('#lg-list > *'); },
     parts: [
-      ['#scr-log .lg-seg', '切りかえ（segLog）', '自分 / 同じ目標 / 友だち / 町の順位 を切りかえる。同じ目標・友だちは G25、町の順位は G34。'],
+      ['#scr-log .lg-seg', '切りかえ（segLog）', '自分 / 同じ目標 / 友だち を切りかえる。同じ目標・友だちは G25。'],
       ['#lg-total', 'これまで（lblTotal）', 'これまでの勉強時間の合計。'],
       ['#lg-week', 'この7日間（lblWeek）', 'この7日間の勉強時間。'],
       ['#lg-streak', '連続（lblStreak）', '何日続けて勉強したか。'],
@@ -97,7 +97,7 @@ module.exports = [
       ['#back-lobby', '退出ボタン（btnExit）', '部屋を出て G02 にもどる。座っているときは先に記録を保存する。'],
       ['#room-switch', '部屋一覧ボタン（btnSwitch）', 'G32 部屋をうつるへ。'],
       ['#room-title', '部屋の名前（lblRoom）', 'いま入っている部屋の名前。'],
-      ['#room-count', '人数（lblCount）', '部屋にいる人数と勉強中の人数。30人をこえると「2号室」のように分かれ、号室も出す。'],
+      ['#room-count', '人数（lblCount）', '部屋にいる人数と勉強中の人数。30人をこえると号室に分かれ、同じ号室の人数を出す（号室の番号は出さない）。'],
       ['#room-menu-btn', 'メニューボタン（btnMenu）', 'G31 自習室のメニュー（パズル・クイズ）へ。'],
       ['#room-canvas', '部屋の画面（cnvRoom）', '部屋とアバターを描く。床をタップで歩く。光っているイスで座るとタイマーが動く。人をタップすると G07。はじめての人には「光っているイスをタップして座ろう」を出す（一度座ったら出さない）。'],
       ['#chat-open', 'チャットを開く（btnChatOpen）', 'スマホでチャットとメンバーの一覧を開く。'],
@@ -107,13 +107,12 @@ module.exports = [
     ],
   },
   {
-    id: 'G07', name: 'この人にメニュー', kind: 'ダイアログ', from: 'G06 人をタップ', to: 'G06, G17, G36', tables: 'cheer_table, friend_table, block_table, report_table, push_subscription_table',
+    id: 'G07', name: 'この人にメニュー', kind: 'ダイアログ', from: 'G06 人をタップ', to: 'G06, G17, G35', tables: 'cheer_table, friend_table, block_table, report_table',
     go: async (t) => { await t.room(); await t.page.evaluate((u) => openAct(u.id, u.name), t.data.friend); await t.page.waitForSelector('#act:not([hidden])'); },
     parts: [
       ['#act-name', 'なまえ（lblName）', 'タップした人のなまえ。'],
-      ['#act-comeback', '「もどってきて」を送る（btnComeback）', '友だちが画面を閉じているときだけ出る。プッシュ通知で知らせる（1人に1時間1回まで）。push_subscription_table。'],
-      ['#act [data-stamp], #act .act-stamps button, #act button.btn:not(#act-comeback):not(#act-quiz):not(#act-friend)', 'スタンプ（btnStamp）', '「がんばれ」「おつかれ」「いっしょにがんばろう」を送る。相手の頭の上に出る。stamp_table。'],
-      ['#act-quiz', 'クイズ対戦にさそう（btnQuiz）', 'G36 クイズ対戦の申し込みを送る。'],
+      ['#act [data-stamp], #act .act-stamps button, #act button.btn:not(#act-quiz):not(#act-friend)', 'スタンプ（btnStamp）', '「がんばれ」「おつかれ」「いっしょにがんばろう」を送る。相手の頭の上に出る。stamp_table。'],
+      ['#act-quiz', 'クイズ対戦にさそう（btnQuiz）', 'G35 クイズ対戦の申し込みを送る。'],
       ['#act-friend', '友だち申請する（btnFriend）', 'friend_table に申請を入れる。全国の部屋（名前を出さない部屋）では出さない。'],
       ['#act-block', 'ブロック（btnBlock）', 'block_table に入れる。おたがいに見えなくなる。'],
       ['#act-report', '通報（btnReport）', 'G17 通報するへ。'],
@@ -131,11 +130,11 @@ module.exports = [
     ],
   },
   {
-    id: 'G09', name: 'ガチャ', kind: '画面', from: 'G02 ガチャ / G13', to: 'G02, G22, G35', tables: 'pickup_table, pickup_item_table, skin_table, gacha_log_table, user_skin_table, wallet_table',
+    id: 'G09', name: 'ガチャ', kind: '画面', from: 'G02 ガチャ / G13', to: 'G02, G22, G34', tables: 'pickup_table, pickup_item_table, skin_table, gacha_log_table, user_skin_table, wallet_table',
     h: 1000,
     go: async (t) => { await t.app('lobby'); await t.page.click('#to-gacha'); await t.page.waitForSelector('#pk-name:not(:empty)'); },
     parts: [
-      ['#ga-rate-btn', '提供割合ボタン（btnRate）', 'G35 提供割合へ。'],
+      ['#ga-rate-btn', '提供割合ボタン（btnRate）', 'G34 提供割合へ。'],
       ['#ga-tk', 'チケット（lblTickets）', '持っているチケットの枚数。wallet_table。'],
       ['#ga-gem', 'ジェム（lblGems）', '持っているジェムの数。wallet_table。'],
       ['#gm-buy', 'ジェムを買う（btnBuy）', 'G22 ジェムを買うへ。'],
@@ -258,7 +257,7 @@ module.exports = [
     ],
   },
   {
-    id: 'G18', name: '設定', kind: '画面', from: 'G11 設定', to: 'G01, G11, G19, G20, G21, G27, G30', tables: 'user_table, push_subscription_table',
+    id: 'G18', name: '設定', kind: '画面', from: 'G11 設定', to: 'G01, G11, G19, G20, G21, G27, G30', tables: 'user_table',
     h: 1400,
     go: async (t) => { await t.app('lobby'); await t.page.click('#to-profile'); await t.page.click('#to-settings'); await t.page.waitForSelector('#st-login:not(:empty)'); },
     parts: [
@@ -267,8 +266,7 @@ module.exports = [
       ['#st-pw', 'パスワードを変える（btnPassword）', 'G19 へ。'],
       ['#st-blocks', 'ブロックした人（btnBlocks）', 'G21 へ。'],
       ['#st-share', 'タイムラインに出す（chkShare）', '勉強おわりの「タイムラインに出す」をはじめからチェック。'],
-      ['#scr-settings input[type=checkbox]:not(#st-share)', 'お知らせ（chkNotify）', '友だち申請・がんばれ・21時・もどってきて を知らせるか。'],
-      ['#st-push', 'この端末に通知を送る（btnPush）', 'プッシュ通知をオンにする。push_subscription_table。iPhone はホーム画面に追加してから。'],
+      ['#scr-settings input[type=checkbox]:not(#st-share)', 'お知らせ（chkNotify）', '友だち申請・がんばれ・21時 を知らせるか。'],
       ['#st-contact', 'お問い合わせ（btnContact）', 'G27 お問い合わせへ。返事が来ていたら赤い点。'],
       ['#st-logout', 'ログアウト（btnLogout）', 'G01 にもどる。'],
       ['#st-delete', '退会する（btnDelete）', 'G20 へ。'],
@@ -393,11 +391,11 @@ module.exports = [
     ],
   },
   {
-    id: 'G31', name: '自習室のメニュー', kind: 'ダイアログ', from: 'G06 メニュー', to: 'G06, G36, G37', tables: '—',
+    id: 'G31', name: '自習室のメニュー', kind: 'ダイアログ', from: 'G06 メニュー', to: 'G06, G35, G36', tables: '—',
     go: async (t) => { await t.room(); await t.page.click('#room-menu-btn'); await t.page.waitForSelector('#room-menu:not([hidden])'); },
     parts: [
-      ['#to-puzzle', 'みんなでパズル（btnPuzzle）', 'G37 みんなでパズルへ。さそわれていたら赤い丸。'],
-      ['#to-quiz', 'クイズ対戦（btnQuiz）', 'G36 クイズ対戦へ。'],
+      ['#to-puzzle', 'みんなでパズル（btnPuzzle）', 'G36 みんなでパズルへ。さそわれていたら赤い丸。'],
+      ['#to-quiz', 'クイズ対戦（btnQuiz）', 'G35 クイズ対戦へ。'],
       ['#rm-close', 'とじる（btnClose）', 'G06 にもどる。勉強中の席はそのまま。'],
     ],
   },
@@ -419,16 +417,7 @@ module.exports = [
     ],
   },
   {
-    id: 'G34', name: '町の順位', kind: '画面', from: 'G03 町の順位', to: 'G03', tables: 'study_session_table, user_table, area_table',
-    go: async (t) => { await t.app('lobby'); await t.page.click('#to-log'); await t.page.click('#scr-log .lg-seg button:nth-child(4)'); await t.page.waitForSelector('#rk-list li'); },
-    parts: [
-      ['#rk-label', '月（lblMonth）', '‹ › で前の月・次の月。'],
-      ['#rk-mine', '自分の町（pnlMine）', '自分の町の順位と、1つ上の町まであと何分か。'],
-      ['#rk-list', '町の順位（lstRanking）', '1人あたりの勉強時間（町の合計 ÷ その月に勉強した人数）でならべる。5人未満の町は順位に入れない。'],
-    ],
-  },
-  {
-    id: 'G35', name: '提供割合', kind: 'ダイアログ', from: 'G09 提供割合', to: 'G09', tables: 'skin_table, pickup_item_table',
+    id: 'G34', name: '提供割合', kind: 'ダイアログ', from: 'G09 提供割合', to: 'G09', tables: 'skin_table, pickup_item_table',
     h: 1100,
     go: async (t) => { await t.app('lobby'); await t.page.click('#to-gacha'); await t.page.waitForSelector('#pk-name:not(:empty)'); await t.page.click('#ga-rate-btn'); await t.page.waitForSelector('#ga-rate-dlg:not([hidden])'); },
     parts: [
@@ -439,7 +428,7 @@ module.exports = [
     ],
   },
   {
-    id: 'G36', name: 'クイズ対戦', kind: '画面', from: 'G31 / G07 さそう', to: 'G06', tables: 'quiz_match_table, quiz_question_table, wallet_table',
+    id: 'G35', name: 'クイズ対戦', kind: '画面', from: 'G31 / G07 さそう', to: 'G06', tables: 'quiz_match_table, quiz_question_table, wallet_table',
     go: async (t) => { await t.room(); await t.page.click('#room-menu-btn'); await t.page.click('#to-quiz'); await t.page.waitForSelector('#scr-quiz:not([hidden])'); await t.page.waitForTimeout(500); },
     parts: [
       ['#qz-back', 'もどる（btnBack）', 'G06 にもどる。勉強中の席はそのまま。'],
@@ -449,7 +438,7 @@ module.exports = [
     ],
   },
   {
-    id: 'G37', name: 'みんなでパズル', kind: '画面', from: 'G31', to: 'G06', tables: 'puzzle_table, puzzle_member_table, puzzle_piece_table, puzzle_question_table',
+    id: 'G36', name: 'みんなでパズル', kind: '画面', from: 'G31', to: 'G06', tables: 'puzzle_table, puzzle_member_table, puzzle_piece_table, puzzle_question_table',
     go: async (t) => { await t.room(); await t.page.click('#room-menu-btn'); await t.page.click('#to-puzzle'); await t.page.waitForSelector('#pz-view > *'); await t.page.waitForTimeout(400); },
     parts: [
       ['#pz-back', 'もどる（btnBack）', 'G06 にもどる。'],
@@ -477,9 +466,10 @@ module.exports = [
     ],
   },
   {
-    id: 'K03', name: '通報', kind: '管理画面', from: 'K02', to: 'K04', tables: 'report_table, chat_message_table, staff_audit_table',
-    go: async (t) => { await t.admin('/admin/reports.html'); await t.page.waitForSelector('.ca-item'); await t.page.click('[data-a=chat]').catch(() => {}); await t.page.waitForTimeout(500); },
+    id: 'K03', name: '通報', kind: '管理画面', from: 'K02', to: 'K04', tables: 'report_table, chat_message_table, user_icon_table, staff_audit_table',
+    go: async (t) => { await t.admin('/admin/reports.html'); await t.page.waitForSelector('.ca-item'); await t.page.waitForSelector('#ia-list li'); await t.page.click('[data-a=chat]').catch(() => {}); await t.page.waitForTimeout(500); },
     parts: [
+      ['#ia-box', '写真アイコン（lstIcons）', '通報された写真アイコンを写真といっしょに出す（まだのものがあるときだけ）。「写真を消す」でキャラの顔にもどす、「問題なし」で一覧から消す。ちがう3人から通報されたら自動でもどる。'],
       ['.ca-item', '通報（lstReports）', 'だれが・だれを・理由・くわしく。まだ / 確認中 / おわり。'],
       ['[data-a=chat]', '前後のチャット（btnChat）', '通報の前後のチャットを出す（通報された人の発言に色）。見たことを記録に残す。'],
     ],
