@@ -2,7 +2,7 @@
 (() => {
   const { $, api, esc, toast } = A;
   const TYPE = { official: '公式', area: '地域', anonymous: '全国', user: 'みんな' };
-  const VIS = { public: 'だれでも', code: 'コード', friends: '友だちだけ' };
+  const VIS = { public: 'だれでも', private: 'プライベート', hidden: 'かくし' };
   let filled = false;
   async function load() {
     const d = await api('/admin/rooms');
@@ -13,7 +13,7 @@
       filled = true;
     }
     $('rm-table').innerHTML = '<tr><th>部屋</th><th>種類</th><th>公開</th><th>作った人</th><th>いま</th><th></th></tr>' + d.rooms.map((r) =>
-      `<tr><td><b>${esc(r.name)}</b>${r.description ? `<br><span class="small">${esc(r.description)}</span>` : ''}</td><td>${TYPE[r.type] || esc(r.type)}</td><td>${VIS[r.visibility] || ''}</td>
+      `<tr><td><b>${esc(r.name)}</b>${r.code ? ` <span class="small">ID ${esc(r.code)}</span>` : ''}${r.description ? `<br><span class="small">${esc(r.description)}</span>` : ''}</td><td>${TYPE[r.type] || esc(r.type)}</td><td>${VIS[r.visibility] || ''}</td>
        <td>${r.owner ? esc(r.owner.nickname) + ' @' + esc(r.owner.username) : '運営'}</td><td>${r.here}人</td>
        <td>${['area', 'anonymous'].includes(r.type) ? '' : `<button class="btn ghost-s small-btn" data-del="${r.id}" data-name="${esc(r.name)}" type="button">消す</button>`}</td></tr>`).join('');
   }

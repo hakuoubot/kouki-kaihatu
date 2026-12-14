@@ -243,12 +243,12 @@ const FLOORS = ['planks', 'parquet', 'stone', 'hex', 'checker', 'carpet', 'rug',
 const CATEGORIES = ['地域', '受験', 'テスト前', '資格', '進路', '生活', 'クラス・部活'];
 admin.get('/rooms', staff.need('rooms'), wrap(async (req, res) => {
   const [rows] = await db.query(
-    `SELECT r.room_id, r.room_name, r.room_type, r.category, r.visibility, r.description, r.theme, r.floor_style, r.created_at,
+    `SELECT r.room_id, r.room_name, r.room_type, r.category, r.visibility, r.room_code, r.description, r.theme, r.floor_style, r.created_at,
             u.nickname AS owner_nick, u.username AS owner_user
        FROM room_table r LEFT JOIN user_table u ON u.user_id = r.owner_user_id AND r.owner_user_id <> 0
       ORDER BY (r.room_type IN ('official', 'area', 'anonymous') OR r.owner_user_id IS NULL OR r.owner_user_id = 0) DESC, r.room_id DESC LIMIT 300`);
   res.json({ themes: THEMES, floors: FLOORS, categories: CATEGORIES, rooms: rows.map((r) => ({
-    id: r.room_id, name: r.room_name, type: r.room_type, category: r.category, visibility: r.visibility, description: r.description,
+    id: r.room_id, name: r.room_name, code: r.room_code, type: r.room_type, category: r.category, visibility: r.visibility, description: r.description,
     theme: r.theme, floor: r.floor_style, createdAt: iso(r.created_at), owner: r.owner_user ? { nickname: r.owner_nick, username: r.owner_user } : null,
     ...live.count(r.room_id) })) });
 }));
@@ -261,8 +261,8 @@ admin.post('/rooms', staff.need('rooms'), wrap(async (req, res) => {
   if (b.theme && !THEMES.includes(b.theme)) throw bad('内装の名前がちがいます');
   if (b.floor && !FLOORS.includes(b.floor)) throw bad('床の名前がちがいます');
   const [r] = await db.query(
-    `INSERT INTO room_table (room_name, room_type, category, visibility, description, capacity, owner_user_id, theme, floor_style)
-     VALUES (?, 'official', ?, 'public', ?, 12, NULL, ?, ?)`, [name, b.category, description || null, b.theme || 'classic', b.floor || null]);
+    `INSERT INTO room_table (room_name, room_type, category, visibility, room_code, description, capacity, owner_user_id, theme, floor_style)
+     VALUES (?, 'official', ?, 'public', ?, ?, 12, NULL, ?, ?)`, [name, b.category, require('../roomcode').newCode(), description || null, b.theme || 'classic', b.floor || null]);
   await staff.audit(req, 'room.create', { type: 'room', id: r.insertId, detail: name });
   res.json({ ok: true, id: r.insertId });
 }));

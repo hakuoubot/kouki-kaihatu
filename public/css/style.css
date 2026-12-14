@@ -24,7 +24,9 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .room-screen { position: fixed; inset: 0; background: #FDF6EC; }
 #room-canvas { width: 100%; height: 100%; display: block; touch-action: manipulation; }
 .room-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-.room-top b { background: rgba(255,255,255,.92); padding: 6px 12px; border-radius: 999px; }
+.room-top .room-title { background: rgba(255,255,255,.92); padding: 4px 14px; border-radius: 999px; border: 0; font: inherit; color: var(--text); cursor: pointer; display: flex; flex-direction: column; align-items: center; line-height: 1.2; min-width: 0; flex: 0 1 auto; }
+.room-top .room-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.room-top .room-title small { font-size: 11px; color: var(--sub); letter-spacing: .05em; font-weight: 700; }
 .room-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .room-bottom > * { pointer-events: auto; }
 .chat { width: 100%; max-width: 420px; background: rgba(255,255,255,.95); border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.15); padding: 8px 10px; }
@@ -102,7 +104,7 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .me-btn canvas { width: 44px; height: 44px; border-radius: 50%; background: #fff; }
 .admin-link { display: block; margin-top: 20px; text-align: center; color: var(--primary); font-size: 14px; }
 
-/* 部屋を作る・ルームコード・公式の部屋 */
+/* 部屋を作る・ルームID・公式の部屋 */
 .lobby-actions { display: flex; gap: 8px; margin-bottom: 10px; }
 .lobby-actions .btn { flex: 1; margin: 0; padding: 10px 6px; font-size: 14px; position: relative; }
 
@@ -658,7 +660,7 @@ div.set-item { cursor: default; }
 .room-top .chip, .room-top b { white-space: nowrap; }
 .room-top b { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 .room-top-r, .room-top-l, .room-top > .chip { flex: none; }
-@media (max-width: 480px) { .room-top { gap: 6px; } .room-top .chip { padding: 6px 9px; font-size: 13px; } .room-top b { padding: 6px 10px; font-size: 14px; } }
+@media (max-width: 480px) { .room-top { gap: 6px; } .room-top .chip { padding: 6px 9px; font-size: 13px; } .room-top .room-title { padding: 4px 10px; font-size: 14px; } }
 .room-switch { cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; color: var(--primary); }
 #back-lobby { cursor: pointer; }
 .room-screen.preview .room-switch, .room-screen.preview .room-menu-btn { display: none; }
@@ -666,8 +668,8 @@ div.set-item { cursor: default; }
 @media (max-width: 480px) {
   .room-top { flex-wrap: wrap; row-gap: 6px; }
   .room-top::after { content: ''; order: 2; flex-basis: 100%; }
-  .room-top b { order: 3; margin: 0 auto; max-width: 100%; }
-  .ev-bar { top: 92px; }
+  .room-top .room-title { order: 3; margin: 0 auto; max-width: 100%; }
+  .ev-bar { top: 104px; }
 }
 .dialog-card.room-pick { display: flex; flex-direction: column; gap: 10px; text-align: left; max-height: 85vh; }
 .dialog-card.room-pick h2 { text-align: center; margin-bottom: 0; }

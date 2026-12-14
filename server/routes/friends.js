@@ -6,7 +6,7 @@
 //  POST /api/friends/decline         {userId}   届いた申請を削除（相手には知らせない）
 //  POST /api/friends/remove          {userId}   友だちを解除・送った申請を取り消す
 //  POST /api/friends/invite          {userId, roomId} いまつながっている友だちを部屋にさそう
-//  POST /api/friends/invite/accept   {roomId}   さそわれた部屋に入る（ルームコードの部屋でも入れるようにする）
+//  POST /api/friends/invite/accept   {roomId}   さそわれた部屋に入る（プライベートの部屋でも入れるようにする）
 // ブロックした人・された人は、どこにも出ない（探しても「見つかりません」）
 const express = require('express');
 const db = require('../db');
@@ -112,7 +112,7 @@ router.post('/friends/remove', async (req, res) => {
   res.json({ status: 'none' });
 });
 
-// さそう：いまつながっている友だちにだけ届く。ルームコードの部屋は、さそわれた人も入れるようにする
+// さそう：いまつながっている友だちにだけ届く。プライベートの部屋は、さそわれた人も入れるようにする
 const invites = new Map();   // 招待された人の userId -> Map(roomId -> 期限)
 const inviteAt = new Map();  // `${from}:${to}` -> 最後にさそった時刻（同じ人へは1分に1回）
 router.post('/friends/invite', async (req, res) => {
@@ -121,9 +121,6 @@ router.post('/friends/invite', async (req, res) => {
   const [[room]] = await db.query('SELECT * FROM room_table WHERE room_id = ?', [roomId]);
   const { canJoin } = require('./rooms');
   if (!room || !(await canJoin(room, uid))) return res.status(404).json({ error: 'その部屋はありません' });
-  if (room.visibility === 'friends' && room.owner_user_id !== other && !(await canJoin(room, other))) {
-    return res.status(400).json({ error: 'この部屋は、作った人の友だちだけが入れます' });
-  }
   if (fr.presence(other) === 'offline') return res.status(400).json({ error: 'いまオフラインなので、さそえません' });
   const key = `${uid}:${other}`;
   if (Date.now() - (inviteAt.get(key) || 0) < 60000) return res.status(429).json({ error: '同じ人をさそうのは1分に1回までです' });
@@ -140,7 +137,7 @@ router.post('/friends/invite/accept', async (req, res) => {
   invites.get(uid).delete(roomId);
   const [[room]] = await db.query('SELECT * FROM room_table WHERE room_id = ?', [roomId]);
   if (!room) return res.status(404).json({ error: 'その部屋はもうありません' });
-  if (room.visibility === 'code') {
+  if (room.visibility === 'private') {
     await db.query('INSERT IGNORE INTO room_member_table (room_id, user_id, joined_at) VALUES (?, ?, NOW())', [roomId, uid]);
   }
   res.json({ room_id: room.room_id, room_name: room.room_name, theme: room.theme, floor_style: room.floor_style });
