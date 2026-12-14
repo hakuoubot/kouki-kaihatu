@@ -26,8 +26,7 @@
     "mysql2": "^3.24.6",
     "nodemailer": "^10.6.7",
     "qrcode": "^1.5.4",
-    "socket.io": "^4.8.4",
-    "web-push": "^3.6.7"
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
     "socket.io-client": "^4.8.4"
