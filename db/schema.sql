@@ -29,7 +29,6 @@ CREATE TABLE `user_table` (
   `deleted_at` DATETIME COMMENT '退会日時：【追加】退会した日時',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '登録日時',
   `updated_at` DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新日時',
-  `notify_comeback` BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'もどってきての通知：友だちから「もどってきて」が届いたとき、この端末に通知（Web Push）を出すか。初期値 TRUE',
   PRIMARY KEY (`user_id`),
   INDEX `idx_login_id` (`login_id`),
   INDEX `idx_email` (`email`),
@@ -158,8 +157,8 @@ CREATE TABLE `stamp_table` (
   `stamp_id` BIGINT NOT NULL AUTO_INCREMENT COMMENT 'スタンプID：自動採番',
   `from_user_id` INT NOT NULL COMMENT '送信者ID：user_table.user_id を参照',
   `to_user_id` INT NOT NULL COMMENT '受信者ID：user_table.user_id を参照',
-  `room_id` INT NOT NULL COMMENT '部屋ID：送った部屋。0 = 部屋の外（友だちの画面）から送った「もどってきて」',
-  `stamp_type` TINYINT NOT NULL COMMENT 'スタンプの種類：1=がんばれ 2=おつかれ 3=いっしょにがんばろう 4=もどってきて（友だちが画面を閉じているときだけ送れる）',
+  `room_id` INT NOT NULL COMMENT '部屋ID：送った部屋',
+  `stamp_type` TINYINT NOT NULL COMMENT 'スタンプの種類：1=がんばれ 2=おつかれ 3=いっしょにがんばろう',
   `sent_at` DATETIME NOT NULL COMMENT '送信日時',
   PRIMARY KEY (`stamp_id`),
   INDEX `idx_from_user_id` (`from_user_id`),
@@ -543,26 +542,5 @@ CREATE TABLE `contact_table` (
   INDEX `idx_status` (`status`),
   INDEX `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='お問い合わせテーブル';
-
-DROP TABLE IF EXISTS `push_subscription_table`;
-CREATE TABLE `push_subscription_table` (
-  `subscription_id` INT NOT NULL AUTO_INCREMENT COMMENT '登録ID：自動採番',
-  `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。通知を受けとる人',
-  `endpoint` VARCHAR(500) NOT NULL UNIQUE COMMENT '送り先：ブラウザが決める通知の送り先URL。重複不可（同じ端末を2回登録しない）',
-  `p256dh` VARCHAR(255) NOT NULL COMMENT '公開鍵：通知を暗号化するための、ブラウザの公開鍵',
-  `auth` VARCHAR(64) NOT NULL COMMENT '認証キー：通知を暗号化するための、ブラウザの認証キー',
-  `device` VARCHAR(100) COMMENT '端末：どの端末か（例 iPhone Safari）。設定画面に出す',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '登録日時：この端末で「通知を受けとる」をおした日時',
-  PRIMARY KEY (`subscription_id`),
-  INDEX `idx_user_id` (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='プッシュ通知の登録テーブル';
-
-DROP TABLE IF EXISTS `app_setting_table`;
-CREATE TABLE `app_setting_table` (
-  `setting_key` VARCHAR(64) NOT NULL COMMENT '設定名：設定の名前（例 vapid_public_key）',
-  `setting_value` TEXT NOT NULL COMMENT '値：設定の値。.env に書かなくても動くように、サーバーが最初に作って保存する（プッシュ通知の鍵など）',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時：作った日時',
-  PRIMARY KEY (`setting_key`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='アプリ設定テーブル';
 
 SET FOREIGN_KEY_CHECKS = 1;
