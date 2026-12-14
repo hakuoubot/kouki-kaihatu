@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>部屋 - StudyNest 管理</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script src="/admin/shell.js"></script>
+</head>
+<body class="admin">
+  <main class="adm">
+    <header class="adm-head"><div><h1>部屋</h1></div></header>
+    <section class="adm-card"><h2>公式の部屋を作る</h2>
+      <form id="rm-new" class="con-form">
+        <label>名前 <input id="rm-name" maxlength="16" required></label>
+        <label>カテゴリ <select id="rm-cat"></select></label>
+        <label>内装 <select id="rm-theme"></select></label>
+        <label>床 <select id="rm-floor"></select></label>
+        <label class="wide">説明（一覧には出ません） <input id="rm-desc" maxlength="40"></label>
+        <button class="btn" type="submit">作る</button>
+      </form></section>
+    <div class="tbl-wrap adm-card"><table class="adm-table" id="rm-table"></table></div>
+  </main>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/admin/rooms.js"></script>
+</body>
+</html>

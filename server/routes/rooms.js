@@ -1,13 +1,12 @@
 // 部屋一覧・部屋を作る・ルームコードで入る・自分の記録の API
 // ・ふつうのアカウント … 部屋を作れる。見た目はいつも「いまの部屋」（classic）だけ
-// ・管理者（ADMIN_USERNAMES）と、部屋をデザインできる人（ROOM_DESIGNER_USERNAMES）
-//   … 内装と床を選べて、「公式の部屋」（room_type = 'official'）として出せる
+// ・部屋をデザインできる人（ROOM_DESIGNER_USERNAMES）… 内装と床を選べる
+// ・「公式の部屋」（room_type = 'official'）は、管理画面（/admin/ の 部屋）で運営スタッフが作る（routes/console.js）
 const crypto = require('crypto');
 const express = require('express');
 const db = require('../db');
 const live = require('../live');
 const { hasProblem } = require('../filter');
-const { isAdmin } = require('./admin');
 const friends = require('../friends');
 
 const router = express.Router();
@@ -26,9 +25,8 @@ const OWN_MAX = 3;  // ふつうのアカウントが持てる部屋の数
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 見まちがえやすい I・O・0・1 は使わない
 
 const listOf = (key) => new Set((process.env[key] || '').split(',').map((s) => s.trim()).filter(Boolean));
-// 部屋の見た目を選べるか（管理者 or 部屋をデザインできる人）
+// 部屋の見た目を選べるか（部屋をデザインできる人）
 async function canDesign(userId) {
-  if (await isAdmin(userId)) return true;
   const [[u]] = await db.query('SELECT username FROM user_table WHERE user_id = ? AND is_deleted = FALSE', [userId]);
   return !!u && listOf('ROOM_DESIGNER_USERNAMES').has(u.username);
 }
@@ -95,7 +93,6 @@ router.post('/rooms', async (req, res) => {
     if (b.theme && !THEMES.includes(b.theme)) return res.status(400).json({ error: '内装の名前がちがいます' });
     if (b.floor && !FLOORS.includes(b.floor)) return res.status(400).json({ error: '床の名前がちがいます' });
     theme = b.theme || null; floor = b.floor || null;
-    if (b.official) type = 'official';
   } else {
     // ふつうのアカウントが見た目を送ってきても使わない（いつものデフォルトの部屋）
     const [[n]] = await db.query('SELECT COUNT(*) AS n FROM room_table WHERE owner_user_id = ?', [uid]);
@@ -134,12 +131,12 @@ router.post('/rooms/code', async (req, res) => {
   res.json(shape(r, uid));
 });
 
-// POST /api/rooms/:id/delete  自分が作った部屋を消す（管理者はどの部屋でも）。だれもいないときだけ
+// POST /api/rooms/:id/delete  自分が作った部屋を消す。だれもいないときだけ（ほかの人の部屋は管理画面で消す）
 router.post('/rooms/:id/delete', async (req, res) => {
   const uid = req.session.userId;
   const [[r]] = await db.query('SELECT room_id, owner_user_id FROM room_table WHERE room_id = ?', [Number(req.params.id)]);
   if (!r) return res.status(404).json({ error: 'その部屋はありません' });
-  if (r.owner_user_id !== uid && !(await isAdmin(uid))) return res.status(403).json({ error: '作った人だけが消せます' });
+  if (r.owner_user_id !== uid) return res.status(403).json({ error: '作った人だけが消せます' });
   if (live.count(r.room_id).here > 0) return res.status(400).json({ error: '部屋にだれかいるので、いまは消せません' });
   await db.query('DELETE FROM room_member_table WHERE room_id = ?', [r.room_id]);
   await db.query('DELETE FROM room_table WHERE room_id = ?', [r.room_id]);
@@ -168,5 +165,5 @@ async function canJoin(room, userId) {
   }
   if (room.visibility !== 'code') return false;
   const [[m]] = await db.query('SELECT 1 AS ok FROM room_member_table WHERE room_id = ? AND user_id = ?', [room.room_id, userId]);
-  return !!m || (await isAdmin(userId));
+  return !!m;
 }

@@ -12,7 +12,6 @@ const router = express.Router();
 const need = (req, res, next) => (req.session.userId ? next() : res.status(401).json({ error: 'ログインしていません' }));
 const GRADES = require('../../public/js/grades.js').CODES; // 学年の番号（public/js/grades.js）
 const NAME_MAX = 8, BIO_MAX = 30, GOAL_MAX = 22;
-const adminNames = () => new Set((process.env.ADMIN_USERNAMES || '').split(',').map((s) => s.trim()).filter(Boolean));
 
 // 日ごとの勉強時間（分）。日付は日本時間の YYYY-MM-DD
 async function dailyMinutes(userId) {
@@ -85,14 +84,6 @@ router.post('/profile', need, async (req, res) => {
   const [[dup]] = await db.query(
     'SELECT user_id FROM user_table WHERE LOWER(username) = LOWER(?) AND user_id <> ?', [username, uid]);
   if (dup) return res.status(409).json({ error: 'そのユーザー名はもう使われています' });
-  // 管理者は .env の ADMIN_USERNAMES（ユーザー名）で決めているので、変えると集計画面が見られなくなる
-  const admins = adminNames();
-  if (admins.has(cur.username) && !admins.has(username) && !b.confirmAdmin) {
-    return res.status(409).json({
-      needConfirm: true,
-      error: `いまのユーザー名「${cur.username}」は管理者です。変えると集計画面が見られなくなります。変えたあとで Render の ADMIN_USERNAMES も「${username}」に直してください。それでも変えるなら、もう一度「保存する」を押してください`,
-    });
-  }
 
   const conn = await db.getConnection();
   try {

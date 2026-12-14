@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>自分のアカウント - StudyNest 管理</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script src="/admin/shell.js"></script>
+</head>
+<body class="admin">
+  <main class="adm">
+    <header class="adm-head"><div><h1>自分のアカウント</h1></div></header>
+    <p id="ac-first" class="con-warn" hidden>はじめに、自分だけが知っているパスワードに変えてください。</p>
+    <section class="adm-card"><h2>パスワードを変える</h2>
+      <form id="ac-pw" class="con-form">
+        <label>いまのパスワード <input type="password" id="ac-cur" autocomplete="current-password" required></label>
+        <label>新しいパスワード（10文字以上・英字と数字） <input type="password" id="ac-new" autocomplete="new-password" required></label>
+        <button class="btn" type="submit">変える</button>
+      </form></section>
+    <section class="adm-card" id="ac-2fa"><h2>二段階認証</h2><div id="ac-2fa-body"></div></section>
+  </main>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/admin/account.js"></script>
+</body>
+</html>

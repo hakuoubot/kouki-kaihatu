@@ -113,3 +113,66 @@ body.admin { background: #F7FAF8; }
 .ca-user .btn { padding: 8px 16px; font-size: 14px; }
 .ca-temp { background: #FFF8E1; border-radius: 8px; padding: 10px 12px; }
 .ca-tpw { font-size: 20px; letter-spacing: 2px; font-family: ui-monospace, monospace; }
+
+/* ---------- 管理画面の枠（左のメニュー） ---------- */
+.con { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+.con-side { background: #0F3D2E; color: #DCEFE6; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.con-logo { display: flex; align-items: baseline; gap: 8px; padding: 18px 18px 12px; color: #fff; text-decoration: none; }
+.con-logo b { font-size: 18px; } .con-logo span { font-size: 12px; color: #9FD4BC; }
+.con-logo.big { justify-content: center; } .con-logo.big b { font-size: 26px; color: var(--primary); } .con-logo.big span { color: var(--sub); font-size: 14px; }
+.con-nav { flex: 1; padding: 4px 10px; }
+.con-grp { font-size: 11px; color: #7FB69D; margin: 14px 8px 4px; letter-spacing: .05em; }
+.con-nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; color: #DCEFE6; text-decoration: none; font-size: 14px; }
+.con-nav a i { font-style: normal; width: 18px; text-align: center; opacity: .8; }
+.con-nav a:hover { background: rgba(255,255,255,.07); }
+.con-nav a.on { background: var(--primary); color: #fff; font-weight: 700; }
+.con-badge { margin-left: auto; background: #FF6B35; color: #fff; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 1px 7px; }
+.con-me { border-top: 1px solid rgba(255,255,255,.1); padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.con-me-name { color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; display: flex; flex-direction: column; }
+.con-me-name small { font-weight: 400; color: #9FD4BC; font-size: 12px; }
+.con-out { background: none; border: 1px solid rgba(255,255,255,.25); color: #DCEFE6; border-radius: 8px; padding: 6px; cursor: pointer; font-size: 13px; }
+.con-main { min-width: 0; }
+.con-main .adm { margin: 0; max-width: 1100px; }
+.con-burger { display: none; }
+@media (max-width: 800px) {
+  .con { grid-template-columns: 1fr; }
+  .con-side { position: fixed; inset: 0 auto 0 0; width: 250px; z-index: 50; transform: translateX(-100%); transition: transform .2s; }
+  .con.open .con-side { transform: none; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35); }
+  .con-burger { display: block; position: fixed; top: 10px; left: 10px; z-index: 40; border: 0; background: #0F3D2E; color: #fff; border-radius: 8px; width: 40px; height: 40px; font-size: 18px; }
+  .con-main .adm { padding-top: 60px; }
+}
+.adm-head .sub { margin: 4px 0 0; color: var(--sub); font-size: 14px; }
+.con-warn { background: #FFF4E5; border: 1px solid #FFD8A8; color: #8A4B00; border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+.con-todo { list-style: none; margin: 8px 0 0; padding: 0; }
+.con-todo a { display: flex; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid #EEF1EF; color: inherit; text-decoration: none; }
+.con-todo b { font-size: 18px; color: var(--sub); } .con-todo b.hot { color: #E53935; }
+.con-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin-top: 8px; }
+.con-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--sub); }
+.con-form label.wide { flex: 1 1 260px; }
+.con-form input, .con-form select { font: inherit; font-size: 14px; color: var(--text); padding: 8px; border: 1px solid var(--border); border-radius: 8px; }
+.con-form .btn { padding: 9px 18px; font-size: 14px; }
+.con-form.one { flex-direction: column; align-items: stretch; }
+.con-form.one fieldset { border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; }
+.con-form .err { color: #C62828; margin: 0; }
+.con-login-body { display: grid; place-items: center; min-height: 100vh; }
+.con-login { width: min(420px, 92vw); padding: 24px 0; }
+.con-login h1 { font-size: 18px; margin: 0; }
+.con-temp { background: #FFFBE6; border: 1px solid #F3D97A; border-radius: 10px; padding: 10px 14px; margin-top: 10px; }
+.con-temp code, .con-qr code { font-size: 16px; background: #fff; padding: 2px 6px; border-radius: 4px; }
+.con-roles ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--sub); }
+.con-tag { display: inline-block; font-size: 11px; background: #ECEFF1; color: #455A64; border-radius: 4px; padding: 1px 6px; margin-left: 4px; }
+.con-tag.red, .con-hot { color: #C62828; } .con-tag.red { background: #FDECEA; }
+.con-hot { font-size: 12px; font-weight: 700; margin-left: 6px; }
+.con-qr { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; margin-top: 10px; }
+.con-btns { display: flex; gap: 4px; justify-content: flex-end; }
+.adm-table tr.off td { color: #A0A7A3; }
+.adm-table td.wrap { white-space: normal; text-align: left; min-width: 200px; }
+.ca-item { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+.ca-item p { margin: 0; }
+.ca-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ca-st.s1 { background: #E53935; } .ca-st.s2 { background: #E08A00; } .ca-st.s3 { background: #9E9E9E; }
+.ca-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ca-actions .btn { padding: 7px 14px; font-size: 13px; text-decoration: none; }
+.rp-chat { background: #F7FAF8; border-radius: 8px; padding: 8px 10px; font-size: 13px; max-height: 260px; overflow-y: auto; }
+.rp-chat p { margin: 2px 0; } .rp-chat p span { color: var(--sub); margin-right: 6px; } .rp-chat p b { margin-right: 6px; }
+.rp-chat p.tg { background: #FDECEA; border-radius: 4px; }

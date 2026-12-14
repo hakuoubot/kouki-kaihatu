@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>操作の記録 - StudyNest 管理</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script src="/admin/shell.js"></script>
+</head>
+<body class="admin">
+  <main class="adm">
+    <header class="adm-head"><div><h1>操作の記録</h1><p class="sub">だれが・いつ・何をしたか。消せません。</p></div></header>
+    <form id="au-f" class="ca-find adm-card"><select id="au-action"><option value="">すべて</option><option value="login">ログイン</option><option value="user.">利用者</option><option value="report.">通報</option><option value="contact.">お問い合わせ</option><option value="notice.">お知らせ</option><option value="icon.">写真アイコン</option><option value="room.">部屋</option><option value="staff.">スタッフ</option><option value="self.">自分のアカウント</option></select></form>
+    <div class="tbl-wrap adm-card"><table class="adm-table" id="au-table"></table></div>
+    <p><button class="btn ghost-s" id="au-more" type="button">もっと見る</button></p>
+  </main>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/admin/audit.js"></script>
+</body>
+</html>

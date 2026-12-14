@@ -1,15 +1,16 @@
 // CONT-G: ログイン画面からのお問い合わせ（ログインできない人）
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, signup, Client } = require('./helpers');
+const { startServer, signup, Client , staffLogin } = require('./helpers');
 
-let ctx, admin;
+let ctx, admin, staff;
 const sent = [];
 const resetIp = () => require('../server/routes/contact').__guestHits.clear(); // 同じ場所（IP）の制限を消す
 before(async () => {
   ctx = await startServer();
   require('../server/mail').send = async (to, subject, text) => { sent.push({ to, subject, text }); };
   admin = await signup(ctx.base, { username: 'test_admin' });
+  staff = await staffLogin(ctx);
 });
 const form = (o = {}) => ({ category: 'ログインできない', email: 'family@example.com', loginId: 'kouki01', body: 'パスワードを忘れてしまい、メールも登録していません', ...o });
 
@@ -58,12 +59,12 @@ test('CONT-G6 運営の一覧に「ログイン前」として出て、返事は
   resetIp();
   await signup(ctx.base, { loginId: 'real_id_1' });
   const r = await new Client(ctx.base).post('/api/contacts/guest', form({ email: 'reply@example.com', loginId: 'real_id_1', body: 'ひみつの内容をここに書きました' }));
-  const c = (await admin.get('/api/admin/contacts?status=all')).body.contacts.find((x) => x.id === r.body.id);
+  const c = (await staff.get('/api/admin/contacts?status=all')).body.contacts.find((x) => x.id === r.body.id);
   assert.equal(c.guest, true);
   assert.equal(c.guestEmail, 'reply@example.com');
   assert.equal(c.guestMatch, true); // そのログインIDの人はいる
   sent.length = 0;
-  const save = await admin.post(`/api/admin/contacts/${r.body.id}`, { status: 'done', reply: '先生に確認してから、仮パスワードをお伝えします。' });
+  const save = await staff.post(`/api/admin/contacts/${r.body.id}`, { status: 'done', reply: '先生に確認してから、仮パスワードをお伝えします。' });
   assert.equal(save.status, 200);
   assert.equal(save.body.mailed, true);
   assert.equal(sent.length, 1);
@@ -77,7 +78,7 @@ test('CONT-G7 ログインして送ったお問い合わせは、いままでど
   const a = await signup(ctx.base);
   const r = await a.post('/api/contacts', { category: '不具合', body: 'ガチャが回らないことがあります' });
   assert.equal(r.status, 200);
-  const c = (await admin.get('/api/admin/contacts?status=all')).body.contacts.find((x) => x.id === r.body.id);
+  const c = (await staff.get('/api/admin/contacts?status=all')).body.contacts.find((x) => x.id === r.body.id);
   assert.equal(c.guest, false);
   assert.equal(c.username, a.user.username);
 });

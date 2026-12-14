@@ -1,14 +1,15 @@
 // あとから足した機能（友だち・ガチャ・きせかえ・プロフィール・設定・パスワード・お問い合わせ）
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, signup, Client, sleep } = require('./helpers');
+const { startServer, signup, Client, sleep , staffLogin } = require('./helpers');
 
-let ctx, admin;
+let ctx, admin, staff;
 const sent = []; // 送ったメール（本物は送らずにここにためる）
 before(async () => {
   ctx = await startServer();
   require('../server/mail').send = async (to, subject, text) => { sent.push({ to, subject, text }); };
   admin = await signup(ctx.base, { username: 'test_admin' });
+  staff = await staffLogin(ctx);
 });
 const tickets = async (uid, n) => ctx.db.query(
   'INSERT INTO wallet_table (user_id, ticket_count, gem_count) VALUES (?, ?, 0) ON DUPLICATE KEY UPDATE ticket_count = ?', [uid, n, n]);
@@ -133,9 +134,9 @@ test('SET-02 メールでパスワードを作りなおせる。リンクは1回
   assert.equal((await anon.post('/api/login', { loginId: a.user.loginId, password: 'reset0pass' })).status, 200);
 });
 
-test('SET-03 管理者は仮パスワードを出せて、その人は次のログインで変えるよう求められる', async () => {
+test('SET-03 運営スタッフは仮パスワードを出せて、その人は次のログインで変えるよう求められる', async () => {
   const a = await signup(ctx.base);
-  const r = await admin.post(`/api/admin/users/${a.user.userId}/temp-password`);
+  const r = await staff.post(`/api/admin/users/${a.user.userId}/temp-password`);
   assert.equal(r.status, 200, r.text);
   const temp = r.body.tempPassword;
   assert.ok(temp);
@@ -143,8 +144,8 @@ test('SET-03 管理者は仮パスワードを出せて、その人は次のロ�
   const login = await c.post('/api/login', { loginId: a.user.loginId, password: temp });
   assert.equal(login.status, 200);
   assert.equal(login.body.mustChange, true);
-  // ふつうの人はできない
-  assert.equal((await a.post(`/api/admin/users/${admin.user.userId}/temp-password`)).status, 403);
+  // アプリのアカウントではできない（管理画面のスタッフだけ）
+  assert.equal((await a.post(`/api/admin/users/${admin.user.userId}/temp-password`)).status, 401);
 });
 
 // ---- お問い合わせ ----
@@ -154,13 +155,13 @@ test('CONT-01 お問い合わせを送ると受付され、運営の返事が本
   assert.equal((await a.post('/api/contacts', { category: 'ちがう', body: 'ガチャが回らないことがあります' })).status, 400);
   const r = await a.post('/api/contacts', { category: '不具合', body: 'ガチャが回らないことがあります' });
   assert.equal(r.status, 200);
-  assert.equal((await admin.post(`/api/admin/contacts/${r.body.id}`, { status: 'done', reply: '直しました。ありがとう！' })).status, 200);
+  assert.equal((await staff.post(`/api/admin/contacts/${r.body.id}`, { status: 'done', reply: '直しました。ありがとう！' })).status, 200);
   const mine = (await a.get('/api/contacts')).body;
   assert.equal(mine.unread, 1);
   assert.equal(mine.contacts[0].reply, '直しました。ありがとう！');
   const other = (await b.get('/api/contacts')).body;
   assert.equal(other.contacts.length, 0);
-  assert.equal((await b.post(`/api/admin/contacts/${r.body.id}`, { status: 'done', reply: 'x' })).status, 403);
+  assert.equal((await b.post(`/api/admin/contacts/${r.body.id}`, { status: 'done', reply: 'x' })).status, 401);
   await a.post('/api/contacts/read');
   assert.equal((await a.get('/api/contacts')).body.unread, 0);
 });

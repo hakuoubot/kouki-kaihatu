@@ -1,4 +1,4 @@
-// 管理者: 通報された写真アイコンを見て、消す / 問題なし にする
+// 通報の画面の上: 通報された写真アイコンを見て、消す / 問題なし にする（まだのものがあるときだけ出す）
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -9,16 +9,16 @@
   }
   async function load() {
     const r = await fetch('/api/admin/icons');
-    if (r.status === 403 || r.status === 401) { $('adm-deny').hidden = false; return; }
+    if (!r.ok) return;
     const list = await r.json();
-    $('adm-body').hidden = false;
+    $('ia-box').hidden = !list.length;
     const ul = $('ia-list');
-    if (!list.length) { ul.innerHTML = '<li class="small">まだ対応していない通報はありません</li>'; return; }
+    if (!list.length) return;
     ul.innerHTML = list.map((p) => `
       <li data-id="${p.userId}">
-        ${p.photo ? `<img src="/api/icon/${p.userId}?v=${p.photo}" alt="${esc(p.nickname)}さんの写真">` : '<span class="ia-gone">写真は もうはずれています</span>'}
+        ${p.photo ? `<img src="/api/admin/icons/${p.userId}/photo?v=${p.photo}" alt="${esc(p.nickname)}さんの写真">` : '<span class="ia-gone">写真は もうはずれています</span>'}
         <div class="ia-who"><b>${esc(p.nickname)}</b> <span class="small">@${esc(p.username)}</span>
-          <div class="small">通報 ${p.reporters}人 ・ さいご ${esc(new Date(p.lastAt).toLocaleString('ja-JP'))}</div>
+          <div class="small">通報 ${p.reporters}人 ・ さいご ${A.when(p.lastAt)}</div>
           ${p.details.length ? `<ul class="ia-det">${p.details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}</div>
         <div class="ia-btns"><button type="button" class="btn" data-act="remove">写真を消す</button>
           <button type="button" class="btn ghost-s" data-act="ok">問題なし</button></div>

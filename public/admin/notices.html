@@ -6,18 +6,18 @@
   <title>お知らせを書く - StudyNest 管理</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/admin.css">
+  <script src="/admin/shell.js"></script>
 </head>
 <body class="admin">
   <main class="adm">
     <header class="adm-head">
       <div>
         <h1>お知らせを書く</h1>
-        <p class="sub">管理者だけが使える画面です。書いたお知らせは、ロビー右上の「お知らせ」に出ます。「重要」にしたものは、まだ読んでいない人がアプリを開いたときにポップアップで1回出ます。</p>
+        <p class="sub">書いたお知らせは、ロビー右上の「お知らせ」に出ます。「重要」にしたものは、まだ読んでいない人がアプリを開いたときにポップアップで1回出ます。</p>
       </div>
-      <a href="/" class="adm-back">‹ アプリにもどる</a>
     </header>
 
-    <p id="adm-deny" class="adm-deny" hidden>この画面は管理者だけが見られます。</p>
+    <p id="adm-deny" class="adm-deny" hidden>あなたの役割では、この画面は使えません。</p>
 
     <div id="adm-body" class="na-grid" hidden>
       <form id="na-form" class="adm-card na-form">
@@ -50,6 +50,6 @@
   </main>
   <div id="toast" class="toast" hidden></div>
   <script src="/js/sure.js"></script>
-  <script src="/js/notice-admin.js"></script>
+  <script src="/admin/notices.js"></script>
 </body>
 </html>

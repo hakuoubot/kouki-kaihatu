@@ -1,13 +1,14 @@
 // MAP: 地区の陣取りマップ・市町に返す集計 / SURV: ワンタップ調査
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, signup, connect, join, sleep } = require('./helpers');
+const { startServer, signup, connect, join, sleep , staffLogin } = require('./helpers');
 
-let ctx, admin;
+let ctx, admin, staff;
 const sockets = [];
 before(async () => {
   ctx = await startServer();
   admin = await signup(ctx.base, { username: 'test_admin' });
+  staff = await staffLogin(ctx);
 });
 after(() => sockets.forEach((s) => s.close()));
 const open = async (c) => { const s = await connect(ctx.base, c); sockets.push(s); return s; };
@@ -62,27 +63,31 @@ test('MAP-07 市町に返す集計（地区×時間帯）は、5人未満の時�
   // 20時台は5人、21時台は2人
   for (const id of ids) await addSession(id, 30, `'${day} 20:10:00'`);
   for (const id of ids.slice(0, 2)) await addSession(id, 30, `'${day} 21:10:00'`);
-  assert.equal((await admin.post('/api/admin/rebuild', { from: day, to: day })).status, 200);
+  assert.equal((await staff.post('/api/admin/rebuild', { from: day, to: day })).status, 200);
   const [rows] = await ctx.db.query("SELECT hour, user_count, total_minutes, is_public FROM area_stat_table WHERE area_code = '07421' AND stat_date = ? ORDER BY hour", [day]);
   const h20 = rows.find((r) => r.hour === 20), h21 = rows.find((r) => r.hour === 21);
   assert.equal(h20.user_count, 5); assert.equal(h20.total_minutes, 150); assert.equal(!!h20.is_public, true);
   assert.equal(h21.user_count, 2); assert.equal(!!h21.is_public, false);
   // CSV にも 5人未満の行は出ない
-  const csv = await admin.get(`/api/admin/area_stat.csv?from=${day}&to=${day}`);
+  const csv = await staff.get(`/api/admin/area_stat.csv?from=${day}&to=${day}`);
   assert.equal(csv.status, 200);
   assert.ok(csv.text.includes(`${day},20,5,150`));
   assert.ok(!csv.text.includes(`${day},21,`));
   // 「閉館後」: 坂下の自習場所は21時に閉まるので、20時台は0分
-  const sum = await admin.get(`/api/admin/summary?from=${day}&to=${day}`);
+  const sum = await staff.get(`/api/admin/summary?from=${day}&to=${day}`);
   const area = sum.body.areas.find((a) => a.code === '07421');
   assert.equal(area.open, true);
   assert.equal(area.afterClose, 60); // 21時台の2人×30分
 });
 
-test('MAP-07b 集計の画面・CSVは管理者しか見られない', async () => {
+test('MAP-07b 集計の画面・CSVは、管理画面の管理者・オーナーしか見られない（アプリのアカウントでは見られない）', async () => {
   const p = await signup(ctx.base);
-  assert.equal((await p.get('/api/admin/summary?from=2026-12-01&to=2026-12-01')).status, 403);
-  assert.equal((await p.get('/api/admin/area_stat.csv?from=2026-12-01&to=2026-12-01')).status, 403);
+  assert.equal((await p.get('/api/admin/summary?from=2026-12-01&to=2026-12-01')).status, 401);
+  assert.equal((await p.get('/api/admin/area_stat.csv?from=2026-12-01&to=2026-12-01')).status, 401);
+  // 前の管理者（アプリの ADMIN_USERNAMES）でも見られない
+  assert.equal((await admin.get('/api/admin/summary?from=2026-12-01&to=2026-12-01')).status, 401);
+  const support = await staffLogin(ctx, 'support');
+  assert.equal((await support.get('/api/admin/summary?from=2026-12-01&to=2026-12-01')).status, 403);
 });
 
 test('MAP-08 23時55分〜0時05分の勉強は、2日に分けて集計される', async () => {
@@ -154,7 +159,7 @@ test('SURV-04/05 「なぜ家で？」の答えは町ごとに数え、5件未�
   };
   await ans('07405', 5, 4); // 西会津町: 5人が「施設が閉まってる」
   await ans('07407', 3, 2); // 磐梯町: 3人だけ
-  const sum = (await admin.get(`/api/admin/summary?from=${day}&to=${day}`)).body;
+  const sum = (await staff.get(`/api/admin/summary?from=${day}&to=${day}`)).body;
   const nishi = sum.areas.find((a) => a.code === '07405').survey[1].all;
   const bandai = sum.areas.find((a) => a.code === '07407').survey[1].all;
   assert.equal(nishi.total, 5);

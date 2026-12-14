@@ -7,15 +7,12 @@
 const express = require('express');
 const db = require('../db');
 const icon = require('../icon');
-const { isAdmin } = require('./admin');
+const staff = require('../staff');
 const { mask } = require('../filter');
 
 const router = express.Router();
+const adminRouter = express.Router(); // 管理画面（運営スタッフ）用。/api/admin に置く
 const need = (req, res, next) => (req.session.userId ? next() : res.status(401).json({ error: 'ログインしていません' }));
-const needAdmin = async (req, res, next) => {
-  try { if (await isAdmin(req.session.userId)) return next(); } catch (e) { return next(e); }
-  res.status(403).json({ error: '管理者だけが使えます' });
-};
 const wrap = (fn) => async (req, res) => {
   try { await fn(req, res); } catch (e) { if (!e.status) console.error(e); res.status(e.status || 500).json({ error: e.status ? e.message : 'エラーが起きました' }); }
 };
@@ -71,7 +68,7 @@ router.post('/icon/:id/report', need, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-router.get('/admin/icons', needAdmin, wrap(async (req, res) => {
+adminRouter.get('/icons', staff.need('moderation'), wrap(async (req, res) => {
   const [rows] = await db.query(
     `SELECT r.target_user_id AS userId, u.nickname, u.username, UNIX_TIMESTAMP(i.created_at) AS v, u.icon_type,
             COUNT(DISTINCT r.reporter_user_id) AS reporters, MAX(r.created_at) AS lastAt,
@@ -82,14 +79,24 @@ router.get('/admin/icons', needAdmin, wrap(async (req, res) => {
   res.json(rows.map((r) => ({ userId: r.userId, nickname: r.nickname, username: r.username, reporters: Number(r.reporters),
     lastAt: r.lastAt, details: (r.details || '').split('\n').filter(Boolean), photo: r.icon_type === 2 && r.v ? Number(r.v) : null })));
 }));
-router.post('/admin/icons/:id/remove', needAdmin, wrap(async (req, res) => {
+// 管理画面で写真を見る（運営スタッフはアプリにログインしていないので、こちらから）
+adminRouter.get('/icons/:id/photo', staff.need('moderation'), wrap(async (req, res) => {
+  const [[r]] = await db.query('SELECT image FROM user_icon_table WHERE user_id = ?', [Number(req.params.id) || 0]);
+  if (!r) throw bad('写真がありません', 404);
+  res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.send(r.image);
+}));
+adminRouter.post('/icons/:id/remove', staff.need('moderation'), wrap(async (req, res) => {
   await icon.removePhoto(Number(req.params.id) || 0);
+  await staff.audit(req, 'icon.remove', { type: 'user', id: Number(req.params.id) || 0 });
   res.json({ ok: true });
 }));
-router.post('/admin/icons/:id/ok', needAdmin, wrap(async (req, res) => {
+adminRouter.post('/icons/:id/ok', staff.need('moderation'), wrap(async (req, res) => {
   await db.query('UPDATE report_table SET status = 3, handled_at = NOW() WHERE target_user_id = ? AND reason = ? AND status <> 3',
     [Number(req.params.id) || 0, icon.REPORT_REASON]);
+  await staff.audit(req, 'icon.ok', { type: 'user', id: Number(req.params.id) || 0 });
   res.json({ ok: true });
 }));
 
 module.exports = router;
+module.exports.adminRouter = adminRouter;

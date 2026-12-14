@@ -130,4 +130,20 @@ function addStudyTime(live, roomId, userId, minutes) {
   else m.visibleMs += minutes * 60000;
 }
 
-module.exports = { startServer, resetDb, Client, signup, connect, join, sleep, addStudyTime };
+// 管理画面の運営スタッフを作って、管理画面にログインした Client を返す（アプリのアカウントとは別）
+let staffSeq = 0;
+async function staffLogin(ctx, role = 'owner', opts = {}) {
+  const bcrypt = require('bcrypt');
+  staffSeq += 1;
+  const loginId = opts.loginId || `staff_${role}_${staffSeq}_${Date.now() % 100000}`;
+  const password = opts.password || 'staffpass123';
+  await ctx.db.query('INSERT INTO staff_table (login_id, display_name, password_hash, role, must_change_password) VALUES (?, ?, ?, ?, ?)',
+    [loginId, opts.name || `スタッフ${staffSeq}`, await bcrypt.hash(password, 4), role, !!opts.mustChange]);
+  const c = new Client(ctx.base);
+  const r = await c.post('/api/staff/login', { loginId, password });
+  if (r.status !== 200) throw new Error(`staff login ${r.status} ${r.text}`);
+  c.staff = { loginId, password, role, staffId: r.body.staff.staffId };
+  return c;
+}
+
+module.exports = { startServer, resetDb, Client, signup, connect, join, sleep, addStudyTime, staffLogin };
