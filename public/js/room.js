@@ -504,8 +504,9 @@ window.Room = (function () {
     const id = a.userId;
     const seated = a.seat != null && a.path.length === 0;
     const walking = a.path.length > 0;
-    const c = P(a.px, a.py, 0);
-    const X = c[0], base = c[1] - (seated ? T.sitZ : 0);
+    const c = seated ? P(a.px - 0.08, a.py + 0.12, 0) : P(a.px, a.py, 0); // 座るときは少し机に寄せて、うしろのイスの背が見えるようにする
+    const X = c[0], base = c[1] - (seated ? T.sitZ - 13 : 0); // 座るときは、おしりをイスの高さ (sitZ) にのせる
+    if (seated) a.facing = -1; // 机（左手前）の方を向く
     ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.ellipse(c[0], c[1], 16, 7, 0, 0, 7); ctx.fill();
     const tt = reduceMotion ? 0 : t + id * 0.37; // みんな同じ動きにならないように少しずらす
     const blink = !reduceMotion && Math.sin(t * 1.3 + id) > 0.985;
