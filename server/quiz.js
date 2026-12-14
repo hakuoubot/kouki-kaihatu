@@ -299,7 +299,7 @@ async function people(roomId, uid) {
   if (r.anonymous) return { anonymous: true, people: [] };
   const friends = new Set(await fr.friendIds(uid));
   const dist = (m) => (m.seat == null ? 100 : me.seat == null ? m.seat : Math.abs(m.seat - me.seat));
-  const list = [...r.members.values()].filter((m) => m !== me && !(me.blocks.has(m.userId) || m.blocks.has(uid)));
+  const list = [...r.members.values()].filter((m) => m !== me && live.sees(me, m));
   list.sort((x, y) => dist(x) - dist(y) || x.userId - y.userId);
   return {
     anonymous: false,
@@ -328,7 +328,7 @@ function attach(socket, ctx) {
     const roomId = ctx.roomId(), r = live.rooms.get(roomId), me = r?.members.get(uid), target = r?.members.get(to);
     if (!me) return cb({ error: '部屋に入ってから申し込んでね' });
     if (r.anonymous) return cb({ error: 'この部屋では人に申し込めません（CPUとは対戦できます）' });
-    if (!target || target === me || me.blocks.has(to) || target.blocks.has(uid)) return cb({ error: 'その人はいまこの部屋にいません' });
+    if (!target || target === me || !live.sees(me, target)) return cb({ error: 'その人はいまこの部屋にいません' });
     if (busy.has(uid)) return cb({ error: 'いま対戦中です' });
     if (pendingOf(uid)) return cb({ error: '返事を待っている申し込みがあります' });
     if (busy.has(to) || pendingOf(to)) return cb({ error: 'その人はいまほかの人とクイズ中です。少し待ってね' });

@@ -267,8 +267,18 @@ function connect() {
     Room.setHiddenSeats(s.hiddenSeats);
     names = new Map(s.members.map((m) => [m.userId, m.nickname]));
     const seated = s.members.filter((m) => m.seat != null).length;
-    $('room-count').textContent = `${s.members.length}人 ・ 勉強中${seated}`;
+    // 人が多くて号室に分かれているときは「2号室」と出す（チャットは部屋全体でつながっている）
+    $('room-count').textContent = `${s.members.length}人 ・ 勉強中${seated}`; // 号室は出さない（見えている人数だけ）
+    $('room-count').title = s.shards > 1 ? `人が多いので${s.shards}つに分かれています（部屋全体で${s.total}人）。チャットは全体でつながっています` : '';
     renderSide(s.members);
+  });
+  // だれかが歩いた（その人の位置だけが届く）
+  socket.on('moved', (v) => {
+    if (v.roomId !== currentRoom || !roomMembers) return;
+    const m = roomMembers.find((x) => x.userId === v.userId);
+    if (!m) return;
+    m.pos = v.pos; m.seat = null;
+    Room.setState(roomMembers, me.userId);
   });
   socket.on('sat', () => {
     seatedAt = Date.now(); awayMs = 0; awaySince = null; setSeated(true); toast('着席しました。タイマーが動きはじめます');
