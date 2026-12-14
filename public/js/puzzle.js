@@ -26,7 +26,7 @@ const Puzzle = (function () {
       </div></div>`;
     view().innerHTML = `
       <h1 class="pz-h1">みんなでパズル</h1>
-      <p class="small">ピースをえらんで1問正解すると、そのピースが開きます。友だちと協力して、またはひとりで、1枚の絵を完成させよう。</p>
+      <p class="small">1問正解で1ピース開きます。</p>
       ${list.invites.length ? `<h2>さそわれています</h2>${list.invites.map((p) => card(p, `<span class="small">${esc(p.owner)}さんから</span>
         <div class="act-row"><button class="btn ghost-s" type="button" data-dec="${p.puzzleId}">ことわる</button><button class="btn" type="button" data-join="${p.puzzleId}">参加する</button></div>`)).join('')}` : ''}
       <h2>とちゅうのパズル</h2>
@@ -254,7 +254,7 @@ const Puzzle = (function () {
       </section>
       ${p.solo ? '' : `<section class="card"><h2>みんなが開けたピース</h2><div class="pz-cont">${joined.map((m) => `<div><span>${m.userId === me.userId ? 'あなた' : esc(m.nickname)}</span>
         <span class="b" style="width:${(m.opened / mx) * 100}%;background:${colorOf(m.userId)}"></span><em>${m.opened}こ</em></div>`).join('')}</div>
-        <p class="small">たくさん開けた人だけが得をするのではなく、完成したら全員に同じごほうびが出ます。</p></section>`}
+        </section>`}
       <section class="card"><div class="pz-reward"><i>+1</i>チケット（参加した全員）</div></section>
       <button type="button" class="btn" id="pz-again">パズル一覧へ</button>`;
     $('pz-tolist').onclick = open; $('pz-again').onclick = open;

@@ -34,8 +34,8 @@ const NAMES = ['ゆず', 'しずく', 'たろう', 'kei', 'もち', 'そら', '�
         `INSERT INTO user_table (login_id, password_hash, username, nickname, grade, area_code, parent_consent, terms_version, terms_agreed_at)
          VALUES (?, '!', ?, ?, ?, ?, TRUE, '2026-11', NOW())`,
         [`demo_${n}`, `demo_${n}`, NAMES[n % NAMES.length], 1 + (n % 3), area]);
-      // 今週の月曜〜今日まで、夜(19〜23時)に何回か勉強したことにする
-      for (let d = 0; d <= dow; d++) {
+      // 先週の同じ曜日〜今日まで（月曜の朝でもデータが出るように）、夜(19〜23時)に何回か勉強したことにする
+      for (let d = dow - 7; d <= dow; d++) {
         if (Math.random() < 0.4) continue;
         const h = 19 + Math.floor(Math.random() * 4) + (area === '07202' ? 0 : 1);
         const start = midnight - (dow - d) * 86400000 + (Math.min(h, 23) * 60 + Math.floor(Math.random() * 60)) * 60000;
@@ -56,7 +56,7 @@ const NAMES = ['ゆず', 'しずく', 'たろう', 'kei', 'もち', 'そら', '�
       // ほかの質問（町が好きか・進路・幸せ度など）にも8割くらいの人が答えたことにする
       for (const [q, weights] of Object.entries(OTHER)) {
         if (Math.random() < 0.2) continue;
-        const day = Math.floor(Math.random() * (dow + 1));
+        const day = dow - Math.floor(Math.random() * 8);
         const at = midnight - (dow - day) * 86400000 + (19 * 60 + Math.floor(Math.random() * 180)) * 60000;
         if (at > now) continue;
         await db.query(

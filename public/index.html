@@ -39,7 +39,6 @@
   <main id="scr-gcontact" class="form-screen" hidden>
     <button type="button" class="backbtn to-login2">‹ ログイン</button>
     <h2>ログインできないときのお問い合わせ</h2>
-    <p class="small">ログインできない・新規登録できないときに、運営に送れます。返事はメールでとどきます。</p>
     <form id="gc-form" class="card ct-form" novalidate>
       <fieldset class="ct-cats"><legend>どんなこと？</legend><div id="gc-cats" class="gl-chips"></div></fieldset>
       <div id="gc-faq" class="ct-faq" hidden>
@@ -66,7 +65,7 @@
     <div id="gc-done" class="card ct-done" hidden>
       <b>送りました</b>
       <p>受付番号 <span class="ct-no" id="gc-done-no"></span></p>
-      <p class="small"><b id="gc-done-mail"></b> に返事を送ります。数日たってもとどかないときは、迷惑メールのフォルダも見てください。同じことを何度も送らなくてだいじょうぶです。</p>
+      <p class="small"><b id="gc-done-mail"></b> に返事を送ります。とどかないときは、迷惑メールのフォルダも見てください。</p>
       <a href="#" class="to-login2">ログインにもどる</a>
     </div>
   </main>
@@ -237,7 +236,7 @@
       <!-- チャット -->
       <section id="chat" class="chat">
         <div class="chat-head">
-          <b>チャット</b><span class="cap">電話番号・SNSのID・NGワードは自動でかくれます</span>
+          <b>チャット</b><span class="cap"></span>
           <button type="button" id="chat-min" class="chat-min" aria-expanded="true" aria-label="チャットを閉じる">−</button>
         </div>
         <ol id="chat-log" class="chat-log" aria-live="polite"></ol>
@@ -246,7 +245,7 @@
           <button type="submit">送信</button>
         </form>
       </section>
-      <div id="hint">床をタップするとそこへ歩く・光っているイスで座る・人をタップすると「がんばれ」</div>
+      <div id="hint" hidden>光っているイスをタップして座ろう</div>
       <div id="timer-box" hidden>
         <div class="timer" id="timer">0:00:00</div>
         <div class="tsub" id="timer-sub">次のチケットまで 30分</div>
@@ -353,7 +352,6 @@
   <main id="scr-contact" class="form-screen" hidden>
     <button type="button" class="backbtn" id="ct-back">‹ 設定</button>
     <h2>お問い合わせ</h2>
-    <p class="small">こまったこと、まちがい、「こうしてほしい」を運営に送れます。返事はこの画面にとどきます。</p>
     <form id="ct-form" class="card ct-form" novalidate>
       <fieldset class="ct-cats"><legend>どんなこと？</legend><div id="ct-cats" class="gl-chips"></div></fieldset>
       <div id="ct-faq" class="ct-faq" hidden>
@@ -369,7 +367,7 @@
         <p class="small ct-warn">本名・学校名・住所・電話番号・SNSのIDは書かないでください。</p>
         <label class="ct-dev" id="ct-mail-l" hidden><input type="checkbox" id="ct-mail" checked> <span>返事を登録したメール（<span id="ct-mail-v"></span>）にも送る</span></label>
         <label class="ct-dev"><input type="checkbox" id="ct-dev" checked> 端末の情報（ブラウザの種類・画面の大きさ・アプリの版）もいっしょに送る</label>
-        <p class="small">返事には数日かかることがあります。土日や休みの日は、もう少しかかります。<span id="ct-mail-tip">メールを登録すると（設定 → メールアドレス）、返事をメールでも受けとれます。</span></p>
+        <p class="small">返事には数日かかることがあります。<span id="ct-mail-tip">メールを登録すると（設定 → メールアドレス）、返事をメールでも受けとれます。</span></p>
         <p class="err" id="ct-err" hidden></p>
         <button type="submit" class="btn" id="ct-send">送る</button>
       </div>
@@ -377,7 +375,7 @@
     <div id="ct-done" class="card ct-done" hidden>
       <b>送りました</b>
       <p>受付番号 <span class="ct-no" id="ct-done-no"></span></p>
-      <p class="small">返事はこの画面の「送ったお問い合わせ」にとどきます。とどいたら ⚙ 設定 に赤い点がつきます。同じことを何度も送らなくてだいじょうぶです。</p>
+      <p class="small">返事はこの画面にとどきます。</p>
       <button type="button" class="btn ghost-s" id="ct-again">べつのことを送る</button>
     </div>
     <h2 class="st-h">送ったお問い合わせ</h2>
@@ -414,7 +412,7 @@
         <div class="lg-list" id="lg-list"></div>
       </section>
       <label class="card chk"><span><input type="checkbox" id="lg-share"> 勉強おわりの「タイムラインに出す」を、はじめからチェックしておく</span></label>
-      <p class="small">記録ごとに、勉強おわりの画面で出すかえらべます。タイムラインに出るのは、なまえ・勉強した時間と教科・内容だけです（住んでいる市町村は出ません）。友だちと、同じ目標の人に表示されます。</p>
+      <p class="small">友だちと、同じ目標の人に見えます。住んでいる市町村は出ません。</p>
     </div>
     <div id="lg-tl" hidden>
       <div class="tl-head" id="tl-head"></div>
@@ -484,7 +482,7 @@
     </section>
     <button type="button" class="btn ga-pull" id="ga-pull-t">チケットで引く（1枚）</button>
     <button type="button" class="btn ga-pull gem" id="ga-pull-g">ジェムで引く（150）</button>
-    <p class="small">チケットは30分勉強するごとに1枚もらえます。「勉強限定」のきせかえはチケットで引いたときだけ出ます。持っているきせかえが出たら、ジェム20に変わります。ジェムの購入はじゅんび中です。</p>
+    <p class="small">チケットは30分勉強するごとに1枚もらえます。</p>
   </main>
 
   <!-- タイムラインの自分の投稿を消す確認 -->
@@ -530,7 +528,7 @@
       <button type="button" role="tab" data-cat="komono" aria-selected="false">こもの</button>
     </div>
     <div class="cl-grid" id="cl-grid"></div>
-    <p class="small">タップすると着がえます。もう一度タップするとはずします。きせかえはガチャで手に入ります。かみ・かお・制服は「キャラをかえる」から変えられます。</p>
+    <p class="small">タップすると着がえます。もう一度タップするとはずします。きせかえはガチャで手に入ります。</p>
     <button type="button" class="btn sub" id="cl-to-gacha">ガチャへ</button>
   </main>
 
@@ -553,7 +551,7 @@
       <h2 id="rm-title">自習室のメニュー</h2>
       <button type="button" id="to-puzzle" class="rm-item"><b>みんなでパズル</b><span>1問正解で1ピース。友だちと、またはひとりで絵を完成させる</span><span id="pz-badge" class="nbadge" hidden></span></button>
       <button type="button" id="to-quiz" class="rm-item"><b>クイズ対戦</b><span>同じ部屋の人やCPUと、お題をきめて早おしクイズ</span></button>
-      <p class="small">勉強中の席はそのままです。パズル・クイズから「‹ 自習室」でもどれます。</p>
+      <p class="small">パズルやクイズをしているあいだも、自習室の席と勉強時間はそのまま続きます。</p>
       <button type="button" id="rm-close" class="btn ghost-s">とじる</button>
     </div>
   </div>
@@ -562,8 +560,11 @@
   <div id="room-pick" class="dialog" hidden>
     <div class="dialog-card room-pick" role="dialog" aria-modal="true" aria-labelledby="rp-title">
       <h2 id="rp-title">部屋をうつる</h2>
-      <p class="small">いま入れる部屋です。押すとその部屋に移ります。勉強中のときは、ここまでの記録を保存してから移ります。</p>
-      <ul id="rp-list" class="rp-list"></ul>
+      <form id="rp-form" class="find-form">
+        <select id="rp-cat" aria-label="カテゴリ"></select>
+        <button type="submit" class="btn find-go">検索</button>
+      </form>
+      <ul id="rp-list" class="room-list find-list"></ul>
       <button type="button" id="rp-close" class="btn ghost-s">とじる</button>
     </div>
   </div>
@@ -742,7 +743,7 @@
   <div id="ml" class="dialog" hidden>
     <form class="dialog-card report" id="ml-form" novalidate>
       <h2>メールアドレス</h2>
-      <p class="small">ログインIDやパスワードを忘れたときと、お問い合わせの返事を送る先です。自分のメールがなければ、保護者のメールでだいじょうぶです。ほかの人には見えません。空にして保存すると消せます。</p>
+      <p class="small">保護者のメールでもだいじょうぶです。ほかの人には見えません。</p>
       <label class="col">メールアドレス<input id="ml-mail" type="email" maxlength="254" autocomplete="email" inputmode="email"></label>
       <input type="text" autocomplete="username" id="ml-user" hidden>
       <label class="col">いまのパスワード（本人か確かめます）<input id="ml-pw" type="password" maxlength="64" autocomplete="current-password"></label>
