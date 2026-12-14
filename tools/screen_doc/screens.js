@@ -403,7 +403,8 @@ module.exports = [
     id: 'G32', name: '部屋をうつる', kind: 'ダイアログ', from: 'G06 部屋一覧', to: 'G06', tables: 'room_table, room_member_table',
     go: async (t) => { await t.room(); await t.page.click('#room-switch'); await t.page.waitForSelector('#rp-list li'); },
     parts: [
-      ['#rp-list', '入れる部屋（lstRooms）', 'いま入れる部屋と人数。押すと移る。勉強中なら記録を保存してから移る。'],
+      ['#rp-form', 'カテゴリで検索（selCategory, btnSearch）', 'カテゴリをえらんで「検索」で、部屋をしぼりこむ（G04 部屋をさがすと同じ）。'],
+      ['#rp-list', '入れる部屋（lstRooms）', 'いま入れる部屋。ホームと同じカードで出す。いまいる部屋は「いまここ」で押せない。押すと移る。勉強中なら記録を保存してから移る。'],
       ['#rp-close', 'とじる（btnClose）', 'G06 にもどる。'],
     ],
   },
