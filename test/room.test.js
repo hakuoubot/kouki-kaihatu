@@ -137,38 +137,36 @@ test('ROOM-10 会津地域の部屋には、どの市町村の人でも入れる
   s.close();
 });
 
-test('ROOM-11 「友だちだけ」の部屋には、作った人の友だちしか入れない', async () => {
-  const owner = await signup(ctx.base), friend = await signup(ctx.base), stranger = await signup(ctx.base);
-  const r = await owner.post('/api/rooms', { name: 'なかよし部屋', category: '受験', visibility: 'friends' });
-  assert.equal(r.status, 200, r.text);
-  const roomId = r.body.room_id;
-  await owner.post('/api/friends/request', { username: friend.user.username });
-  assert.equal((await friend.post('/api/friends/accept', { userId: owner.user.userId })).status, 200);
-
-  const ss = await open(stranger);
-  ss.emit('join', roomId);
-  assert.match(await ss.waitFor('error_msg'), /入れません/);
-  const list = await stranger.get('/api/rooms');
-  assert.ok(!list.body.some((x) => x.room_id === roomId), '友だちでない人の一覧には出ない');
-
-  const sf = await open(friend);
-  await join(sf, roomId, friend.user.userId);
-  ss.close(); sf.close();
-});
-
-test('ROOM-11b ルームコードの部屋は、コードを入れた人だけが入れる', async () => {
+test('ROOM-11 プライベートの部屋は、さがしても出ず、ルームIDを入れた人だけが入れる', async () => {
   const owner = await signup(ctx.base), other = await signup(ctx.base);
-  const r = await owner.post('/api/rooms', { name: 'コード部屋', category: '受験', visibility: 'code' });
-  const roomId = r.body.room_id;
-  const code = r.body.room_code;
+  const r = await owner.post('/api/rooms', { name: 'ひみつ部屋', category: '受験', visibility: 'private' });
+  assert.equal(r.status, 200, r.text);
+  const roomId = r.body.room_id, code = r.body.room_code;
   assert.match(code, /^[A-Z0-9]{6}$/);
+  const list = await other.get('/api/rooms');
+  assert.ok(!list.body.some((x) => x.room_id === roomId), 'IDを知らない人の一覧には出ない');
   const so = await open(other);
   so.emit('join', roomId);
   assert.match(await so.waitFor('error_msg'), /入れません/);
   assert.equal((await other.post('/api/rooms/code', { code: 'ZZZZZZ' })).status, 404);
   assert.equal((await other.post('/api/rooms/code', { code: code.toLowerCase() })).status, 200);
   await join(so, roomId, other.user.userId);
+  const list2 = await other.get('/api/rooms');
+  assert.ok(list2.body.some((x) => x.room_id === roomId && x.joined), '一度入ったら「参加中の部屋」に出る');
   so.close();
+});
+
+test('ROOM-11b どの部屋にもルームIDがあり、だれでもの部屋もIDで入れる。公開範囲は2つだけ', async () => {
+  const owner = await signup(ctx.base), other = await signup(ctx.base);
+  const r = await owner.post('/api/rooms', { name: 'みんなの部屋', category: '受験', visibility: 'public' });
+  assert.match(r.body.room_code, /^[A-Z0-9]{6}$/);
+  const got = await other.post('/api/rooms/code', { code: r.body.room_code });
+  assert.equal(got.status, 200); assert.equal(got.body.room_id, r.body.room_id);
+  for (const v of ['code', 'friends']) {
+    assert.equal((await owner.post('/api/rooms', { name: '前の公開範囲', category: '受験', visibility: v })).status, 400);
+  }
+  const all = await other.get('/api/rooms');
+  assert.ok(all.body.every((x) => /^[A-Z0-9]{6}$/.test(x.room_code)), 'はじめからある部屋にもIDがある');
 });
 
 test('ROOM-12 12席がうまっていたら、13人目は入って見られるが座れない', async () => {

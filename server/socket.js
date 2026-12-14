@@ -1,7 +1,7 @@
 // 自習室のリアルタイム通信（Socket.IO）
 //  client -> server : join(roomId) / leave / sit(seatNo) / stand / visibility(true|false)
 //                     chat(text) / stamp({to, type}) / block(userId) / report({to, reason, detail, alsoBlock})
-//  server -> client : state({roomId, capacity, shard, shards, total, members})  ← 同じ号室の人だけ。members にはアバター(avatar、未作成なら null)も入る / sat / error_msg(文)
+//  server -> client : state({roomId, code(ルームID), capacity, shard, shards, total, members})  ← 同じ号室の人だけ。members にはアバター(avatar、未作成なら null)も入る / sat / error_msg(文)
 //                     moved({roomId, userId, pos})  ← だれかが歩いた（その人の位置だけ）
 //                     result({minutes, tickets, sessionId, subject, memo})  ← 勉強おわりの画面で教科・内容を直せる
 //                     chat({userId, nickname, body, at}) / chat_log([...]) / stamp({from, to, type, fromName})
@@ -72,7 +72,7 @@ module.exports = (io) => {
       if (!p.has('*') && !p.has(viewer.shard)) continue;
       const mates = all.filter((m) => m.shard === viewer.shard);
       io.to(viewer.socketId).emit('state', {
-        roomId, capacity: r.capacity, anonymous: !!r.anonymous, shard: viewer.shard, shards, total: all.length,
+        roomId, code: r.code || null, capacity: r.capacity, anonymous: !!r.anonymous, shard: viewer.shard, shards, total: all.length,
         members: mates.filter((m) => m === viewer || !blocked(viewer, m)).map((m) => publicMember(m, viewer.userId, r.anonymous)),
         // ブロックの相手が座っている席も「使用中」として知らせる（その席には座れないので）
         hiddenSeats: mates.filter((m) => m !== viewer && blocked(viewer, m) && m.seat != null).map((m) => m.seat),
@@ -163,11 +163,12 @@ module.exports = (io) => {
 
     socket.on('join', safe(async (id) => {
       await leave();
-      const [[room]] = await db.query('SELECT room_id, capacity, visibility, room_type, owner_user_id FROM room_table WHERE room_id = ?', [Number(id)]);
+      const [[room]] = await db.query('SELECT room_id, capacity, visibility, room_type, owner_user_id, room_code FROM room_table WHERE room_id = ?', [Number(id)]);
       if (!room || !(await canJoin(room, userId))) return socket.emit('error_msg', 'その部屋には入れません');
       roomId = room.room_id;
       const r = live.room(roomId, room.capacity);
       r.anonymous = room.room_type === 'anonymous';
+      r.code = room.room_code; // ルームID（部屋の上に出す）
       // 同じ人が別のタブで入っていたら、前のタブを追い出す
       const old = r.members.get(userId);
       if (old) {
