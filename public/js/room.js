@@ -445,9 +445,10 @@ window.Room = (function () {
       isoBox(x + 0.2, y + 0.3, x + 0.55, y + 0.6, h, h + 3, BOOK[p.tint % 4], '#3A2E3F', '#3A2E3F');
       isoBox(x + 0.22, y + 0.32, x + 0.53, y + 0.58, h + 3, h + 5, '#FFFFFF', '#E6DCEB', '#E6DCEB');
       if (T.lamp) { // 机のスタンド
-        isoBox(x + 0.74, y + 0.22, x + 0.78, y + 0.26, h, h + 22, '#333', '#222', '#222');
-        isoBox(x + 0.64, y + 0.14, x + 0.88, y + 0.36, h + 20, h + 26, T.lamp, T.lamp, T.lamp);
-        glow(x + 0.6, y + 0.45, h, 34, T.night ? 'rgba(255,225,150,.55)' : 'rgba(255,240,190,.4)');
+        // 座った人の手の前にかからないよう、となりの席とのあいだ（机のおくのまん中）に置く
+        isoBox(x + 0.53, y + 0.23, x + 0.57, y + 0.27, h, h + 22, '#333', '#222', '#222');
+        isoBox(x + 0.45, y + 0.15, x + 0.65, y + 0.35, h + 20, h + 26, T.lamp, T.lamp, T.lamp);
+        glow(x + 0.4, y + 0.6, h, 34, T.night ? 'rgba(255,225,150,.55)' : 'rgba(255,240,190,.4)');
       } else if (!T.low && !T.round) {
         isoBox(x + 0.72, y + 0.2, x + 0.8, y + 0.28, h, h + 20, '#FFC94D', '#E3A92A', '#E3A92A');
         isoBox(x + 0.64, y + 0.14, x + 0.86, y + 0.36, h + 20, h + 26, '#FFE28A', '#FFC94D', '#E3A92A');
