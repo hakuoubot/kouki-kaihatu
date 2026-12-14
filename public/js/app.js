@@ -350,23 +350,32 @@ $('back-lobby').onclick = () => {
   show('lobby'); $('create').hidden = false; // 作る画面にもどる（入力はそのまま）
 };
 // 部屋一覧（自習室の中）：いま入れる部屋を出し、押すとその部屋へ移る。「退出」はホームへもどる
-$('room-switch').onclick = async () => {
-  const ul = $('rp-list'); ul.innerHTML = '<li class="small">読みこみ中…</li>'; $('room-pick').hidden = false;
-  let rooms; try { rooms = await api('/rooms'); } catch (e) { ul.innerHTML = ''; return toast(e.message); }
-  ul.innerHTML = rooms.map((r) => {
-    const here = r.room_id === currentRoom;
-    return `<li><button type="button" class="rp-item${here ? ' here' : ''}" ${here ? 'disabled aria-current="true"' : ''} data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
-      <span class="rp-nm">${r.official ? '<span class="badge off">公式</span>' : ''}${esc(r.room_name)}</span>
-      <span class="rp-meta">${here ? 'いまここ' : `${r.here}人 ・ 勉強中 ${r.seated}/${r.capacity}席`}</span></button></li>`;
-  }).join('') || '<li class="small">入れる部屋がありません</li>';
-  ul.querySelectorAll('button[data-id]:not([disabled])').forEach((b) => (b.onclick = () => {
+// カテゴリでしぼりこめる（ホームの「部屋をさがす」と同じ）。部屋はホームと同じカードで出す
+let pickRooms = [];
+function renderPick() {
+  const ul = $('rp-list'), cat = $('rp-cat').value || 'すべて';
+  const shown = pickRooms.filter((r) => cat === 'すべて' || r.category === cat);
+  ul.innerHTML = shown.map((r) => roomCard(r, false)).join('')
+    || `<li class="rl-empty">${cat === 'すべて' ? '入れる部屋がありません' : `「${esc(cat)}」の部屋はありません`}</li>`;
+  const here = ul.querySelector(`button.room[data-id="${currentRoom}"]`);
+  if (here) { here.disabled = true; here.setAttribute('aria-current', 'true'); here.closest('li').classList.add('here'); here.querySelector('.num')?.remove(); here.insertAdjacentHTML('afterbegin', '<span class="here-tag">いまここ</span>'); }
+  ul.querySelectorAll('button.room:not([disabled])').forEach((b) => (b.onclick = () => {
     $('room-pick').hidden = true;
     $('survey').hidden = true; $('room-menu').hidden = true;
     if (currentRoom != null) socket.emit('leave'); // 座っていたら、ここまでの記録が保存される
     Room.stop(); setSeated(false);
     openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor);
   }));
+}
+$('room-switch').onclick = async () => {
+  const ul = $('rp-list'); ul.innerHTML = '<li class="small">読みこみ中…</li>'; $('room-pick').hidden = false;
+  try { pickRooms = await api('/rooms'); } catch (e) { ul.innerHTML = ''; return toast(e.message); }
+  const cats = roomCats || [...new Set(pickRooms.map((r) => r.category).filter(Boolean))];
+  $('rp-cat').innerHTML = ['すべて', ...cats].map((c) => opt(c, c === 'すべて' ? 'すべてのカテゴリ' : c)).join('');
+  $('rp-cat').value = 'すべて';
+  renderPick();
 };
+$('rp-form').onsubmit = (e) => { e.preventDefault(); renderPick(); };
 $('rp-close').onclick = () => ($('room-pick').hidden = true);
 $('room-pick').addEventListener('click', (e) => { if (e.target.id === 'room-pick') $('room-pick').hidden = true; });
 $('stand-btn').onclick = () => socket.emit('stand');
