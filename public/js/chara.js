@@ -505,7 +505,8 @@ function pose(state,t,o){o=o||{};const p=Object.assign({},REST);const breath=Mat
   else if(state==='sit'){ // いすに座って、横（向いている方）の机に向かう。足は前へ出し、手は机の上で書く
     const w=Math.sin(t*5.5),pause=Math.sin(t*0.7)>0.75; // ときどき手を止める
     p.legL=-1.35;p.legR=-1.2;p.legSY=0.85;p.bodyY=0;
-    p.armL=-0.7;p.armLX=-10;p.armLFront=true;p.armR=-0.9+(pause?0:w*0.07);p.armRX=0;
+    const flip=Math.max(0,Math.sin(t*0.9-1.2)-0.85)/0.15; // ときどきノートのページをめくる
+    p.armL=-0.7+Math.sin(t*1.7)*0.05-flip*0.35;p.armLX=-10;p.armLFront=true;p.armR=-0.9+(pause?0:w*0.07);p.armRX=0;
     p.headRot=0.08+Math.sin(t*0.6)*0.03;p.headY=0.8+Math.sin(t*2.4-0.6)*0.4;}
   else{p.headRot=Math.sin(t*1.2)*0.03;p.headY=Math.sin(t*2.4-0.7)*0.6;p.armL=0.08+breath*0.03;p.armR=-0.08-breath*0.03;}
   if(o.greet){p.armR=-2.7+Math.sin(t*14)*0.35;p.armRX=0;p.headRot=-0.1;}
