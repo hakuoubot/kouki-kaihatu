@@ -466,9 +466,10 @@ module.exports = [
     ],
   },
   {
-    id: 'K03', name: '通報', kind: '管理画面', from: 'K02', to: 'K04', tables: 'report_table, chat_message_table, staff_audit_table',
-    go: async (t) => { await t.admin('/admin/reports.html'); await t.page.waitForSelector('.ca-item'); await t.page.click('[data-a=chat]').catch(() => {}); await t.page.waitForTimeout(500); },
+    id: 'K03', name: '通報', kind: '管理画面', from: 'K02', to: 'K04', tables: 'report_table, chat_message_table, user_icon_table, staff_audit_table',
+    go: async (t) => { await t.admin('/admin/reports.html'); await t.page.waitForSelector('.ca-item'); await t.page.waitForSelector('#ia-list li'); await t.page.click('[data-a=chat]').catch(() => {}); await t.page.waitForTimeout(500); },
     parts: [
+      ['#ia-box', '写真アイコン（lstIcons）', '通報された写真アイコンを写真といっしょに出す（まだのものがあるときだけ）。「写真を消す」でキャラの顔にもどす、「問題なし」で一覧から消す。ちがう3人から通報されたら自動でもどる。'],
       ['.ca-item', '通報（lstReports）', 'だれが・だれを・理由・くわしく。まだ / 確認中 / おわり。'],
       ['[data-a=chat]', '前後のチャット（btnChat）', '通報の前後のチャットを出す（通報された人の発言に色）。見たことを記録に残す。'],
     ],

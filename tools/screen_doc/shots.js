@@ -70,6 +70,12 @@ async function seed(ctx) {
   void ct;
   await q('INSERT INTO report_table (reporter_user_id, target_user_id, room_id, reason, detail, also_blocked, status, created_at) VALUES (?, ?, 1, 1, ?, FALSE, 0, NOW())',
     [mio.user.userId, taro.user.userId, 'チャットで何回も悪口を言われた']).catch((e) => console.warn('report', e.message));
+  // 通報された写真アイコン（見本の写真は絵で作ったもの）
+  await q('INSERT INTO user_icon_table (user_id, image) VALUES (?, ?)', [nanashi.user.userId, fs.readFileSync(path.join(__dirname, 'sample_icon.jpg'))]);
+  await q('UPDATE user_table SET icon_type = 2 WHERE user_id = ?', [nanashi.user.userId]);
+  for (const [who, d] of [[mio, '知らない人の顔が写っているように見えます'], [haru, '']]) {
+    await q('INSERT INTO report_table (reporter_user_id, target_user_id, room_id, reason, detail, also_blocked, status, created_at) VALUES (?, ?, NULL, 6, ?, FALSE, 1, NOW())', [who.user.userId, nanashi.user.userId, d]);
+  }
   const day = (d) => new Date(Date.now() + 9 * 3600e3 - d * 86400e3).toISOString().slice(0, 10);
   await staff.post('/api/admin/rebuild', { from: day(8), to: day(0) });
   await kei.post('/api/gems/checkout', { pack: 'g100' }).then((r) => r.body && r.body.purchaseId && kei.post('/api/gems/demo-pay', { purchaseId: r.body.purchaseId }));
