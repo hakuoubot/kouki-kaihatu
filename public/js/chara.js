@@ -126,7 +126,7 @@ function rope(c,pts,hc){ // one dreadlock: thick outlined cord with segment mark
   c.strokeStyle=shade(hc,-0.3);c.lineWidth=0.8;for(let i=1;i<pts.length;i++){const [x,y]=pts[i];ln(c,[[x-1.1,y-0.6],[x+1.1,y+0.6]],shade(hc,-0.3),0.8);}
 }
 function drawHairBack(c,ch){ // origin neck, behind the body
-  if(BOY[ch.style]){if(BOY[ch.style].back)BOY[ch.style].back(c,ch);return;}
+  if(ch.style==='wolf'){[1,-1].forEach(m=>{c.save();c.scale(m,1);c.beginPath();c.moveTo(10,-14);c.quadraticCurveTo(19,-11,18.5,-4);c.lineTo(21,-1);c.quadraticCurveTo(14,0,11,-4);c.closePath();fs(c,ch.hair);c.restore();});return;}
   if(ch.style==='dread'){ // many long locks hanging behind the shoulders
     [[-24,-30,-27,-8],[-20,-38,-23,-6],[-14,-44,-15,-5],[15,-44,16,-5],[21,-38,24,-6],[25,-30,28,-8]].forEach(([x0,y0,x1,y1])=>{
       const w=x1>0?1:-1;rope(c,[[x0,y0],[x0+w*3,y0+12],[x1-w*1,(y0+y1)/2+6],[x1+w*1.5,y1-6],[x1,y1]],ch.hair);});
@@ -230,9 +230,14 @@ function bangs(c,ch){
     hime:  {sw:0,   p:[[23,-21],[18,-21],[17,-23.5],[11,-21],[6,-21],[1,-21],[-4,-21],[-9,-21],[-14,-21],[-17,-23.5],[-18,-21],[-23,-21]]},
     bozu:  {sw:0,   p:[[23,-16],[20.5,-17],[19.5,-25],[17.00,-27.29],[12.88,-29.35],[8.75,-30.82],[4.62,-31.71],[0.50,-32.00],[-3.62,-31.71],[-7.75,-30.82],[-11.88,-29.35],[-16.00,-27.29],[-18.5,-25],[-19.5,-17],[-22,-16]]}, // buzz cut: smooth hairline, no fringe
     dread: {sw:'out',p:[[24.5,-12],[20.5,-14],[17,-23],[13,-18],[9,-27],[5,-21],[0.5,-30],[0,-30],[-4,-21],[-8,-27],[-12,-18],[-16,-23],[-19.5,-14],[-23.5,-12]]},
+    upbang:{sw:'out',p:[[24.5,-13],[21.5,-18],[18.5,-26.5],[14.5,-23.5],[10.5,-30.5],[5.5,-27.5],[0.5,-32.5],[-4.5,-27.5],[-9.5,-30.5],[-13.5,-23.5],[-17.5,-26.5],[-20.5,-18],[-23.5,-13]]}, // アップバング: 前髪を上げておでこを出す
+    shichisan:{sw:1,p:[[24.5,-12],[21,-15.5],[17.5,-23],[13,-19],[8.5,-26],[4,-23.5],[-0.5,-30],[-5.5,-34],[-9,-27],[-13,-24.5],[-17,-23],[-20.5,-15],[-23.5,-12]]}, // 七三分け: 分け目から右へ流す
+    messy: {sw:'out',p:[[24.5,-12],[21,-16],[18.5,-25],[14.5,-17],[11,-26],[7,-19],[2.5,-27],[-1,-18],[-5,-26],[-9,-17.5],[-13,-25],[-16.5,-16],[-20,-22],[-23.5,-12]]}, // 無造作ショート: 毛先の長さがばらばら
+    wolf:  {sw:'out',p:[[24.5,-11],[21,-15],[17.5,-24],[13.5,-17],[9,-25.5],[4.5,-18],[0.5,-26.5],[-3.5,-18],[-8,-25.5],[-12.5,-17],[-16.5,-24],[-20,-15],[-23.5,-11]]}, // ウルフ: とがった前髪
+    sport: {sw:0,  p:[[23,-16],[20.5,-17],[19.5,-24],[16.5,-27.5],[13,-27],[9.5,-29],[5.5,-28.5],[1.5,-30],[-2.5,-28.5],[-6.5,-29],[-10,-27],[-13.5,-27.5],[-17.5,-24],[-19.5,-17],[-22,-16]]}, // スポーツ刈り: 生えぎわがまっすぐで短い
     mash:  {sw:1,   p:[[26,-11.5],[24,-15.7],[23,-11.3],[21,-17.5],[19,-14.7],[17,-19.9],[14,-16.5],[11,-21.0],[8,-17.5],[5,-21.5],[2,-18.0],[-1,-21.5],[-4,-18.0],[-7,-21.5],[-10,-17.5],[-13,-21.0],[-16,-16.5],[-19,-20.7],[-21,-15.5],[-22.5,-18.1],[-24,-11.7],[-25.5,-15.3],[-26,-10.5]]}
   }[ch.style==='mohawk'?'bozu':ch.style];
-  const R=ch.style==='mash'?27:(ch.style==='bozu'||ch.style==='mohawk')?22.6:24;
+  const R=ch.style==='mash'?27:(ch.style==='bozu'||ch.style==='mohawk'||ch.style==='sport')?22.6:24;
   c.save();if(ch.style==='mash'){c.translate(0.5,0);c.scale(0.886,1);c.translate(-0.5,0);} // narrower mash fringe
   c.beginPath();if(ch.style==='mash')c.ellipse(0.5,-22.5,R,24,0,Math.PI,Math.PI*2);else c.arc(0.5,-22,R,Math.PI,Math.PI*2);
   let prev=[0.5+R,-22];
@@ -246,11 +251,19 @@ function bangs(c,ch){
   // strand lines on the crown
   const d=shade(ch.hair,-0.18);
   if(ch.style==='mohawk'){c.fillStyle=shade(shaved(ch),-0.12);[[-12,-38],[-6,-42],[2,-43],[9,-41],[15,-37],[-16,-31],[-9,-35],[-2,-38],[6,-37],[13,-33],[19,-29],[-20,-27]].forEach(([x,y])=>{ell(c,x,y,0.7,0.7);c.fill();});return;} // short stubble texture
+  if(ch.style==='upbang')[[[-5,-30],[-6,-38],[-1,-44]],[[5,-29],[6,-37],[11,-42]],[[-13,-25],[-14,-33],[-10,-39]]].forEach(([a,k,b])=>{c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(k[0],k[1],b[0],b[1]);c.strokeStyle=d;c.lineWidth=1.1;c.lineCap='round';c.stroke();});
+  if(ch.style==='shichisan')[[[-5.5,-34],[-5,-40],[-3.5,-45]],[[2,-42],[11,-39],[16,-30]],[[-10,-38],[-15,-34],[-17,-27]]].forEach(([a,k,b])=>{c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(k[0],k[1],b[0],b[1]);c.strokeStyle=d;c.lineWidth=1.1;c.lineCap='round';c.stroke();});
+  if(ch.style==='sport'){c.fillStyle=d;[[-12,-38],[-5,-42],[3,-43],[10,-41],[16,-36],[-17,-32],[-9,-35],[0,-37],[8,-36],[14,-31]].forEach(([x,y])=>{ell(c,x,y,0.7,0.7);c.fill();});return;}
+  if(ch.style==='upbang'||ch.style==='shichisan')return;
   [[[-8,-43],[-14,-38],[-16,-30]],[[13,-41],[18,-37],[19,-30]]].forEach(([a,k,b])=>{
     c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(k[0],k[1],b[0],b[1]);c.strokeStyle=d;c.lineWidth=1.1;c.lineCap='round';c.stroke();});
 }
 function sideLocks(c,ch){ // locks in front of the ears, framing the face
-  if(ch.style==='short'){[1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;
+  if(ch.style==='sport'){[1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;
+    c.beginPath();c.moveTo(X(-22.8),-21);c.quadraticCurveTo(X(-23.8),-14,X(-21),-11.5);c.quadraticCurveTo(X(-19),-12,X(-18.5),-14);c.quadraticCurveTo(X(-18.5),-17,X(-16.5),-19.5);c.closePath();fs(c,ch.hair);});return;}
+  if(ch.style==='wolf'){[1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;
+    c.beginPath();c.moveTo(X(-24.5),-21);c.quadraticCurveTo(X(-25.5),-9,X(-23),-2);c.quadraticCurveTo(X(-21.5),-5,X(-20),-6);c.quadraticCurveTo(X(-19.5),-13,X(-16),-19);c.closePath();fs(c,ch.hair);});return;}
+  if(['short','upbang','shichisan','messy'].includes(ch.style)){[1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;
     c.beginPath();c.moveTo(X(-24.5),-21);c.quadraticCurveTo(X(-26.5),-10,X(-21),-5.5);c.quadraticCurveTo(X(-17.5),-4.5,X(-17),-7.5);c.quadraticCurveTo(X(-19.5),-8,X(-19.5),-11);c.quadraticCurveTo(X(-19.5),-16,X(-16),-19);c.closePath();fs(c,ch.hair);});return;}
   if(!['bob','pony','twin','long','wing','bun','braid','side'].includes(ch.style))return;
   const len=ch.style==='bob'?0:3;
@@ -260,73 +273,6 @@ function sideLocks(c,ch){ // locks in front of the ears, framing the face
   [1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;
     c.beginPath();c.moveTo(X(-24),-21);c.quadraticCurveTo(X(-25.5),-9+len,X(-19.5),-1+len);c.quadraticCurveTo(X(-20.5),-11,X(-16),-19);c.closePath();fs(c,ch.hair);});
 }
-
-/* ---------- 男の子向けの髪型（2026-12 追加）: base = 頭の後ろの髪, front = 顔の前の髪, back = 体のうしろ ---------- */
-function curve(c,pts){ // smooth closed-ish path through points (quadratic midpoints)
-  c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length-1;i++){const mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;c.quadraticCurveTo(pts[i][0],pts[i][1],mx,my);}const L=pts[pts.length-1];c.lineTo(L[0],L[1]);}
-function strands(c,ch,list,k){const d=shade(ch.hair,k||-0.2);list.forEach(([a,q,b])=>{c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(q[0],q[1],b[0],b[1]);c.strokeStyle=d;c.lineWidth=1.1;c.lineCap='round';c.stroke();});}
-function locks(c,pts,sw){ // fringe edge, right → left, tips and gaps alternating (same feel as bangs())
-  let prev=pts[0];c.lineTo(prev[0],prev[1]);
-  pts.slice(1).forEach(pt=>{const w=sw==='out'?(pt[0]+prev[0]>1?1:-1):sw;c.quadraticCurveTo((prev[0]+pt[0])/2+w*2.6,(prev[1]+pt[1])/2+0.8,pt[0],pt[1]);prev=pt;});}
-function burns(c,ch,y,col){ // short sideburns in front of the ears (y = lower end)
-  [1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;c.beginPath();c.moveTo(X(-24.2),-21);c.quadraticCurveTo(X(-24.8),y+4,X(-21.5),y);c.quadraticCurveTo(X(-19.5),y-1,X(-19),y-4);c.quadraticCurveTo(X(-19.5),-15,X(-16.5),-20);c.closePath();fs(c,col||ch.hair);});}
-const BOY={
-  upbang:{name:'アップバング', // 前髪を上げておでこを出す。いちばん人気の短髪
-    base(c,ch){ell(c,0.3,-23.5,25,23.8);fs(c,ch.hair);},
-    front(c,ch){burns(c,ch,-9);
-      // 頭の線（左→右）。前から見て右上で前髪が立ち上がって、ふわっと右へ流れる
-      c.beginPath();c.moveTo(-24.5,-21);c.ellipse(0.3,-23.5,25,23.8,0,Math.PI*1.03,Math.PI*1.42);
-      curve(c,[[-8,-45],[-8,-50.5],[2,-53.5],[12.5,-52],[18.5,-46],[20.5,-42.5],[19,-41]]);
-      c.ellipse(0.3,-23.5,25,23.8,0,Math.PI*1.8,Math.PI*1.97);
-      locks(c,[[24.5,-21],[22,-19],[19,-27],[14.5,-26],[10,-32],[4.5,-29.5],[-1,-33.5],[-6,-29.5],[-11,-31.5],[-15.5,-26],[-19.5,-27],[-22,-19],[-24.5,-21]],'out');
-      c.closePath();fs(c,ch.hair);
-      strands(c,ch,[[[-6,-32],[-7,-42],[2,-48.5]],[[4,-32],[6,-40],[13.5,-46]],[[-14,-29],[-15,-37],[-10,-43]]]);}},
-  twoblock:{name:'ツーブロック', // 耳まわりを短く刈り、上は長め
-    base(c,ch){ell(c,0.5,-22,25,23.4);fs(c,mixc(ch.skin,ch.hair,0.55));},
-    front(c,ch){
-      c.fillStyle=shade(mixc(ch.skin,ch.hair,0.55),-0.18);[[-22.5,-22],[-23,-17],[-22,-12],[23,-22],[24,-17],[23.5,-12]].forEach(([x,y])=>{ell(c,x,y,0.7,0.7);c.fill();});
-      c.beginPath();c.moveTo(-26.5,-27);c.ellipse(0.3,-25.5,26.8,24.5,0,Math.PI*1.03,Math.PI*1.97);
-      locks(c,[[26.5,-27],[23.5,-25],[20,-17],[16,-23.5],[11,-16],[6,-23],[1,-16.5],[-4,-22.5],[-9,-16],[-14,-23],[-18.5,-17.5],[-22,-25],[-26.5,-27]],1);
-      c.closePath();fs(c,ch.hair);
-      strands(c,ch,[[[-6,-46],[-14,-40],[-17,-30]],[[6,-46],[15,-41],[19,-32]],[[0,-47],[2,-38],[3,-28]]]);}},
-  wolf:{name:'ウルフ', // えり足が外にはねる、少し長めのくせ毛
-    back(c,ch){[1,-1].forEach(m=>{c.save();c.scale(m,1);
-      c.beginPath();curve(c,[[8,-24],[20,-20],[22,-10],[28,-5],[22,-4],[20,0],[15,-5],[8,-8]]);c.closePath();fs(c,ch.hair);c.restore();});},
-    base(c,ch){c.beginPath();c.moveTo(-26,-20);c.ellipse(0,-23.5,26,24.5,0,Math.PI*0.96,Math.PI*2.04);c.lineTo(25,-12);c.lineTo(-25,-12);c.closePath();fs(c,ch.hair);},
-    front(c,ch){
-      [1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;c.beginPath();c.moveTo(X(-24.5),-22);c.quadraticCurveTo(X(-27),-10,X(-25),-3);c.lineTo(X(-22.5),-6);c.lineTo(X(-21),-1);c.quadraticCurveTo(X(-19.5),-9,X(-18.5),-12);c.quadraticCurveTo(X(-19.5),-16,X(-16),-20);c.closePath();fs(c,ch.hair);});
-      c.beginPath();c.moveTo(-24.5,-20);c.ellipse(0,-23.5,25,24,0,Math.PI*1.02,Math.PI*1.98);
-      locks(c,[[24.5,-20],[21,-15],[17.5,-24],[13.5,-14],[9,-25],[4.5,-15],[0,-26],[-4.5,-16],[-9,-25],[-13.5,-14],[-17.5,-23],[-21,-15],[-24.5,-20]],'out');
-      c.closePath();fs(c,ch.hair);
-      c.beginPath();c.moveTo(0,-47);c.quadraticCurveTo(-2,-54,4,-55);c.strokeStyle=OL;c.lineWidth=LW+2;c.lineCap='round';c.stroke();c.strokeStyle=ch.hair;c.lineWidth=2;c.stroke();
-      strands(c,ch,[[[-8,-43],[-14,-38],[-16,-30]],[[13,-41],[18,-37],[19,-30]]]);}},
-  shichisan:{name:'七三分け', // まじめな分け目。前髪をななめに流す
-    base(c,ch){ell(c,0.3,-23.3,25,23.8);fs(c,ch.hair);},
-    front(c,ch){burns(c,ch,-8);
-      c.beginPath();c.moveTo(-24.5,-21);c.ellipse(0.3,-23.3,25,23.8,0,Math.PI*1.03,Math.PI*1.97);
-      c.lineTo(24.5,-21);c.quadraticCurveTo(24,-14,21.5,-13);c.quadraticCurveTo(21,-17,19,-19);c.quadraticCurveTo(17,-15,15,-16);
-      c.bezierCurveTo(10,-20,0,-26,-9,-33);c.quadraticCurveTo(-13,-28,-15,-22);c.quadraticCurveTo(-17,-25,-19,-23);c.quadraticCurveTo(-22,-20,-24.5,-21);
-      c.closePath();fs(c,ch.hair);
-      c.beginPath();c.moveTo(-9,-33);c.quadraticCurveTo(-8,-40,-6,-46);c.strokeStyle=shade(ch.hair,-0.3);c.lineWidth=1.3;c.stroke();
-      strands(c,ch,[[[-5,-40],[6,-36],[16,-23]],[[-3,-46],[12,-42],[21,-28]],[[-12,-38],[-17,-33],[-19,-26]]]);}},
-  sport:{name:'スポーツ刈り', // 部活っぽい短い髪。生えぎわがまっすぐ
-    base(c,ch){c.beginPath();const n=26;for(let i=0;i<=n;i++){const a=Math.PI*0.97+i/n*Math.PI*1.06,r=i%2?24.4:23.2;c.lineTo(0.5+Math.cos(a)*r,-23+Math.sin(a)*r);}c.lineTo(22,-14);c.lineTo(-21,-14);c.closePath();fs(c,ch.hair);},
-    front(c,ch){burns(c,ch,-12);
-      c.beginPath();c.moveTo(-23.2,-23);c.arc(0.5,-23,23.7,Math.PI,Math.PI*2);c.lineTo(24,-22);c.quadraticCurveTo(20,-23,19,-28);
-      for(let i=0;i<=10;i++){const x=19-i*3.8;c.lineTo(x,(i%2?-29.5:-31)-Math.sin(i/10*Math.PI)*1.5);}
-      c.quadraticCurveTo(-20,-23,-23.2,-23);c.closePath();fs(c,ch.hair);
-      c.fillStyle=shade(ch.hair,-0.25);[[-12,-38],[-5,-42],[3,-43],[10,-41],[16,-36],[-17,-32],[-9,-35],[0,-37],[8,-36],[14,-31]].forEach(([x,y])=>{ell(c,x,y,0.8,0.8);c.fill();});}},
-  perm:{name:'ふわパーマ', // くるくるのくせ毛。まるいシルエット
-    back(c,ch){[1,-1].forEach(m=>{[[22,-12,4],[19,-6,3.6]].forEach(([x,y,r])=>{ell(c,m*x+0.5,y,r,r);fs(c,ch.hair);});});},
-    base(c,ch){c.beginPath();const n=15;for(let i=0;i<=n;i++){const a=Math.PI*0.95+i/n*Math.PI*1.1,x=0.5+Math.cos(a)*23.5,y=-23+Math.sin(a)*23;c.arc(x,y,4.6,a-1.7,a+1.7);}c.closePath();fs(c,ch.hair);},
-    front(c,ch){
-      [1,-1].forEach(m=>{[[22.5,-18],[21.5,-11]].forEach(([x,y])=>{ell(c,m*x+0.5,y,3.6,3.6);fs(c,ch.hair);c.beginPath();c.arc(m*x+0.5,y,1.6,0.5,4.2);c.strokeStyle=shade(ch.hair,-0.25);c.lineWidth=1;c.stroke();});});
-      c.beginPath();c.moveTo(-24,-21);c.arc(0.5,-22.5,24.5,Math.PI*1.03,Math.PI*1.97);
-      const tips=[[22,-20],[17,-22],[11.5,-24],[5.5,-25.5],[-0.5,-25],[-6.5,-25],[-12.5,-23.5],[-18,-21.5],[-23,-19]];
-      c.lineTo(24.5,-23);tips.forEach(([x,y],i)=>{const r=3.2;c.arc(x,y,r,-0.2,Math.PI+0.2,false);});
-      c.closePath();fs(c,ch.hair);
-      const d=shade(ch.hair,-0.25);[[-12,-38],[-2,-42],[9,-40],[17,-33],[-18,-31],[3,-33],[-8,-31],[13,-29]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,2.4,0.3,4.4);c.strokeStyle=d;c.lineWidth=1.1;c.stroke();});}}
-};
 function drawHead(c,ch,blink){ // origin neck, up negative
   rr(c,-3.2,-5,6.4,6.5,1.5);fs(c,shade(ch.skin,-0.06));
   if(ch.style==='bob'){
@@ -339,11 +285,11 @@ function drawHead(c,ch,blink){ // origin neck, up negative
   else if(ch.style==='mohawk'){c.beginPath();c.moveTo(-22.3,-17);c.ellipse(0.5,-22.8,23,22.5,0,Math.PI*0.96,Math.PI*2.04);c.quadraticCurveTo(23,-13,20,-13);c.lineTo(-19,-13);c.quadraticCurveTo(-22,-13,-22.3,-17);c.closePath();fs(c,shaved(ch));} // shaved sides
   else if(ch.style==='center'){c.beginPath();c.moveTo(-24.2,-19);c.ellipse(0,-23.3,24.5,23.3,0,Math.PI*1.06,Math.PI*1.94);c.quadraticCurveTo(23,-12,19,-11);c.lineTo(-19,-11);c.quadraticCurveTo(-23,-12,-24.2,-19);c.closePath();fs(c,ch.hair);} // short at the sides: nothing sticks out beside the cheeks
   else if(ch.style==='mash'){ell(c,0.5,-23,24.3,23.6);fs(c,ch.hair);}
+  else if(ch.style==='sport'){ell(c,0.5,-23,24,23.6);fs(c,ch.hair);}
   else if(ch.style==='long'){[1,-1].forEach(m=>{ell(c,m*19.5,-43,9,8.5);fs(c,ch.hair);c.beginPath();c.arc(m*19.5,-43,4.5,0.3,4.5);c.strokeStyle=shade(ch.hair,-0.2);c.lineWidth=1.1;c.stroke();});ell(c,0,-23,25,24.5);fs(c,ch.hair);}
   else if(ch.style==='bun'){ // two small buns on top + short bob to the jaw
     [1,-1].forEach(m=>{ell(c,m*17.5,-45,7.5,7);fs(c,ch.hair);c.beginPath();c.arc(m*17.5,-45,3.6,0.4,4.6);c.strokeStyle=shade(ch.hair,-0.2);c.lineWidth=1.1;c.stroke();});
     c.beginPath();c.moveTo(-25.5,-22);c.arc(0,-23,25.5,Math.PI,Math.PI*2);c.lineTo(25.5,-7);c.quadraticCurveTo(24,-1,18,-2);c.lineTo(-18,-2);c.quadraticCurveTo(-24,-1,-25.5,-7);c.closePath();fs(c,ch.hair);}
-  else if(BOY[ch.style])BOY[ch.style].base(c,ch);
   else {ell(c,0,-23,25,24.5);fs(c,ch.hair);}
 
   if(ch.style==='side'){ // small dark bow at the tie
@@ -356,9 +302,8 @@ function drawHead(c,ch,blink){ // origin neck, up negative
     [1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;c.beginPath();c.moveTo(X(-24.5),-22);c.quadraticCurveTo(X(-25.5),-10,X(-24.5),-1);c.lineTo(X(-22.5),-4);c.lineTo(X(-20.5),0);c.lineTo(X(-18.5),-3.5);c.lineTo(X(-16.5),-0.5);c.quadraticCurveTo(X(-17),-11,X(-16),-21);c.closePath();fs(c,ch.hair);
       ln(c,[[X(-20.5),-18],[X(-20.5),-4]],shade(ch.hair,-0.22),1);});
     c.beginPath();c.moveTo(0,-46);c.quadraticCurveTo(-2,-55,5,-56);c.strokeStyle=OL;c.lineWidth=LW+2;c.stroke();c.strokeStyle=ch.hair;c.lineWidth=2;c.stroke();}
-  if(BOY[ch.style])BOY[ch.style].front(c,ch);
-  else{sideLocks(c,ch);
-  if(ch.style!=='bozu')bangs(c,ch);}
+  sideLocks(c,ch);
+  if(ch.style!=='bozu')bangs(c,ch);
   if(ch.style==='dread'){ // locks framing the face and a small bundle tied on top
     [1,-1].forEach(m=>{const X=x=>m>0?x+1.5:1.5-x;rope(c,[[X(-19),-26],[X(-23),-18],[X(-22.5),-11]],ch.hair);rope(c,[[X(-14),-24],[X(-18),-14],[X(-17.5),-7]],ch.hair);});
     [[3,-46,-4,-58],[5,-46,4,-61],[7,-46,12,-58],[8,-45,15,-52]].forEach(([a,b,x,y])=>rope(c,[[a,b],[(a+x)/2+1,(b+y)/2-1],[x,y]],ch.hair));
@@ -387,6 +332,7 @@ function drawHead(c,ch,blink){ // origin neck, up negative
   if(ch.style==='bozu'){c.fillStyle='rgba(255,255,255,.45)';ell(c,-9,-38,4.5,2,-0.5);c.fill();c.fillStyle='rgba(0,0,0,0)';}else if(ch.style==='mohawk')c.fillStyle='rgba(0,0,0,0)';else c.fillStyle=shade(ch.hair,0.35);[[-10,-38,4,1.6,-0.4],[-3,-41,2.4,1.3,-0.1],[9,-39,3,1.4,0.3]].forEach(([x,y,rx,ry,r])=>{ell(c,x,y,rx,ry,r);c.fill();});
 
   if(ch.style==='short'){c.beginPath();c.moveTo(2,-46.5);c.bezierCurveTo(1.5,-52,7.5,-53.5,8,-50.5);c.quadraticCurveTo(8,-48.5,5.5,-49);c.strokeStyle=OL;c.lineWidth=LW+2.2;c.lineCap='round';c.stroke();c.strokeStyle=ch.hair;c.lineWidth=2.2;c.stroke();}
+  if(ch.style==='messy'){[[[12,-43],[17,-48],[21,-46]]].forEach(([a,k,b])=>{c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(k[0],k[1],b[0],b[1]);c.strokeStyle=OL;c.lineWidth=LW+2.2;c.lineCap='round';c.stroke();c.strokeStyle=ch.hair;c.lineWidth=2.2;c.stroke();});}
   if(ch.style==='spiky'){c.beginPath();c.moveTo(1,-47);c.quadraticCurveTo(4,-56,11,-55);c.strokeStyle=OL;c.lineWidth=LW+2.4;c.stroke();c.strokeStyle=ch.hair;c.lineWidth=2.4;c.stroke();}
   // eyes (simple, hand-drawn feel: solid dark, at most one small highlight)
   c.save();c.translate(-2,2); // keep face parts centred on the face
@@ -512,7 +458,7 @@ function drawChar(c,p,debug,ch){
 
 const SCHEMA=[
  {tab:'かみ',groups:[
-   {key:'style',label:'かみがた',opts:[['bob','ボブ'],['short','ショート'],['spiky','ツンツン'],['pony','ポニーテール'],['twin','ふたつ結び'],['long','ロング'],['wing','ウィングロング'],['bun','お団子'],['braid','おさげ'],['side','サイドテール'],['mash','マッシュ'],['center','センター分け'],['upbang','アップバング'],['twoblock','ツーブロック'],['wolf','ウルフ'],['shichisan','七三分け'],['sport','スポーツ刈り'],['perm','ふわパーマ'],['dread','ドレッド']]},
+   {key:'style',label:'かみがた',opts:[['bob','ボブ'],['short','ショート'],['spiky','ツンツン'],['pony','ポニーテール'],['twin','ふたつ結び'],['long','ロング'],['wing','ウィングロング'],['bun','お団子'],['braid','おさげ'],['side','サイドテール'],['mash','マッシュ'],['center','センター分け'],['upbang','アップバング'],['shichisan','七三分け'],['messy','無造作ショート'],['wolf','ウルフ'],['sport','スポーツ刈り'],['dread','ドレッド']]},
    {key:'hair',label:'かみの色',colors:PAL.hair}]},
  {tab:'かお',groups:[
    {key:'eyeShape',label:'目',opts:[['anime','キラキラ目'],['a_tsuri','つり目'],['a_tare','たれ目'],['a_jito','ジト目'],['a_kire','切れ長'],['itome','糸目'],['bean','まめ目'],['dot','てん目'],['tare','まめたれ目'],['smile','にっこり']]},
