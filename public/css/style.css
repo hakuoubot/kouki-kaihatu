@@ -923,3 +923,7 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .gm-pay .res-btns { margin-top: 10px; }
 .gm-pay h3 { margin: 0 0 4px; font-size: 15px; }
 .gm-card .small { margin-bottom: 6px; }
+
+/* ログイン・新規登録などの上のロゴ（ホームの左メニューと同じ public/img/logo.svg） */
+h1.brand { margin: 0 0 4px; line-height: 0; }
+h1.brand img { display: block; width: 220px; max-width: 70%; height: auto; }
