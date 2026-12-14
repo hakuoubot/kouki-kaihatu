@@ -2,7 +2,7 @@
 // 使い方: Room.init(canvas, { onSeatTap(seatNo, taken) })
 //         Room.start(theme, floor) → Room.setState(members, myUserId) → Room.stop()
 // 内装(theme)と床(floor)は見た目だけを変えます。マス目・席の位置はどの内装でも同じです。
-//   theme: classic / aizu / washitsu / library / cafe / attic / school / train / rooftop / spring
+//   theme: classic / aizu / washitsu / library / cafe / attic / school / train / rooftop / spring / cozy
 //   floor: null(内装のまま) / planks / parquet / stone / hex / checker / carpet / rug / concrete / grass
 window.Room = (function () {
   const TW = 64, TH = 32, W = 12, H = 10, WALLH = 128;
@@ -324,6 +324,88 @@ window.Room = (function () {
     else drawProp0(p);
   };
 
+  // ===== 11. おうちの部屋（木の床・本棚・ソファ・植物・あたたかい明かり。家で落ち着いて勉強する雰囲気） =====
+  Object.assign(THEMES, {
+    cozy: {
+      bg: '#F1EBE2', sitZ: 14, floorStyle: 'planks',
+      floor: (x, y) => (x + y) % 2 ? '#C99A66' : '#D1A470',
+      edge: ['#8A6446', '#7A5638'], wallL: '#F5F1EA', wallR: '#E7E3DC', base: ['#A8835E', '#97734F'],
+      extra: [{ x: 0, y: 0, kind: 'floorlamp' }, { x: 0, y: 1, kind: 'bookcase' }, { x: 0, y: 2, kind: 'bookcase' }, { x: 0, y: 3, kind: 'bookcase' },
+        { x: 0, y: 7, kind: 'sofa' }, { x: 0, y: 8, kind: 'none' }, { x: 0, y: 9, kind: 'bigplant' },
+        { x: 2, y: 0, kind: 'cabinet' }, { x: 3, y: 0, kind: 'none' }, { x: 11, y: 0, kind: 'bigplant' }, { x: 11, y: 4, kind: 'plant' }],
+      decor(t) {
+        // 右の壁：うすいパネルの目地
+        onRightWall(0, WALLH, () => { const ww = W * TW / 2; ctx.strokeStyle = 'rgba(0,0,0,.05)'; ctx.lineWidth = 1;
+          for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(ww * i / 6, 0); ctx.lineTo(ww * i / 6, WALLH - 10); ctx.stroke(); }
+          ctx.beginPath(); ctx.moveTo(0, 64); ctx.lineTo(ww, 64); ctx.stroke(); });
+        // 大きな窓（外に木の緑）
+        onRightWall(6.4, 112, () => { const ww = 4.4 * TW / 2, wh = 74; ctx.fillStyle = '#3B3B3B'; ctx.fillRect(-4, -4, ww + 8, wh + 8);
+          const g = ctx.createLinearGradient(0, 0, 0, wh); g.addColorStop(0, '#CFE8F5'); g.addColorStop(1, '#F4F9F2'); ctx.fillStyle = g; ctx.fillRect(0, 0, ww, wh);
+          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, ww, wh); ctx.clip();
+          const sway = reduceMotion ? 0 : Math.sin(t * 0.8) * 1.5;
+          [[0.08, 0.35, 20, '#8CC08A'], [0.25, 0.55, 26, '#6FAF76'], [0.48, 0.3, 18, '#9DCB94'], [0.66, 0.6, 28, '#5E9E68'], [0.88, 0.4, 22, '#86BC84'], [0.38, 0.8, 22, '#6AA872'], [0.95, 0.85, 20, '#5E9E68']]
+            .forEach(([x, y, r, c], i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(ww * x + sway * (i % 2 ? 1 : -1), wh * y, r, 0, 7); ctx.fill(); });
+          ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(ww * 0.1, 0); ctx.lineTo(ww * 0.25, 0); ctx.lineTo(ww * 0.05, wh); ctx.lineTo(-ww * 0.1, wh); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = '#3B3B3B'; ctx.fillRect(ww / 2 - 2, 0, 4, wh); ctx.fillRect(0, wh * 0.62, ww, 3);
+          ctx.fillStyle = '#C9B79F'; ctx.fillRect(-6, wh + 4, ww + 12, 5); });
+        // かべの棚（本と小さな植木ばち）
+        onRightWall(1.2, 104, () => { const ww = 3.6 * TW / 2; ctx.fillStyle = '#B08654'; ctx.fillRect(0, 34, ww, 4); ctx.fillRect(0, 70, ww, 4);
+          const cols = ['#D9785B', '#6C8EBF', '#E8C26A', '#7FA88A', '#B58FC2', '#E9E2D4', '#5F6F7A'];
+          for (let r = 0; r < 2; r++) for (let i = 0; i < 14; i++) { if (i === 9 || i === 10) continue; const h = 20 + ((i * 7 + r * 3) % 9); ctx.fillStyle = cols[(i * 3 + r * 2) % 7]; ctx.fillRect(4 + i * 7.5, r * 36 + 34 - h, 6, h); }
+          [[78, 34], [90, 70]].forEach(([x, y]) => { ctx.fillStyle = '#E59A6E'; ctx.fillRect(x, y - 9, 10, 9); ctx.fillStyle = '#6FAF76'; ctx.beginPath(); ctx.arc(x + 5, y - 13, 7, 0, 7); ctx.fill(); }); });
+        // 左の壁：ネオンの「study」と、写真
+        onLeftWall(7.6, 100, () => { const on = reduceMotion ? 1 : 0.85 + 0.15 * Math.sin(t * 2.2);
+          ctx.save(); ctx.globalAlpha = on; ctx.shadowColor = '#FF8A5C'; ctx.shadowBlur = 14; ctx.strokeStyle = '#FFB38A'; ctx.lineWidth = 2.5;
+          ctx.font = `800 26px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.strokeText('study', 0, 14); ctx.fillStyle = '#FFE3D3'; ctx.fillText('study', 0, 14); ctx.restore(); });
+        onLeftWall(5.0, 102, () => { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, 34, 42); ctx.fillStyle = '#9CC9B3'; ctx.fillRect(3, 3, 28, 28); ctx.fillStyle = '#F6D58E'; ctx.beginPath(); ctx.arc(22, 12, 5, 0, 7); ctx.fill();
+          ctx.fillStyle = '#5E9E68'; ctx.beginPath(); ctx.moveTo(3, 31); ctx.lineTo(14, 16); ctx.lineTo(24, 31); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.15)'; ctx.strokeRect(0, 0, 34, 42); });
+        // ガーランドのあかり（2つの壁の上）
+        [[0, 0, W, 0], [0, 0, 0, H]].forEach(([x0, y0, x1, y1]) => {
+          for (let i = 0; i <= 26; i++) { const f = i / 26, z = 122 - Math.abs(Math.sin(f * Math.PI * 5)) * 7, p = P(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, z);
+            ctx.globalAlpha = reduceMotion ? 1 : 0.75 + 0.25 * Math.sin(t * 2 + i * 1.7); ctx.fillStyle = '#FFE7A8'; ctx.beginPath(); ctx.arc(p[0], p[1], 2.4, 0, 7); ctx.fill();
+            ctx.fillStyle = 'rgba(255,220,140,.25)'; ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } });
+        // まん中の通路のラグ
+        onFloor(() => { ctx.fillStyle = '#EADBC3'; ctx.beginPath(); ctx.ellipse(6, 5, 4.6, 1.15, 0, 0, 7); ctx.fill();
+          ctx.strokeStyle = '#C98F6B'; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.ellipse(6, 5, 4.3, 0.95, 0, 0, 7); ctx.stroke();
+          ctx.strokeStyle = 'rgba(160,110,80,.35)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(6, 5, 3.7, 0.65, 0, 0, 7); ctx.stroke(); });
+      },
+      desk: ['#E6CCA4', '#C9A273', '#B88F60'], lamp: '#F3E7D3',
+      chair(s) { chairStd(s, ['#E3A94F', '#C88D36', '#B37C2C']); },
+    },
+  });
+  const drawProp1 = drawProp;
+  drawProp = function (p) {
+    const { x, y } = p;
+    if (p.kind === 'none') return;
+    if (p.kind === 'bookcase') { isoBox(x + 0.05, y + 0.02, x + 0.55, y + 0.98, 0, 96, '#B88F60', '#9C7448', '#C9A273');
+      const cols = ['#D9785B', '#6C8EBF', '#E8C26A', '#7FA88A', '#B58FC2', '#5F6F7A', '#E9E2D4'];
+      for (let r = 0; r < 4; r++) { for (let i = 0; i < 6; i++) { const c = cols[(i * 2 + r * 3 + y) % 7], hh = 14 + ((i + r + y) % 3) * 2; isoBox(x + 0.55, y + 0.08 + i * 0.15, x + 0.57, y + 0.2 + i * 0.15, 6 + r * 23, 6 + r * 23 + hh, c, c, c); }
+        isoBox(x + 0.55, y + 0.02, x + 0.57, y + 0.98, 4 + r * 23, 6 + r * 23, '#9C7448', '#9C7448', '#9C7448'); } }
+    else if (p.kind === 'sofa') { const c1 = '#7E9C8C', c2 = '#6A8878', c3 = '#5E7A6B';
+      isoBox(x + 0.05, y - 0.05, x + 0.85, y + 1.95, 0, 18, c1, c2, c3); isoBox(x + 0.05, y - 0.05, x + 0.3, y + 1.95, 18, 44, c1, c2, c3);
+      isoBox(x + 0.3, y - 0.05, x + 0.85, y + 0.15, 18, 32, c1, c2, c3); isoBox(x + 0.3, y + 1.75, x + 0.85, y + 1.95, 18, 32, c1, c2, c3);
+      isoBox(x + 0.32, y + 0.25, x + 0.48, y + 0.7, 18, 34, '#F2C46B', '#D9A84F', '#E0B35A'); isoBox(x + 0.3, y + 1.15, x + 0.46, y + 1.6, 18, 32, '#E9E2D4', '#D2C9B8', '#DAD2C2'); }
+    else if (p.kind === 'bigplant') { isoBox(x + 0.28, y + 0.28, x + 0.72, y + 0.72, 0, 22, '#F1EDE6', '#D9D3C9', '#CFC8BD');
+      const c = P(x + 0.5, y + 0.5, 22), sw = reduceMotion ? 0 : Math.sin(performance.now() / 900 + x) * 1.5;
+      [[-14, -40, 13, '#4E9A62'], [12, -46, 14, '#5DAA6F'], [-4, -62, 15, '#6FBB7F'], [16, -24, 10, '#4E9A62'], [-18, -20, 10, '#5DAA6F']].forEach(([dx, dy, r, col]) => {
+        ctx.strokeStyle = '#4E7A50'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(c[0], c[1] - 2); ctx.lineTo(c[0] + dx * 0.7 + sw, c[1] + dy * 0.7); ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(c[0] + dx + sw, c[1] + dy, r, r * 0.62, dx / 40, 0, 7); ctx.fill(); }); }
+    else if (p.kind === 'floorlamp') { const b = P(x + 0.5, y + 0.5, 0), tp = P(x + 0.5, y + 0.5, 92); ctx.fillStyle = '#444'; ctx.beginPath(); ctx.ellipse(b[0], b[1], 9, 4, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#444'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(tp[0], tp[1]); ctx.stroke();
+      ctx.fillStyle = '#F3E7D3'; ctx.beginPath(); ctx.moveTo(tp[0] - 13, tp[1] + 4); ctx.lineTo(tp[0] + 13, tp[1] + 4); ctx.lineTo(tp[0] + 8, tp[1] - 14); ctx.lineTo(tp[0] - 8, tp[1] - 14); ctx.fill();
+      glow(x + 0.5, y + 0.5, 70, 60, 'rgba(255,214,150,.35)'); }
+    else if (p.kind === 'cabinet') { isoBox(x + 0.05, y + 0.1, x + 1.95, y + 0.6, 0, 34, '#E6CCA4', '#C9A273', '#B88F60');
+      isoBox(x + 1.0, y + 0.6, x + 1.02, y + 0.62, 6, 28, '#9C7448', '#9C7448', '#9C7448');
+      // レコードプレーヤー
+      isoBox(x + 0.2, y + 0.15, x + 0.9, y + 0.55, 34, 40, '#3B3B3B', '#2A2A2A', '#2A2A2A'); const r = P(x + 0.52, y + 0.35, 40), spin = reduceMotion ? 0 : performance.now() / 400;
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(r[0], r[1], 13, 6.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#D9785B'; ctx.beginPath(); ctx.ellipse(r[0], r[1], 4, 2, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.ellipse(r[0] + Math.cos(spin) * 7, r[1] + Math.sin(spin) * 3.5, 2.5, 1.2, 0, 0, 7); ctx.fill();
+      // 植木ばち
+      isoBox(x + 1.35, y + 0.2, x + 1.7, y + 0.5, 34, 46, '#E59A6E', '#C9774A', '#B5653B'); const c = P(x + 1.52, y + 0.35, 56); ctx.fillStyle = '#6FAF76'; ctx.beginPath(); ctx.arc(c[0], c[1], 10, 0, 7); ctx.fill(); }
+    else drawProp1(p);
+  };
+
   // ===== 床の柄（マス目はそのまま、見た目だけ変える） =====
   // 床の上の座標（1マス=1）で描けるように変形してから描く
   function onFloor(draw) {
@@ -412,7 +494,8 @@ window.Room = (function () {
 
   function drawRoom(t) {
     if (T.backdrop) T.backdrop(t);
-    if (floorStyle) FLOORS[floorStyle]();
+    const fs = floorStyle || T.floorStyle; // 内装ごとの床の柄（あとで部屋ごとに床をえらんだらそちらが優先）
+    if (fs) FLOORS[fs]();
     else for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) poly([P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)], T.floor(x, y));
     if (T === THEMES.washitsu && !floorStyle) { ctx.strokeStyle = 'rgba(80,70,40,.35)'; ctx.lineWidth = 1.5; for (let i = 0; i <= W; i += 2) { const a = P(i, 0), b = P(i, H); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } for (let j = 0; j <= H; j += 2) { const a = P(0, j), b = P(W, j); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } }
     poly([P(0, H), P(W, H), P(W, H, -14), P(0, H, -14)], T.edge[0]);
