@@ -522,7 +522,7 @@ CREATE TABLE `password_reset_table` (
 DROP TABLE IF EXISTS `contact_table`;
 CREATE TABLE `contact_table` (
   `contact_id` INT NOT NULL AUTO_INCREMENT COMMENT '問い合わせID：自動採番',
-  `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。送った人',
+  `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。送った人。0 = ログイン前（ログイン画面から送った人）。そのときは guest_email に返事を送る',
   `category` VARCHAR(16) NOT NULL COMMENT '種類：使い方 / 不具合 / アカウント / 安全 / ガチャ・きせかえ / 要望 / その他',
   `body` TEXT NOT NULL COMMENT '内容：送った人が書いた文。10〜1000文字。改行そのまま',
   `device` VARCHAR(255) COMMENT '端末の情報：送る人がチェックしたときだけ。ブラウザの種類・画面の大きさ・アプリの版。NULL は送らなかった',
@@ -534,6 +534,8 @@ CREATE TABLE `contact_table` (
   `read_at` DATETIME COMMENT '返事を読んだ日時：送った人が返事を見た日時。返事があってこれが NULL（または返事の日時より前）なら「新しい返事」の赤い点を出す',
   `admin_note` VARCHAR(500) COMMENT '運営メモ：管理者だけが見るメモ。送った人には見えない',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '送った日時：送った日時。1日5件までの数えにも使う',
+  `guest_email` VARCHAR(254) COMMENT '返事を送るメール（ログイン前）：ログイン画面から送った人だけ。返事はこのアドレスにメールで送る（アプリでは読めないため）。問い合わせの内容はメールに入れない。ログインして送った人は NULL',
+  `guest_login_id` VARCHAR(64) COMMENT 'ログインID（ログイン前）：ログイン画面から送った人が「わかれば」入れたログインID。本人かどうかは分からないので、運営は本人確認をしてから使う。NULL は入れなかった',
   PRIMARY KEY (`contact_id`),
   INDEX `idx_user_id` (`user_id`),
   INDEX `idx_category` (`category`),

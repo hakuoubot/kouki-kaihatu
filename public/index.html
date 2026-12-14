@@ -31,7 +31,44 @@
       <button id="li-btn" class="btn">ログイン</button>
       <a href="#" id="to-signup">はじめての人は新規登録</a>
       <a href="#" id="to-forgot" class="small">ログインID・パスワードを忘れたとき</a>
+      <a href="#" id="to-gcontact" class="small">ログインできないときのお問い合わせ</a>
     </section>
+  </main>
+
+  <!-- ログインできないときのお問い合わせ（ログイン前） -->
+  <main id="scr-gcontact" class="form-screen" hidden>
+    <button type="button" class="backbtn to-login2">‹ ログイン</button>
+    <h2>ログインできないときのお問い合わせ</h2>
+    <p class="small">ログインできない・新規登録できないときに、運営に送れます。返事はメールでとどきます。</p>
+    <form id="gc-form" class="card ct-form" novalidate>
+      <fieldset class="ct-cats"><legend>どんなこと？</legend><div id="gc-cats" class="gl-chips"></div></fieldset>
+      <div id="gc-faq" class="ct-faq" hidden>
+        <b>まずはこちらをためしてください</b>
+        <div id="gc-faq-list"></div>
+        <button type="button" class="btn sub" id="gc-go">解決しないので、運営に送る</button>
+      </div>
+      <div id="gc-write" class="ct-write" hidden>
+        <label for="gc-mail"><b>返事を送るメールアドレス</b>（保護者のものでもOK）</label>
+        <input id="gc-mail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="例: family@example.com">
+        <label for="gc-id"><b>ログインID</b>（わかれば）</label>
+        <input id="gc-id" maxlength="64" autocomplete="username" placeholder="わからなければ空のままでOK">
+        <label for="gc-body"><b>内容</b>（10〜1000文字）</label>
+        <textarea id="gc-body" maxlength="1000" rows="6" placeholder="いつから・どの画面で・何をしたら・どうなったか"></textarea>
+        <div class="ct-count"><span id="gc-n">0</span> / 1000</div>
+        <p class="small ct-warn">パスワードは書かないでください。本名・学校名・住所・電話番号・SNSのIDも書かないでください。</p>
+        <label class="ct-dev"><input type="checkbox" id="gc-dev" checked> 端末の情報（ブラウザの種類・画面の大きさ）もいっしょに送る</label>
+        <input id="gc-website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="small">メールアドレスは返事を送るためだけに使います。返事には数日かかることがあります。</p>
+        <p class="err" id="gc-err" hidden></p>
+        <button type="submit" class="btn" id="gc-send">送る</button>
+      </div>
+    </form>
+    <div id="gc-done" class="card ct-done" hidden>
+      <b>送りました</b>
+      <p>受付番号 <span class="ct-no" id="gc-done-no"></span></p>
+      <p class="small"><b id="gc-done-mail"></b> に返事を送ります。数日たってもとどかないときは、迷惑メールのフォルダも見てください。同じことを何度も送らなくてだいじょうぶです。</p>
+      <a href="#" class="to-login2">ログインにもどる</a>
+    </div>
   </main>
 
   <!-- ログインID・パスワードを忘れたとき -->
@@ -806,6 +843,7 @@
   <script src="/js/gacha.js"></script>
   <script src="/js/settings.js"></script>
   <script src="/js/contact.js"></script>
+  <script src="/js/guest-contact.js"></script>
   <script src="/js/event.js"></script>
   <script src="/js/puzzle-pics.js"></script>
   <script src="/js/puzzle.js"></script>

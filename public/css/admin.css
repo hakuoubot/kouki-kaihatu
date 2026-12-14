@@ -96,6 +96,7 @@ body.admin { background: #F7FAF8; }
 .ca-st { font-size: 12px; font-weight: 700; color: #fff; border-radius: 4px; padding: 1px 6px; }
 .ca-st.new { background: #E53935; } .ca-st.doing { background: #E08A00; } .ca-st.done { background: #9E9E9E; }
 .ca-cat { font-size: 12px; font-weight: 700; color: var(--primary); background: var(--surface); border-radius: 4px; padding: 1px 6px; }
+.ca-guest { font-size: 12px; color: #fff; background: #FF6B35; border-radius: 4px; padding: 1px 6px; }
 .ca-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; background: #F7FAF8; border-radius: 8px; padding: 10px; }
 .ca-dev { font-size: 12px; color: var(--sub); } .ca-dev code { display: block; overflow-wrap: anywhere; margin-top: 4px; }
 .ca-lbl { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--sub); }
