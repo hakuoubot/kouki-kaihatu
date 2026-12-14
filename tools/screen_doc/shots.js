@@ -45,7 +45,7 @@ async function seed(ctx) {
     [uid, room, daysAgo, min, daysAgo, min, subj[i % 8], memo[i % 8], shared, Math.floor(min / 30)]);
   for (let d = 0; d < 8; d++) await add(kei.user.userId, d, [45, 80, 30, 120, 60, 0, 95, 50][d] || 20, d, d % 2 === 0);
   for (let d = 0; d < 5; d++) { await add(haru.user.userId, d, 40 + d * 15, d + 1, true); await add(sora.user.userId, d, 30 + d * 20, d + 3, true); }
-  // 町の順位・陣取りマップ（町ごとに5人以上）
+  // 陣取りマップ（町ごとに5人以上）
   for (const [code, n, min] of [['07202', 6, 70], ['07208', 5, 95], ['07421', 5, 80], ['07203', 5, 55]]) {
     for (let i = 0; i < n; i++) {
       const [r] = await q(`INSERT INTO user_table (login_id, password_hash, username, nickname, grade, area_code, parent_consent, terms_version, terms_agreed_at)
@@ -62,7 +62,7 @@ async function seed(ctx) {
   const staff = await H.staffLogin(ctx, 'owner', { loginId: 'tomo', password: 'ownerpass123', name: 'とも' });
   const ago = (d) => new Date(Date.now() + 9 * 3600e3 - d * 86400e3).toISOString().slice(0, 16);
   await staff.post('/api/admin/notices', { category: 'イベント', title: '冬休み、21時のみんなで勉強タイム', body: '12月20日から、毎晩21時に地域の部屋に集まろう。', color: 'orange', pinned: true, startAt: ago(2) });
-  await staff.post('/api/admin/notices', { category: 'アップデート', title: '町の順位ができました', body: '記録 → 町の順位 で、町ごとの1人あたりの勉強時間が見られます。', color: 'green', linkTo: 'log', startAt: ago(1) });
+  await staff.post('/api/admin/notices', { category: 'アップデート', title: 'クイズ対戦ができました', body: '自習室のメニュー → クイズ対戦 で、同じ部屋の人やCPUと早おしで遊べます。', color: 'green', linkTo: 'log', startAt: ago(1) });
   await staff.post('/api/admin/notices', { category: 'メンテナンス', title: '12月22日 2時〜3時 メンテナンス', body: 'このあいだは使えません。', color: 'blue', startAt: ago(0.5) });
   const ct = await kei.post('/api/contacts', { category: 'ガチャ・きせかえ', body: 'きせかえの帽子が部屋で表示されないことがあります。' });
   const [[c1]] = await q('SELECT contact_id FROM contact_table WHERE user_id = ? ORDER BY contact_id DESC LIMIT 1', [kei.user.userId]);
