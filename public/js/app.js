@@ -264,10 +264,9 @@ function connect() {
     Room.setHiddenSeats(s.hiddenSeats);
     names = new Map(s.members.map((m) => [m.userId, m.nickname]));
     const seated = s.members.filter((m) => m.seat != null).length;
-    // 人が多くて号室に分かれているときは「2号室」と出す（チャットは部屋全体でつながっている）
     // はじめての人にだけ、座り方を1行で出す（一度座ったら、もう出さない）
     $('hint').hidden = !!seatedAt || localStorage.getItem('sn_sat') === '1';
-    $('room-count').textContent = (s.shards > 1 ? `${s.shard}号室 ・ ` : '') + `${s.members.length}人 ・ 勉強中${seated}`;
+    $('room-count').textContent = `${s.members.length}人 ・ 勉強中${seated}`; // 号室は出さない（見えている人数だけ）
     $('room-count').title = s.shards > 1 ? `人が多いので${s.shards}つに分かれています（部屋全体で${s.total}人）。チャットは全体でつながっています` : '';
     renderSide(s.members);
   });
@@ -315,12 +314,10 @@ function connect() {
   socket.on('chat', (c) => { addChat(c); Room.say(c.userId, c.body); });
   socket.on('stamp', (s) => {
     Room.fx(s.to, 'cheer');
-    if (s.type === 4) { if (s.from !== me.userId) Room.say(s.from, 'もどってきて〜'); if (s.from === me.userId) return; }
     if (s.to === me.userId && !s.quiet) toast(`${s.fromName}さんから「${s.label}」が届きました`);
     if (s.from === me.userId) toast(`「${s.label}」を送りました`);
   });
   socket.on('friend_update', (u) => Friends.update(u));
-  socket.on('comeback', (v) => PushNotify.received(v));
   socket.on('contact_reply', () => window.Contact && Contact.replied());
   socket.on('friend_invite', (v) => Friends.invited(v));
   socket.on('puzzle_update', (u) => Puzzle.update(u));
@@ -461,16 +458,12 @@ function openAct(userId, name) {
   $('act-quiz').hidden = roomAnon; // 全国（名前を出さない）の部屋では、人に申し込めない（CPUとはできる）
   // 友だち申請（全国の部屋ではできない）。いまの関係をサーバーに聞いてボタンを出す
   const fb = $('act-friend'); fb.hidden = true;
-  $('act-comeback').hidden = true;
   socket.emit('friend_status', userId, (st) => {
     if (actTarget?.userId !== userId || st === 'unavailable') return;
-    // 友だちが席で画面を閉じている（離席中）なら「もどってきて」を出す
-    $('act-comeback').hidden = !(st === 'friend' && roomMembers.some((m) => m.userId === userId && m.away));
     fb.hidden = false; fb.disabled = st === 'friend' || st === 'sent';
     fb.textContent = { friend: 'もう友だちです', sent: '友だち申請中です', incoming: '友だち申請を承認する', none: '友だち申請する' }[st];
   });
 }
-$('act-comeback').onclick = () => { const t = actTarget; $('act').hidden = true; PushNotify.send(t.userId, t.name); };
 $('act-friend').onclick = () => {
   const t = actTarget; $('act').hidden = true;
   socket.emit('friend_request', t.userId, (r) => {
