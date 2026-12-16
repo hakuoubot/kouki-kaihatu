@@ -42,7 +42,7 @@ DROP TABLE IF EXISTS `avatar_table`;
 CREATE TABLE `avatar_table` (
   `avatar_id` INT NOT NULL AUTO_INCREMENT COMMENT 'アバターID：自動採番',
   `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。1人1件',
-  `hair_style` VARCHAR(16) NOT NULL COMMENT '髪型：【変更】bob/short/spiky/pony/twin/long/wing/bun/braid/side/mash/center/dread',
+  `hair_style` VARCHAR(16) NOT NULL COMMENT '髪型：【変更】bob/short/spiky/pony/twin/long/wing/bun/braid/side/mash/center/fresh/upbang/shichisan/messy/sport/dread',
   `hair_color` CHAR(7) NOT NULL COMMENT '髪の色：【変更】色コード(#RRGGBB)。8色から選ぶ',
   `eye_shape` VARCHAR(16) NOT NULL COMMENT '目：【変更】anime/a_tsuri/a_tare/a_jito/a_kire/itome/bean/dot/tare/smile',
   `eye_color` CHAR(7) NOT NULL COMMENT '目の色：【追加】色コード。7色から選ぶ',
