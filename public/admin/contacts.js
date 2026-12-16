@@ -23,15 +23,19 @@
       <li class="adm-card" data-id="${c.id}">
         <div class="ca-head">
           <span class="small">#${String(c.id).padStart(5, "0")}</span><span class="ca-st ${c.status}">${ST[c.status]}</span><span class="ca-cat">${esc(c.category)}</span>
-          <b>${esc(c.nickname)}</b> <span class="small">@${esc(c.username)}${c.areaName ? ' ・' + esc(c.areaName) : ''}${c.deleted ? ' ・退会した人' : ''}</span>
+          ${c.guest
+            ? `<b class="ca-guest">ログイン前</b> <span class="small">✉ ${esc(c.guestEmail)}${c.guestLoginId ? ' ・ ログインID「' + esc(c.guestLoginId) + '」' + (c.guestMatch ? '（このIDの人はいます）' : '（このIDの人はいません）') : ''}</span>`
+            : `<b>${esc(c.nickname)}</b> <span class="small">@${esc(c.username)}${c.areaName ? ' ・' + esc(c.areaName) : ''}${c.deleted ? ' ・退会した人' : ''}</span>`}
           <span class="small ca-when">${esc(when(c.createdAt))}</span>
         </div>
         <p class="ca-body">${esc(c.body)}</p>
         ${c.device ? `<details class="ca-dev"><summary>端末の情報</summary><code>${esc(c.device)}</code></details>` : '<p class="small">端末の情報: 送られていません</p>'}
         <label class="ca-lbl">返事（送った人に見えます・1000文字まで）
           <textarea rows="4" maxlength="1000" data-f="reply">${esc(c.reply || '')}</textarea></label>
-        ${c.mailReply ? '<p class="small">✉ 返事をメールでも送る（保護者のアドレスのこともあるので、返事の文だけが送られます）</p>' : ''}
-        ${c.reply ? `<p class="small">返事 ${esc(when(c.repliedAt))} ・ ${c.seen ? '読まれました' : 'まだ読まれていません'}</p>` : ''}
+        ${c.guest
+          ? `<p class="small">✉ 返事は上のメールにだけ届きます。<b>本人かどうかは分かりません</b>。仮パスワードは本人確認のあとで、メールには書かない${c.guestLoginId && c.guestMatch ? ` <button type="button" class="btn ghost-s" data-act="find" data-q="${esc(c.guestLoginId)}">このログインIDをさがす</button>` : ''}</p>`
+          : c.mailReply ? '<p class="small">✉ 返事をメールでも送る（保護者のアドレスのこともあるので、返事の文だけが送られます）</p>' : ''}
+        ${c.reply ? `<p class="small">返事 ${esc(when(c.repliedAt))}${c.guest ? ' ・ メールで送りました' : ' ・ ' + (c.seen ? '読まれました' : 'まだ読まれていません')}</p>` : ''}
         <label class="ca-lbl">運営メモ（送った人には見えません）
           <input maxlength="500" data-f="note" value="${esc(c.note || '')}"></label>
         <div class="ca-ops">
@@ -50,6 +54,8 @@
   });
   $('ca-list').addEventListener('change', (e) => { if (e.target.dataset.f === 'status') e.target.closest('li').dataset.touched = '1'; });
   $('ca-list').addEventListener('click', async (e) => {
+    const fb = e.target.closest('button[data-act=find]');
+    if (fb) { $('pw-q').value = fb.dataset.q; $('pw-find').requestSubmit(); $('pw-find').scrollIntoView({ behavior: 'smooth' }); return; }
     const b = e.target.closest('button[data-act=save]'); if (!b) return;
     const li = b.closest('li[data-id]'), f = (k) => li.querySelector(`[data-f=${k}]`).value;
     b.disabled = true;
@@ -60,7 +66,10 @@
       });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || '保存できませんでした');
       const j = await r.json().catch(() => ({}));
-      toast(j.mailed ? '保存しました。返事はアプリとメールにとどきます' : f('reply').trim() ? '保存しました。返事は送った人にとどきます' : '保存しました');
+      const guest = list.find((x) => String(x.id) === li.dataset.id)?.guest;
+      toast(j.mailFailed ? '保存しましたが、メールを送れませんでした（メールの設定を確かめてください）'
+        : j.mailed ? (guest ? '保存しました。返事はメールでとどきます' : '保存しました。返事はアプリとメールにとどきます')
+        : f('reply').trim() ? '保存しました。返事は送った人にとどきます' : '保存しました');
       load();
     } catch (er) { toast(er.message); b.disabled = false; }
   });

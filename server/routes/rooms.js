@@ -1,13 +1,11 @@
-// 部屋一覧・部屋を作る・ルームコードで入る・自分の記録の API
+// 部屋一覧・部屋を作る・ルームIDで入る・自分の記録の API
 // ・ふつうのアカウント … 部屋を作れる。見た目はいつも「いまの部屋」（classic）だけ
-// ・管理者（ADMIN_USERNAMES）と、部屋をデザインできる人（ROOM_DESIGNER_USERNAMES）
-//   … 内装と床を選べて、「公式の部屋」（room_type = 'official'）として出せる
-const crypto = require('crypto');
+// ・部屋をデザインできる人（ROOM_DESIGNER_USERNAMES）… 内装と床を選べる
+// ・「公式の部屋」（room_type = 'official'）は、管理画面（/admin/ の 部屋）で運営スタッフが作る（routes/console.js）
 const express = require('express');
 const db = require('../db');
 const live = require('../live');
 const { hasProblem } = require('../filter');
-const { isAdmin } = require('./admin');
 const friends = require('../friends');
 
 const router = express.Router();
@@ -20,38 +18,35 @@ router.use((req, res, next) => {
 const THEMES = ['classic', 'aizu', 'washitsu', 'library', 'cafe', 'attic', 'school', 'train', 'rooftop', 'spring'];
 const FLOORS = ['planks', 'parquet', 'stone', 'hex', 'checker', 'carpet', 'rug', 'concrete', 'grass'];
 const CATEGORIES = ['地域', '受験', 'テスト前', '資格', '進路', '生活', 'クラス・部活'];
-const VISIBILITIES = ['public', 'code', 'friends']; // friends = 作った人の友だちだけ
+// 公開範囲は2つ（2026-12-14）。どの部屋にもルームID（room_code、6けた）があり、IDを入れればだれでも入れる。
+// private の部屋は「部屋をさがす」に出ず、IDを知っている人・作った人・一度入った人だけ
+const VISIBILITIES = ['public', 'private'];
 const NAME_MAX = 16, DESC_MAX = 40, CAPACITY = 12; // 席の数は room.js の席(12)とあわせる
 const OWN_MAX = 3;  // ふつうのアカウントが持てる部屋の数
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 見まちがえやすい I・O・0・1 は使わない
 
 const listOf = (key) => new Set((process.env[key] || '').split(',').map((s) => s.trim()).filter(Boolean));
-// 部屋の見た目を選べるか（管理者 or 部屋をデザインできる人）
+// 部屋の見た目を選べるか（部屋をデザインできる人）
 async function canDesign(userId) {
-  if (await isAdmin(userId)) return true;
   const [[u]] = await db.query('SELECT username FROM user_table WHERE user_id = ? AND is_deleted = FALSE', [userId]);
   return !!u && listOf('ROOM_DESIGNER_USERNAMES').has(u.username);
 }
-function newCode() {
-  return Array.from(crypto.randomBytes(6), (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
-}
+const { newCode } = require('../roomcode');
 const shape = (r, userId) => ({
   room_id: r.room_id, room_name: r.room_name, room_type: r.room_type, category: r.category, description: r.description,
   capacity: r.capacity, theme: r.theme, floor_style: r.floor_style, visibility: r.visibility,
   // 公式 = 管理者が「公式」で作った部屋と、はじめから入っている部屋（作った人がいない部屋）
   official: r.room_type === 'official' || !r.owner_user_id, // はじめからある部屋は owner_user_id が 0 か NULL
   mine: r.owner_user_id === userId,
-  room_code: r.owner_user_id === userId ? r.room_code : undefined, // コードは作った人にだけ見せる
-  owner_name: r.visibility === 'friends' && r.owner_user_id !== userId ? r.owner_name : undefined, // 友だちの部屋は「〇〇さんの部屋」と出す
+  room_code: r.room_code, // ルームID。友だちに教えると、その人もIDで入れる
   // みんなが作った部屋は、作った人の名前を出す（公式・自分の部屋・友だちだけの部屋はのぞく）
-  maker: r.room_type !== 'official' && !!r.owner_user_id && r.owner_user_id !== userId && r.visibility !== 'friends' && r.room_type !== 'anonymous' ? r.owner_name : undefined,
+  maker: r.room_type !== 'official' && !!r.owner_user_id && r.owner_user_id !== userId && r.room_type !== 'anonymous' ? r.owner_name : undefined,
   joined: !!r.joined, // 一回でも入ったことがある（room_member_table にいる）
   friend: !!r.is_friend, // 友だちが作った部屋
   ...live.count(r.room_id),
 });
 
 // GET /api/rooms  入れる部屋の一覧（いまいる人数つき）
-// みんな(public)の部屋 ＋ 自分が作った部屋 ＋ ルームコードで入ったことのある部屋 ＋ 友だちが作った「友だちだけ」の部屋。
+// だれでも(public)の部屋 ＋ 自分が作った部屋 ＋ 一度入ったことのあるプライベートの部屋。
 // 公式の部屋を先に出す
 router.get('/rooms', async (req, res) => {
   const uid = req.session.userId;
@@ -62,9 +57,8 @@ router.get('/rooms', async (req, res) => {
         r.owner_user_id IN (?) AS is_friend
       FROM room_table r LEFT JOIN user_table o ON o.user_id = r.owner_user_id
       WHERE (r.visibility = 'public' OR r.owner_user_id = ?
-         OR (r.visibility = 'code' AND EXISTS (SELECT 1 FROM room_member_table m WHERE m.room_id = r.room_id AND m.user_id = ?))
-         OR (r.visibility = 'friends' AND r.owner_user_id IN (?)))
-      ORDER BY (r.room_type = 'official' OR r.owner_user_id IS NULL OR r.owner_user_id = 0) DESC, r.room_id`, [uid, fids.length ? fids : [-1], uid, uid, fids.length ? fids : [-1]]);
+         OR (r.visibility = 'private' AND EXISTS (SELECT 1 FROM room_member_table m WHERE m.room_id = r.room_id AND m.user_id = ?)))
+      ORDER BY (r.room_type = 'official' OR r.owner_user_id IS NULL OR r.owner_user_id = 0) DESC, r.room_id`, [uid, fids.length ? fids : [-1], uid, uid]);
   res.json(rows.map((r) => shape(r, uid)));
 });
 
@@ -95,7 +89,6 @@ router.post('/rooms', async (req, res) => {
     if (b.theme && !THEMES.includes(b.theme)) return res.status(400).json({ error: '内装の名前がちがいます' });
     if (b.floor && !FLOORS.includes(b.floor)) return res.status(400).json({ error: '床の名前がちがいます' });
     theme = b.theme || null; floor = b.floor || null;
-    if (b.official) type = 'official';
   } else {
     // ふつうのアカウントが見た目を送ってきても使わない（いつものデフォルトの部屋）
     const [[n]] = await db.query('SELECT COUNT(*) AS n FROM room_table WHERE owner_user_id = ?', [uid]);
@@ -103,7 +96,7 @@ router.post('/rooms', async (req, res) => {
   }
 
   for (let i = 0; i < 5; i++) {
-    const code = b.visibility === 'code' ? newCode() : null;
+    const code = newCode(); // どの部屋にもルームIDをつける
     try {
       const [ins] = await db.query(
         `INSERT INTO room_table (room_name, room_type, category, visibility, room_code, description, capacity, owner_user_id, theme, floor_style)
@@ -113,13 +106,13 @@ router.post('/rooms', async (req, res) => {
       const [[r]] = await db.query('SELECT * FROM room_table WHERE room_id = ?', [ins.insertId]);
       return res.json(shape(r, uid));
     } catch (e) {
-      if (e.code !== 'ER_DUP_ENTRY' || !code) throw e; // ルームコードがたまたま重なったら作りなおす
+      if (e.code !== 'ER_DUP_ENTRY') throw e; // ルームIDがたまたま重なったら作りなおす
     }
   }
   res.status(500).json({ error: 'もう一度ためしてください' });
 });
 
-// POST /api/rooms/code  ルームコードで入る {code} → その部屋（「参加中の部屋」に入る）
+// POST /api/rooms/code  ルームIDで入る {code} → その部屋（「参加中の部屋」に入る）。公開範囲に関係なく入れる
 const codeTries = new Map(); // userId -> 直近1分のまちがい回数（総当たりを防ぐ）
 router.post('/rooms/code', async (req, res) => {
   const uid = req.session.userId;
@@ -128,18 +121,18 @@ router.post('/rooms/code', async (req, res) => {
   if (t.length >= 5) return res.status(429).json({ error: '少し待ってから、もう一度入れてください' });
   const code = String((req.body || {}).code || '').normalize('NFKC').toUpperCase().replace(/[\s-]/g, '');
   const [[r]] = /^[A-Z0-9]{6}$/.test(code)
-    ? await db.query("SELECT * FROM room_table WHERE room_code = ? AND visibility = 'code'", [code]) : [[]];
-  if (!r) { t.push(now); codeTries.set(uid, t); return res.status(404).json({ error: 'そのルームコードの部屋はありません' }); }
+    ? await db.query("SELECT r.*, o.nickname AS owner_name FROM room_table r LEFT JOIN user_table o ON o.user_id = r.owner_user_id WHERE r.room_code = ? AND r.visibility IN ('public', 'private')", [code]) : [[]];
+  if (!r) { t.push(now); codeTries.set(uid, t); return res.status(404).json({ error: 'そのルームIDの部屋はありません' }); }
   await db.query('INSERT IGNORE INTO room_member_table (room_id, user_id, joined_at) VALUES (?, ?, NOW())', [r.room_id, uid]);
   res.json(shape(r, uid));
 });
 
-// POST /api/rooms/:id/delete  自分が作った部屋を消す（管理者はどの部屋でも）。だれもいないときだけ
+// POST /api/rooms/:id/delete  自分が作った部屋を消す。だれもいないときだけ（ほかの人の部屋は管理画面で消す）
 router.post('/rooms/:id/delete', async (req, res) => {
   const uid = req.session.userId;
   const [[r]] = await db.query('SELECT room_id, owner_user_id FROM room_table WHERE room_id = ?', [Number(req.params.id)]);
   if (!r) return res.status(404).json({ error: 'その部屋はありません' });
-  if (r.owner_user_id !== uid && !(await isAdmin(uid))) return res.status(403).json({ error: '作った人だけが消せます' });
+  if (r.owner_user_id !== uid) return res.status(403).json({ error: '作った人だけが消せます' });
   if (live.count(r.room_id).here > 0) return res.status(400).json({ error: '部屋にだれかいるので、いまは消せません' });
   await db.query('DELETE FROM room_member_table WHERE room_id = ?', [r.room_id]);
   await db.query('DELETE FROM room_table WHERE room_id = ?', [r.room_id]);
@@ -161,12 +154,8 @@ module.exports.canJoin = canJoin;
 // この人がこの部屋に入れるか（socket.js の join で使う）
 async function canJoin(room, userId) {
   if (room.visibility === 'public' || room.owner_user_id === userId) return true;
-  if (room.visibility === 'friends') {
-    // 作った人の友だちだけ（ブロックの関係はのぞく）
-    return room.owner_user_id != null && (await friends.isFriend(userId, room.owner_user_id))
-      && !(await friends.blockedEither(userId, room.owner_user_id));
-  }
-  if (room.visibility !== 'code') return false;
+  if (room.visibility !== 'private') return false;
+  // プライベートの部屋は、ルームIDを入れた人（room_member_table にいる人）だけ
   const [[m]] = await db.query('SELECT 1 AS ok FROM room_member_table WHERE room_id = ? AND user_id = ?', [room.room_id, userId]);
-  return !!m || (await isAdmin(userId));
+  return !!m;
 }

@@ -126,7 +126,6 @@ function rope(c,pts,hc){ // one dreadlock: thick outlined cord with segment mark
   c.strokeStyle=shade(hc,-0.3);c.lineWidth=0.8;for(let i=1;i<pts.length;i++){const [x,y]=pts[i];ln(c,[[x-1.1,y-0.6],[x+1.1,y+0.6]],shade(hc,-0.3),0.8);}
 }
 function drawHairBack(c,ch){ // origin neck, behind the body
-  if(ch.style==='wolf'){[1,-1].forEach(m=>{c.save();c.scale(m,1);c.beginPath();c.moveTo(10,-14);c.quadraticCurveTo(19,-11,18.5,-4);c.lineTo(21,-1);c.quadraticCurveTo(14,0,11,-4);c.closePath();fs(c,ch.hair);c.restore();});return;}
   if(ch.style==='dread'){ // many long locks hanging behind the shoulders
     [[-24,-30,-27,-8],[-20,-38,-23,-6],[-14,-44,-15,-5],[15,-44,16,-5],[21,-38,24,-6],[25,-30,28,-8]].forEach(([x0,y0,x1,y1])=>{
       const w=x1>0?1:-1;rope(c,[[x0,y0],[x0+w*3,y0+12],[x1-w*1,(y0+y1)/2+6],[x1+w*1.5,y1-6],[x1,y1]],ch.hair);});
@@ -230,14 +229,9 @@ function bangs(c,ch){
     hime:  {sw:0,   p:[[23,-21],[18,-21],[17,-23.5],[11,-21],[6,-21],[1,-21],[-4,-21],[-9,-21],[-14,-21],[-17,-23.5],[-18,-21],[-23,-21]]},
     bozu:  {sw:0,   p:[[23,-16],[20.5,-17],[19.5,-25],[17.00,-27.29],[12.88,-29.35],[8.75,-30.82],[4.62,-31.71],[0.50,-32.00],[-3.62,-31.71],[-7.75,-30.82],[-11.88,-29.35],[-16.00,-27.29],[-18.5,-25],[-19.5,-17],[-22,-16]]}, // buzz cut: smooth hairline, no fringe
     dread: {sw:'out',p:[[24.5,-12],[20.5,-14],[17,-23],[13,-18],[9,-27],[5,-21],[0.5,-30],[0,-30],[-4,-21],[-8,-27],[-12,-18],[-16,-23],[-19.5,-14],[-23.5,-12]]},
-    upbang:{sw:'out',p:[[24.5,-13],[21.5,-18],[18.5,-26.5],[14.5,-23.5],[10.5,-30.5],[5.5,-27.5],[0.5,-32.5],[-4.5,-27.5],[-9.5,-30.5],[-13.5,-23.5],[-17.5,-26.5],[-20.5,-18],[-23.5,-13]]}, // アップバング: 前髪を上げておでこを出す
-    shichisan:{sw:1,p:[[24.5,-12],[21,-15.5],[17.5,-23],[13,-19],[8.5,-26],[4,-23.5],[-0.5,-30],[-5.5,-34],[-9,-27],[-13,-24.5],[-17,-23],[-20.5,-15],[-23.5,-12]]}, // 七三分け: 分け目から右へ流す
-    messy: {sw:'out',p:[[24.5,-12],[21,-16],[18.5,-25],[14.5,-17],[11,-26],[7,-19],[2.5,-27],[-1,-18],[-5,-26],[-9,-17.5],[-13,-25],[-16.5,-16],[-20,-22],[-23.5,-12]]}, // 無造作ショート: 毛先の長さがばらばら
-    wolf:  {sw:'out',p:[[24.5,-11],[21,-15],[17.5,-24],[13.5,-17],[9,-25.5],[4.5,-18],[0.5,-26.5],[-3.5,-18],[-8,-25.5],[-12.5,-17],[-16.5,-24],[-20,-15],[-23.5,-11]]}, // ウルフ: とがった前髪
-    sport: {sw:0,  p:[[23,-16],[20.5,-17],[19.5,-24],[16.5,-27.5],[13,-27],[9.5,-29],[5.5,-28.5],[1.5,-30],[-2.5,-28.5],[-6.5,-29],[-10,-27],[-13.5,-27.5],[-17.5,-24],[-19.5,-17],[-22,-16]]}, // スポーツ刈り: 生えぎわがまっすぐで短い
     mash:  {sw:1,   p:[[26,-11.5],[24,-15.7],[23,-11.3],[21,-17.5],[19,-14.7],[17,-19.9],[14,-16.5],[11,-21.0],[8,-17.5],[5,-21.5],[2,-18.0],[-1,-21.5],[-4,-18.0],[-7,-21.5],[-10,-17.5],[-13,-21.0],[-16,-16.5],[-19,-20.7],[-21,-15.5],[-22.5,-18.1],[-24,-11.7],[-25.5,-15.3],[-26,-10.5]]}
   }[ch.style==='mohawk'?'bozu':ch.style];
-  const R=ch.style==='mash'?27:(ch.style==='bozu'||ch.style==='mohawk'||ch.style==='sport')?22.6:24;
+  const R=ch.style==='mash'?27:(ch.style==='bozu'||ch.style==='mohawk')?22.6:24;
   c.save();if(ch.style==='mash'){c.translate(0.5,0);c.scale(0.886,1);c.translate(-0.5,0);} // narrower mash fringe
   c.beginPath();if(ch.style==='mash')c.ellipse(0.5,-22.5,R,24,0,Math.PI,Math.PI*2);else c.arc(0.5,-22,R,Math.PI,Math.PI*2);
   let prev=[0.5+R,-22];
@@ -251,19 +245,11 @@ function bangs(c,ch){
   // strand lines on the crown
   const d=shade(ch.hair,-0.18);
   if(ch.style==='mohawk'){c.fillStyle=shade(shaved(ch),-0.12);[[-12,-38],[-6,-42],[2,-43],[9,-41],[15,-37],[-16,-31],[-9,-35],[-2,-38],[6,-37],[13,-33],[19,-29],[-20,-27]].forEach(([x,y])=>{ell(c,x,y,0.7,0.7);c.fill();});return;} // short stubble texture
-  if(ch.style==='upbang')[[[-5,-30],[-6,-38],[-1,-44]],[[5,-29],[6,-37],[11,-42]],[[-13,-25],[-14,-33],[-10,-39]]].forEach(([a,k,b])=>{c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(k[0],k[1],b[0],b[1]);c.strokeStyle=d;c.lineWidth=1.1;c.lineCap='round';c.stroke();});
-  if(ch.style==='shichisan')[[[-5.5,-34],[-5,-40],[-3.5,-45]],[[2,-42],[11,-39],[16,-30]],[[-10,-38],[-15,-34],[-17,-27]]].forEach(([a,k,b])=>{c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(k[0],k[1],b[0],b[1]);c.strokeStyle=d;c.lineWidth=1.1;c.lineCap='round';c.stroke();});
-  if(ch.style==='sport'){c.fillStyle=d;[[-12,-38],[-5,-42],[3,-43],[10,-41],[16,-36],[-17,-32],[-9,-35],[0,-37],[8,-36],[14,-31]].forEach(([x,y])=>{ell(c,x,y,0.7,0.7);c.fill();});return;}
-  if(ch.style==='upbang'||ch.style==='shichisan')return;
   [[[-8,-43],[-14,-38],[-16,-30]],[[13,-41],[18,-37],[19,-30]]].forEach(([a,k,b])=>{
     c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(k[0],k[1],b[0],b[1]);c.strokeStyle=d;c.lineWidth=1.1;c.lineCap='round';c.stroke();});
 }
 function sideLocks(c,ch){ // locks in front of the ears, framing the face
-  if(ch.style==='sport'){[1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;
-    c.beginPath();c.moveTo(X(-22.8),-21);c.quadraticCurveTo(X(-23.8),-14,X(-21),-11.5);c.quadraticCurveTo(X(-19),-12,X(-18.5),-14);c.quadraticCurveTo(X(-18.5),-17,X(-16.5),-19.5);c.closePath();fs(c,ch.hair);});return;}
-  if(ch.style==='wolf'){[1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;
-    c.beginPath();c.moveTo(X(-24.5),-21);c.quadraticCurveTo(X(-25.5),-9,X(-23),-2);c.quadraticCurveTo(X(-21.5),-5,X(-20),-6);c.quadraticCurveTo(X(-19.5),-13,X(-16),-19);c.closePath();fs(c,ch.hair);});return;}
-  if(['short','upbang','shichisan','messy'].includes(ch.style)){[1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;
+  if(ch.style==='short'){[1,-1].forEach(m=>{const X=x=>m>0?x:0.5-x;
     c.beginPath();c.moveTo(X(-24.5),-21);c.quadraticCurveTo(X(-26.5),-10,X(-21),-5.5);c.quadraticCurveTo(X(-17.5),-4.5,X(-17),-7.5);c.quadraticCurveTo(X(-19.5),-8,X(-19.5),-11);c.quadraticCurveTo(X(-19.5),-16,X(-16),-19);c.closePath();fs(c,ch.hair);});return;}
   if(!['bob','pony','twin','long','wing','bun','braid','side'].includes(ch.style))return;
   const len=ch.style==='bob'?0:3;
@@ -285,7 +271,6 @@ function drawHead(c,ch,blink){ // origin neck, up negative
   else if(ch.style==='mohawk'){c.beginPath();c.moveTo(-22.3,-17);c.ellipse(0.5,-22.8,23,22.5,0,Math.PI*0.96,Math.PI*2.04);c.quadraticCurveTo(23,-13,20,-13);c.lineTo(-19,-13);c.quadraticCurveTo(-22,-13,-22.3,-17);c.closePath();fs(c,shaved(ch));} // shaved sides
   else if(ch.style==='center'){c.beginPath();c.moveTo(-24.2,-19);c.ellipse(0,-23.3,24.5,23.3,0,Math.PI*1.06,Math.PI*1.94);c.quadraticCurveTo(23,-12,19,-11);c.lineTo(-19,-11);c.quadraticCurveTo(-23,-12,-24.2,-19);c.closePath();fs(c,ch.hair);} // short at the sides: nothing sticks out beside the cheeks
   else if(ch.style==='mash'){ell(c,0.5,-23,24.3,23.6);fs(c,ch.hair);}
-  else if(ch.style==='sport'){ell(c,0.5,-23,24,23.6);fs(c,ch.hair);}
   else if(ch.style==='long'){[1,-1].forEach(m=>{ell(c,m*19.5,-43,9,8.5);fs(c,ch.hair);c.beginPath();c.arc(m*19.5,-43,4.5,0.3,4.5);c.strokeStyle=shade(ch.hair,-0.2);c.lineWidth=1.1;c.stroke();});ell(c,0,-23,25,24.5);fs(c,ch.hair);}
   else if(ch.style==='bun'){ // two small buns on top + short bob to the jaw
     [1,-1].forEach(m=>{ell(c,m*17.5,-45,7.5,7);fs(c,ch.hair);c.beginPath();c.arc(m*17.5,-45,3.6,0.4,4.6);c.strokeStyle=shade(ch.hair,-0.2);c.lineWidth=1.1;c.stroke();});
@@ -332,13 +317,12 @@ function drawHead(c,ch,blink){ // origin neck, up negative
   if(ch.style==='bozu'){c.fillStyle='rgba(255,255,255,.45)';ell(c,-9,-38,4.5,2,-0.5);c.fill();c.fillStyle='rgba(0,0,0,0)';}else if(ch.style==='mohawk')c.fillStyle='rgba(0,0,0,0)';else c.fillStyle=shade(ch.hair,0.35);[[-10,-38,4,1.6,-0.4],[-3,-41,2.4,1.3,-0.1],[9,-39,3,1.4,0.3]].forEach(([x,y,rx,ry,r])=>{ell(c,x,y,rx,ry,r);c.fill();});
 
   if(ch.style==='short'){c.beginPath();c.moveTo(2,-46.5);c.bezierCurveTo(1.5,-52,7.5,-53.5,8,-50.5);c.quadraticCurveTo(8,-48.5,5.5,-49);c.strokeStyle=OL;c.lineWidth=LW+2.2;c.lineCap='round';c.stroke();c.strokeStyle=ch.hair;c.lineWidth=2.2;c.stroke();}
-  if(ch.style==='messy'){[[[12,-43],[17,-48],[21,-46]]].forEach(([a,k,b])=>{c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo(k[0],k[1],b[0],b[1]);c.strokeStyle=OL;c.lineWidth=LW+2.2;c.lineCap='round';c.stroke();c.strokeStyle=ch.hair;c.lineWidth=2.2;c.stroke();});}
   if(ch.style==='spiky'){c.beginPath();c.moveTo(1,-47);c.quadraticCurveTo(4,-56,11,-55);c.strokeStyle=OL;c.lineWidth=LW+2.4;c.stroke();c.strokeStyle=ch.hair;c.lineWidth=2.4;c.stroke();}
   // eyes (simple, hand-drawn feel: solid dark, at most one small highlight)
   c.save();c.translate(-2,2); // keep face parts centred on the face
   if(ch.style==='bozu'){c.translate(3.5,-17);c.scale(1.15,1.15);c.translate(-3.5,11);} // bald head: spread the parts over the bigger face
   [[-3.5,-16],[10.5,-16]].forEach(([x,y],i)=>{
-    const sh=ch.eyeShape, s=i?1:-1;
+    const sh=ch.eyeShape, s=i?1:-1, LX=LOOK.x*1.3, LY=LOOK.y*1.1; // LX/LY: 黒目を見る方向へずらす（ふだんは0）
     if(blink||sh==='smile'){c.beginPath();
       if(sh==='smile'&&!blink){c.moveTo(x-3.2,y+1.2);c.quadraticCurveTo(x,y-3.2,x+3.2,y+1.2);}
       else{c.moveTo(x-3,y+0.6);c.lineTo(x+3,y+0.6);}
@@ -348,9 +332,9 @@ function drawHead(c,ch,blink){ // origin neck, up negative
       const almond=()=>{c.beginPath();c.moveTo(x-4.4*s,y+1.2);c.bezierCurveTo(x-2.6*s,y-2.6,x+3*s,y-3.4,x+5.6*s,y-1);c.bezierCurveTo(x+4*s,y+3.6,x-2*s,y+4,x-4.4*s,y+1.2);c.closePath();};
       c.save();almond();c.fillStyle='#fff';c.fill();c.clip();
       const g=c.createLinearGradient(0,y-3.5,0,y+4.5);g.addColorStop(0,shade(ch.eye,-0.55));g.addColorStop(0.55,ch.eye);g.addColorStop(1,shade(ch.eye,0.5));
-      ell(c,x+0.4*s,y+0.8,3.2,3.9);c.fillStyle=g;c.fill();
-      ell(c,x+0.4*s,y+0.4,1.4,2);c.fillStyle=shade(ch.eye,-0.65);c.fill();
-      c.fillStyle='#fff';ell(c,x-0.6,y-0.6,1.1,1.2);c.fill();c.restore();
+      ell(c,x+0.4*s+LX,y+0.8+LY,3.2,3.9);c.fillStyle=g;c.fill();
+      ell(c,x+0.4*s+LX,y+0.4+LY,1.4,2);c.fillStyle=shade(ch.eye,-0.65);c.fill();
+      c.fillStyle='#fff';ell(c,x-0.6+LX,y-0.6+LY,1.1,1.2);c.fill();c.restore();
       // upper lid: thick, nearly level, extends past the outer corner
       c.beginPath();c.moveTo(x-4.8*s,y+1);c.bezierCurveTo(x-2.6*s,y-3.4,x+3*s,y-4.4,x+6.6*s,y-1.4);c.lineTo(x+5.4*s,y-0.4);c.bezierCurveTo(x+3*s,y-2.6,x-2.4*s,y-2.2,x-4.2*s,y+1.4);c.closePath();c.fillStyle=OL;c.fill();
       // faint lower line on the outer half + crease
@@ -365,10 +349,10 @@ function drawHead(c,ch,blink){ // origin neck, up negative
       if(jito){c.beginPath();c.rect(x-8,y-1.8,16,12);c.clip();}
       ell(c,x,y+0.6,4.3,5.3);c.fillStyle='#FFFFFF';c.fill();c.clip();
       const g=c.createLinearGradient(0,y-4.5,0,y+5.5);g.addColorStop(0,shade(ch.eye,-0.55));g.addColorStop(0.5,ch.eye);g.addColorStop(1,shade(ch.eye,0.55));
-      ell(c,x+0.2*s,y+1,3.7,5);c.fillStyle=g;c.fill();
-      ell(c,x+0.2*s,y+0.4,1.7,2.5);c.fillStyle=shade(ch.eye,-0.65);c.fill();
-      ell(c,x+0.2*s,y+3.6,2.4,1.2);c.fillStyle=shade(ch.eye,0.7);c.globalAlpha=.85;c.fill();c.globalAlpha=1;
-      if(jito){c.fillStyle='#FFFFFF';ell(c,x+1.2,y+1.6,0.8,0.8);c.fill();}
+      ell(c,x+0.2*s+LX,y+1+LY,3.7,5);c.fillStyle=g;c.fill();
+      ell(c,x+0.2*s+LX,y+0.4+LY,1.7,2.5);c.fillStyle=shade(ch.eye,-0.65);c.fill();
+      ell(c,x+0.2*s+LX,y+3.6+LY,2.4,1.2);c.fillStyle=shade(ch.eye,0.7);c.globalAlpha=.85;c.fill();c.globalAlpha=1;
+      if(jito){c.fillStyle='#FFFFFF';ell(c,x+1.2+LX,y+1.6+LY,0.8,0.8);c.fill();}
       c.restore();
       if(jito){ // half-closed: flat heavy upper lid
         c.beginPath();c.moveTo(x-4.8*s,y-1.4);c.quadraticCurveTo(x,y-3.4,x+5*s,y-2);c.lineTo(x+6*s,y-0.4);c.lineTo(x+4.4*s,y-0.9);c.quadraticCurveTo(x,y-1.8,x-4.8*s,y-0.2);c.closePath();c.fillStyle=OL;c.fill();
@@ -377,15 +361,15 @@ function drawHead(c,ch,blink){ // origin neck, up negative
         // L = [inner y, outer y, flick x, flick y, flick back y]
         const L={a_tsuri:[-1.6,-3.6,6.2,-4.6,-2.4],a_tare:[-3.2,-1.2,5.8,1.4,0.2]}[sh]||[-2.4,-2.6,6.1,-0.6,-1.3];
         c.beginPath();c.moveTo(x-4.6*s,y+L[0]);c.quadraticCurveTo(x,y-7.6,x+4.9*s,y+L[1]);c.lineTo(x+L[2]*s,y+L[3]);c.lineTo(x+4.4*s,y+L[4]);c.quadraticCurveTo(x,y-5.6,x-4.6*s,y+L[0]+0.8);c.closePath();c.fillStyle=OL;c.fill();
-        c.fillStyle='#FFFFFF';ell(c,x-1.1,y-1.6,1.6,1.9,-0.3);c.fill();ell(c,x+1.7,y+2.2,0.75,0.75);c.fill();
+        c.fillStyle='#FFFFFF';ell(c,x-1.1+LX,y-1.6+LY,1.6,1.9,-0.3);c.fill();ell(c,x+1.7+LX,y+2.2+LY,0.75,0.75);c.fill();
       }
       ln(c,[[x-1.2,y+6.2],[x+1.2,y+6.2]],'rgba(58,38,32,.45)',0.8);
       c.restore();
       return;}
     c.fillStyle='#2A1A14';
-    if(sh==='dot'){ell(c,x,y,1.9,2.3);c.fill();return;}
-    ell(c,x,y,2.5,3.6);c.fill();
-    c.fillStyle='#fff';ell(c,x+0.8,y-1.3,0.8,0.9);c.fill();
+    if(sh==='dot'){ell(c,x+LX*0.7,y+LY*0.7,1.9,2.3);c.fill();return;}
+    ell(c,x+LX*0.6,y+LY*0.6,2.5,3.6);c.fill();
+    c.fillStyle='#fff';ell(c,x+0.8+LX*0.6,y-1.3+LY*0.6,0.8,0.9);c.fill();
     if(sh==='tare')ln(c,[[x-3.4*s,y-5.4],[x+2.6*s,y-4.2]],OL,1.5);
   });
   c.fillStyle='rgba(255,105,120,.5)';ell(c,-9.5,-7.5,4,2.3);c.fill();ell(c,17,-7.5,4,2.3);c.fill();
@@ -430,6 +414,8 @@ function drawHead(c,ch,blink){ // origin neck, up negative
     rr(c,-30,-24,8,13,3.5);fs(c,'#7FD0E8');rr(c,23,-24,8,13,3.5);fs(c,'#7FD0E8');}
 }
 const HIP=-14, SH=-33, NECK=-36;
+// 黒目の向き（-1〜1）。きせかえの画面だけ、マウス・指の方へ向ける。ほかの画面では 0 のまま
+const LOOK={x:0,y:0};
 const REST={legL:0,legR:0,legSY:1,armL:0.08,armR:-0.08,bodyY:0,bodyRot:0,headRot:0,headY:0,breath:0,blink:false,armRX:0};
 function drawChar(c,p,debug,ch){
   const part=(x,y,rot,sx,sy,fn,len,col)=>{c.save();c.translate(x,y);c.rotate(rot);c.scale(sx,sy);fn();c.restore();
@@ -441,8 +427,9 @@ function drawChar(c,p,debug,ch){
   part(-5,HIP,p.legL,1,p.legSY,()=>drawLeg(c,ch),13,'#18A0D8');
   part(5,HIP,p.legR,1,p.legSY,()=>drawLeg(c,ch),13,'#18A0D8');
   c.save();c.translate(0,HIP+p.bodyY);c.rotate(p.bodyRot);c.translate(0,-HIP);
-  part(-9.5,SH,p.armL,1,1,()=>drawArm(c,ch),14,'#9B59D0');
+  if(!p.armLFront)part(-9.5,SH,p.armL,1,1,()=>drawArm(c,ch),14,'#9B59D0');
   c.save();c.translate(0,HIP);c.scale(1+0.025*b,1+0.035*b);drawTorso(c,ch);c.restore();
+  if(p.armLFront)part(p.armLX!=null?p.armLX:-7,SH+1,p.armL,1,1,()=>drawArm(c,ch),14,'#9B59D0'); // 座って机に両手をのせるときは、左手も体の前に出す
   part(9.5+p.armRX,SH,p.armR,1,1,()=>drawArm(c,ch),14,'#9B59D0');
   part(0,NECK-1.2*b+p.headY,p.headRot,1,1,()=>drawHead(c,ch,p.blink),-22,'#E84C8A');
   c.restore();
@@ -458,7 +445,7 @@ function drawChar(c,p,debug,ch){
 
 const SCHEMA=[
  {tab:'かみ',groups:[
-   {key:'style',label:'かみがた',opts:[['bob','ボブ'],['short','ショート'],['spiky','ツンツン'],['pony','ポニーテール'],['twin','ふたつ結び'],['long','ロング'],['wing','ウィングロング'],['bun','お団子'],['braid','おさげ'],['side','サイドテール'],['mash','マッシュ'],['center','センター分け'],['upbang','アップバング'],['shichisan','七三分け'],['messy','無造作ショート'],['wolf','ウルフ'],['sport','スポーツ刈り'],['dread','ドレッド']]},
+   {key:'style',label:'かみがた',opts:[['bob','ボブ'],['short','ショート'],['spiky','ツンツン'],['pony','ポニーテール'],['twin','ふたつ結び'],['long','ロング'],['wing','ウィングロング'],['bun','お団子'],['braid','おさげ'],['side','サイドテール'],['mash','マッシュ'],['center','センター分け'],['dread','ドレッド']]},
    {key:'hair',label:'かみの色',colors:PAL.hair}]},
  {tab:'かお',groups:[
    {key:'eyeShape',label:'目',opts:[['anime','キラキラ目'],['a_tsuri','つり目'],['a_tare','たれ目'],['a_jito','ジト目'],['a_kire','切れ長'],['itome','糸目'],['bean','まめ目'],['dot','てん目'],['tare','まめたれ目'],['smile','にっこり']]},
@@ -515,12 +502,15 @@ function pose(state,t,o){o=o||{};const p=Object.assign({},REST);const breath=Mat
   p.breath=state==='walk'?0:breath;p.blink=!!o.blink;
   if(state==='walk'){const ph=o.phase||0,sw=Math.sin(ph);p.legL=sw*0.55;p.legR=-sw*0.55;p.armL=-sw*0.6;p.armR=sw*0.6;
     p.bodyY=-Math.abs(Math.cos(ph))*2.4;p.bodyRot=0.05;p.headRot=Math.sin(ph*2)*0.035;p.headY=Math.abs(Math.cos(ph))*0.8;}
-  else if(state==='sit'){p.legL=-1.25;p.legR=-1.15;p.legSY=0.75;p.bodyY=3;
-    p.armL=-0.95;p.armR=-1.05+Math.sin(t*9)*0.09;p.armRX=Math.sin(t*9)*0.6; // ペンを動かす
-    p.headRot=0.07+Math.sin(t*0.9)*0.04;p.headY=Math.sin(t*2.4-0.6)*0.5;}
+  else if(state==='sit'){ // いすに座って、横（向いている方）の机に向かう。足は前へ出し、手は机の上で書く
+    const w=Math.sin(t*5.5),pause=Math.sin(t*0.7)>0.75; // ときどき手を止める
+    p.legL=-1.35;p.legR=-1.2;p.legSY=0.85;p.bodyY=0;
+    const flip=Math.max(0,Math.sin(t*0.9-1.2)-0.85)/0.15; // ときどきノートのページをめくる
+    p.armL=-0.7+Math.sin(t*1.7)*0.05-flip*0.35;p.armLX=-10;p.armLFront=true;p.armR=-0.9+(pause?0:w*0.07);p.armRX=0;
+    p.headRot=0.08+Math.sin(t*0.6)*0.03;p.headY=0.8+Math.sin(t*2.4-0.6)*0.4;}
   else{p.headRot=Math.sin(t*1.2)*0.03;p.headY=Math.sin(t*2.4-0.7)*0.6;p.armL=0.08+breath*0.03;p.armR=-0.08-breath*0.03;}
   if(o.greet){p.armR=-2.7+Math.sin(t*14)*0.35;p.armRX=0;p.headRot=-0.1;}
   return p;}
-const Chara={SCHEMA,PRESETS,DEFAULT,KEYS,ITEMS,ITEM,normalize,random,wear,pose,REST,drawChar:(c,p,ch)=>drawChar(c,p,false,dressed(normalize(ch)))};
+const Chara={SCHEMA,PRESETS,DEFAULT,KEYS,ITEMS,ITEM,normalize,random,wear,pose,REST,LOOK,drawChar:(c,p,ch)=>drawChar(c,p,false,dressed(normalize(ch)))};
 if(typeof module!=='undefined'&&module.exports)module.exports=Chara;else root.Chara=Chara;
 })(typeof window!=='undefined'?window:globalThis);

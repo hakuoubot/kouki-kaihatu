@@ -29,6 +29,8 @@ CREATE TABLE `user_table` (
   `deleted_at` DATETIME COMMENT '退会日時：【追加】退会した日時',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '登録日時',
   `updated_at` DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新日時',
+  `suspended_until` DATETIME COMMENT '利用停止の期限：【追加】運営が利用を止めたとき、その期限。この時刻まではログイン・部屋に入るのができない。無期限は 9999-12-31。止めていなければ NULL',
+  `suspend_reason` VARCHAR(100) COMMENT '利用停止の理由：【追加】本人に見せる理由（例: 通報が続いたため）。運営のメモは staff_audit_table に残す',
   PRIMARY KEY (`user_id`),
   INDEX `idx_login_id` (`login_id`),
   INDEX `idx_email` (`email`),
@@ -40,7 +42,7 @@ DROP TABLE IF EXISTS `avatar_table`;
 CREATE TABLE `avatar_table` (
   `avatar_id` INT NOT NULL AUTO_INCREMENT COMMENT 'アバターID：自動採番',
   `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。1人1件',
-  `hair_style` VARCHAR(16) NOT NULL COMMENT '髪型：【変更】bob/short/spiky/pony/twin/long/wing/bun/braid/side/mash/center/upbang/shichisan/messy/wolf/sport/dread',
+  `hair_style` VARCHAR(16) NOT NULL COMMENT '髪型：【変更】bob/short/spiky/pony/twin/long/wing/bun/braid/side/mash/center/dread',
   `hair_color` CHAR(7) NOT NULL COMMENT '髪の色：【変更】色コード(#RRGGBB)。8色から選ぶ',
   `eye_shape` VARCHAR(16) NOT NULL COMMENT '目：【変更】anime/a_tsuri/a_tare/a_jito/a_kire/itome/bean/dot/tare/smile',
   `eye_color` CHAR(7) NOT NULL COMMENT '目の色：【追加】色コード。7色から選ぶ',
@@ -96,8 +98,8 @@ CREATE TABLE `room_table` (
   `room_name` VARCHAR(16) NOT NULL COMMENT '部屋名：ユーザーが作る部屋は NGワード・連絡先をチェック',
   `room_type` VARCHAR(10) NOT NULL COMMENT '部屋の種類：area(地域の部屋) / anonymous(全国) / friend(なかよし) / user(ユーザーが作った部屋)',
   `category` VARCHAR(20) COMMENT 'カテゴリ：【追加】地域 / 受験 / テスト前 / 資格 / 進路 / 生活 / クラス・部活',
-  `visibility` VARCHAR(10) NOT NULL COMMENT '公開範囲：【追加】public(みんな) / friends(友だちだけ) / code(ルームコードを知っている人だけ)',
-  `room_code` CHAR(6) UNIQUE COMMENT 'ルームコード：【変更】公開範囲が code のとき。英大文字と数字6桁、重複不可',
+  `visibility` VARCHAR(10) NOT NULL COMMENT '公開範囲：【変更】public(だれでも。「部屋をさがす」に出る) / private(プライベート。ルームIDを知っている人だけ) / hidden(運営がかくした部屋)',
+  `room_code` CHAR(6) UNIQUE COMMENT 'ルームID：【変更】すべての部屋に割り当てる（起動時に空の部屋へ自動で入れる）。英大文字と数字6桁（I・O・0・1は使わない）、重複不可。このIDで部屋に入れる',
   `description` VARCHAR(40) COMMENT '説明：【追加】一覧に出す一言',
   `area_code` VARCHAR(11) COMMENT '地区コード：地域の部屋のときだけ入れる',
   `capacity` TINYINT NOT NULL COMMENT '定員：座席数',
@@ -371,7 +373,7 @@ CREATE TABLE `notice_table` (
   `is_important` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '重要：まだ読んでいない人には、アプリを開いたときにポップアップで1回出す。初期値 FALSE',
   `start_at` DATETIME NOT NULL COMMENT '表示開始日時：この時刻から見える（予約配信）',
   `end_at` DATETIME COMMENT '表示終了日時：この時刻で見えなくなる。NULL は終わりなし',
-  `created_by` INT NOT NULL COMMENT '書いた人：user_table.user_id を参照（管理者）',
+  `created_by` INT NOT NULL COMMENT '書いた人：【変更】staff_table.staff_id を参照（管理画面の運営スタッフ）',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時',
   `updated_at` DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新日時',
   PRIMARY KEY (`notice_id`),
@@ -522,23 +524,61 @@ CREATE TABLE `password_reset_table` (
 DROP TABLE IF EXISTS `contact_table`;
 CREATE TABLE `contact_table` (
   `contact_id` INT NOT NULL AUTO_INCREMENT COMMENT '問い合わせID：自動採番',
-  `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。送った人',
+  `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。送った人。0 = ログイン前（ログイン画面から送った人）。そのときは guest_email に返事を送る',
   `category` VARCHAR(16) NOT NULL COMMENT '種類：使い方 / 不具合 / アカウント / 安全 / ガチャ・きせかえ / 要望 / その他',
   `body` TEXT NOT NULL COMMENT '内容：送った人が書いた文。10〜1000文字。改行そのまま',
   `device` VARCHAR(255) COMMENT '端末の情報：送る人がチェックしたときだけ。ブラウザの種類・画面の大きさ・アプリの版。NULL は送らなかった',
   `mail_reply` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '返事をメールでも送る：送った人がチェックしたら TRUE。返事を書いたとき、user_table.email（保護者のアドレスのこともある）に返事を送る。問い合わせの内容はメールに入れない。初期値 FALSE',
   `status` VARCHAR(8) NOT NULL COMMENT '状態：new=まだ / doing=対応中 / done=おわり。送ったときは new',
   `reply` TEXT COMMENT '返事：運営（管理者）からの返事。1000文字まで。NULL はまだ返事なし',
-  `replied_by` INT COMMENT '返事をした人：user_table.user_id を参照（管理者）',
+  `replied_by` INT COMMENT '返事をした人：【変更】staff_table.staff_id を参照（管理画面の運営スタッフ）',
   `replied_at` DATETIME COMMENT '返事の日時：返事を書いた・直した日時',
   `read_at` DATETIME COMMENT '返事を読んだ日時：送った人が返事を見た日時。返事があってこれが NULL（または返事の日時より前）なら「新しい返事」の赤い点を出す',
   `admin_note` VARCHAR(500) COMMENT '運営メモ：管理者だけが見るメモ。送った人には見えない',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '送った日時：送った日時。1日5件までの数えにも使う',
+  `guest_email` VARCHAR(254) COMMENT '返事を送るメール（ログイン前）：ログイン画面から送った人だけ。返事はこのアドレスにメールで送る（アプリでは読めないため）。問い合わせの内容はメールに入れない。ログインして送った人は NULL',
+  `guest_login_id` VARCHAR(64) COMMENT 'ログインID（ログイン前）：ログイン画面から送った人が「わかれば」入れたログインID。本人かどうかは分からないので、運営は本人確認をしてから使う。NULL は入れなかった',
   PRIMARY KEY (`contact_id`),
   INDEX `idx_user_id` (`user_id`),
   INDEX `idx_category` (`category`),
   INDEX `idx_status` (`status`),
   INDEX `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='お問い合わせテーブル';
+
+DROP TABLE IF EXISTS `staff_table`;
+CREATE TABLE `staff_table` (
+  `staff_id` INT NOT NULL AUTO_INCREMENT COMMENT 'スタッフID：自動採番',
+  `login_id` VARCHAR(32) NOT NULL UNIQUE COMMENT 'ログインID：管理画面に入るときのID。アプリのアカウントとは別。重複不可',
+  `display_name` VARCHAR(30) NOT NULL COMMENT '名前：管理画面と記録（だれがしたか）に出す名前',
+  `password_hash` VARCHAR(255) NOT NULL COMMENT 'パスワード：bcrypt でハッシュ化したもの',
+  `role` VARCHAR(16) NOT NULL COMMENT '役割：owner=すべて・スタッフの管理 / admin=スタッフの管理以外すべて / moderator=通報・写真アイコン・利用停止・部屋 / support=お問い合わせ・パスワードの作りなおし',
+  `totp_secret` VARCHAR(64) COMMENT '二段階認証の鍵：認証アプリ（Google Authenticator など）の鍵（Base32）。使っていなければ NULL',
+  `totp_enabled` BOOLEAN NOT NULL DEFAULT FALSE COMMENT '二段階認証：TRUE ならログインのとき6けたのコードもいる。初期値 FALSE',
+  `must_change_password` BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'パスワード変更が必要：作った直後・作りなおした直後は TRUE。初期値 TRUE',
+  `is_active` BOOLEAN NOT NULL DEFAULT TRUE COMMENT '使えるか：FALSE にすると管理画面に入れない（消さずに止める）。初期値 TRUE',
+  `failed_count` TINYINT NOT NULL DEFAULT 0 COMMENT 'ログイン失敗回数：5回まちがえると15分ロック。初期値 0',
+  `locked_until` DATETIME COMMENT 'ロック期限：この時刻までログインできない',
+  `last_login_at` DATETIME COMMENT '最後のログイン',
+  `created_by` INT COMMENT '作った人：staff_table.staff_id を参照。最初の1人は NULL',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時',
+  PRIMARY KEY (`staff_id`),
+  INDEX `idx_login_id` (`login_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='運営スタッフテーブル';
+
+DROP TABLE IF EXISTS `staff_audit_table`;
+CREATE TABLE `staff_audit_table` (
+  `audit_id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '記録ID：自動採番',
+  `staff_id` INT COMMENT 'スタッフID：staff_table.staff_id を参照。ログイン失敗などは NULL',
+  `action` VARCHAR(40) NOT NULL COMMENT '操作：login / login_failed / user.suspend / report.status / contact.reply / staff.create など',
+  `target_type` VARCHAR(20) COMMENT '対象の種類：user / report / contact / notice / icon / room / staff',
+  `target_id` BIGINT COMMENT '対象のID',
+  `detail` VARCHAR(500) COMMENT '内容：変えた内容・理由（パスワードなどは入れない）',
+  `ip` VARCHAR(45) COMMENT 'IPアドレス',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '日時',
+  PRIMARY KEY (`audit_id`),
+  INDEX `idx_staff_id` (`staff_id`),
+  INDEX `idx_action` (`action`),
+  INDEX `idx_created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='運営の操作記録テーブル';
 
 SET FOREIGN_KEY_CHECKS = 1;

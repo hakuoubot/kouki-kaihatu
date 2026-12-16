@@ -24,7 +24,9 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .room-screen { position: fixed; inset: 0; background: #FDF6EC; }
 #room-canvas { width: 100%; height: 100%; display: block; touch-action: manipulation; }
 .room-top { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-.room-top b { background: rgba(255,255,255,.92); padding: 6px 12px; border-radius: 999px; }
+.room-top .room-title { background: rgba(255,255,255,.92); padding: 4px 14px; border-radius: 999px; border: 0; font: inherit; color: var(--text); cursor: pointer; display: flex; flex-direction: column; align-items: center; line-height: 1.2; min-width: 0; flex: 0 1 auto; }
+.room-top .room-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.room-top .room-title small { font-size: 11px; color: var(--sub); letter-spacing: .05em; font-weight: 700; }
 .room-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .room-bottom > * { pointer-events: auto; }
 .chat { width: 100%; max-width: 420px; background: rgba(255,255,255,.95); border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.15); padding: 8px 10px; }
@@ -102,7 +104,7 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .me-btn canvas { width: 44px; height: 44px; border-radius: 50%; background: #fff; }
 .admin-link { display: block; margin-top: 20px; text-align: center; color: var(--primary); font-size: 14px; }
 
-/* 部屋を作る・ルームコード・公式の部屋 */
+/* 部屋を作る・ルームID・公式の部屋 */
 .lobby-actions { display: flex; gap: 8px; margin-bottom: 10px; }
 .lobby-actions .btn { flex: 1; margin: 0; padding: 10px 6px; font-size: 14px; position: relative; }
 
@@ -312,6 +314,11 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
   background: radial-gradient(ellipse 60% 70% at 50% 45%, #fff 0%, #fff 35%, rgba(255,255,255,0) 72%); }
 .cl-stage::after { content: ''; position: absolute; bottom: 12px; left: 50%; width: 140px; height: 18px; margin-left: -70px; border-radius: 50%; background: rgba(0,0,0,.10); }
 .cl-stage canvas { position: relative; z-index: 1; }
+/* 着がえたときのひとこと（gacha.js）。少しして消える */
+.cl-say { position: absolute; top: 10px; right: 10px; z-index: 2; background: #fff; border: 2px solid var(--accent); border-radius: 14px; padding: 4px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; animation: cl-pop .25s ease-out; transform-origin: 20% 100%; }
+.cl-say::after { content: ''; position: absolute; left: 18px; bottom: -8px; border: 7px solid transparent; border-top-color: var(--accent); border-bottom: 0; }
+@keyframes cl-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cl-say { animation: none; } }
 .cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .cl-item { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid var(--border); background: #fff; border-radius: 14px; padding: 8px 4px; cursor: pointer; font: inherit; }
 .cl-item[aria-pressed="true"] { border-color: var(--primary); background: var(--surface); }
@@ -653,7 +660,7 @@ div.set-item { cursor: default; }
 .room-top .chip, .room-top b { white-space: nowrap; }
 .room-top b { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 .room-top-r, .room-top-l, .room-top > .chip { flex: none; }
-@media (max-width: 480px) { .room-top { gap: 6px; } .room-top .chip { padding: 6px 9px; font-size: 13px; } .room-top b { padding: 6px 10px; font-size: 14px; } }
+@media (max-width: 480px) { .room-top { gap: 6px; } .room-top .chip { padding: 6px 9px; font-size: 13px; } .room-top .room-title { padding: 4px 10px; font-size: 14px; } }
 .room-switch { cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; color: var(--primary); }
 #back-lobby { cursor: pointer; }
 .room-screen.preview .room-switch, .room-screen.preview .room-menu-btn { display: none; }
@@ -661,20 +668,14 @@ div.set-item { cursor: default; }
 @media (max-width: 480px) {
   .room-top { flex-wrap: wrap; row-gap: 6px; }
   .room-top::after { content: ''; order: 2; flex-basis: 100%; }
-  .room-top b { order: 3; margin: 0 auto; max-width: 100%; }
-  .ev-bar { top: 92px; }
+  .room-top .room-title { order: 3; margin: 0 auto; max-width: 100%; }
+  .ev-bar { top: 104px; }
 }
 .dialog-card.room-pick { display: flex; flex-direction: column; gap: 10px; text-align: left; max-height: 85vh; }
 .dialog-card.room-pick h2 { text-align: center; margin-bottom: 0; }
-.rp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
-.rp-item { width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; border: 1px solid var(--border); border-left: 6px solid var(--theme, var(--border)); background: #fff; border-radius: 12px; padding: 10px 12px; font: inherit; color: var(--text); cursor: pointer; min-height: 52px; }
-.rp-item:hover:not(:disabled) { background: var(--surface); }
-.rp-item.here { background: var(--surface); cursor: default; }
-.rp-nm { font-weight: 700; font-size: 15px; }
-.rp-nm .badge { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 6px; margin-right: 6px; background: var(--primary); color: #fff; }
-.rp-meta { font-size: 12px; color: var(--sub); }
-.rp-item.here .rp-meta { color: var(--primary); font-weight: 700; }
-.rp-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dialog-card.room-pick .find-list { overflow-y: auto; flex: 1; min-height: 120px; padding: 2px; }
+.room-list li.here button.room { background: var(--surface); cursor: default; }
+.room-list .here-tag { float: right; color: var(--primary); font-weight: 700; font-size: 13px; }
 
 /* ホームの自分のアバター（home-avatar.js） */
 .home-av { margin-top: 12px; position: relative; align-items: center; gap: 4px; padding: 14px 12px 12px;
@@ -886,3 +887,7 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .su-note { margin: -4px 2px 0; }
 #rs-form label.col { display: flex; flex-direction: column; gap: 4px; } #rs-form label.col input { width: 100%; }
 .ct-dev #ct-mail-v { overflow-wrap: anywhere; }
+/* ログインできないときのお問い合わせ */
+#scr-gcontact .ct-write input:not([type=checkbox]) { width: 100%; font: inherit; font-size: 15px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
+#scr-login .card a.small { display: block; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }

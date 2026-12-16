@@ -1,7 +1,8 @@
 // 自習室のリアルタイム通信（Socket.IO）
 //  client -> server : join(roomId) / leave / sit(seatNo) / stand / visibility(true|false)
 //                     chat(text) / stamp({to, type}) / block(userId) / report({to, reason, detail, alsoBlock})
-//  server -> client : state({roomId, capacity, members})  ← members にはアバター(avatar、未作成なら null)も入る / sat / error_msg(文)
+//  server -> client : state({roomId, code(ルームID), capacity, shard, shards, total, members})  ← 同じ号室の人だけ。members にはアバター(avatar、未作成なら null)も入る / sat / error_msg(文)
+//                     moved({roomId, userId, pos})  ← だれかが歩いた（その人の位置だけ）
 //                     result({minutes, tickets, sessionId, subject, memo})  ← 勉強おわりの画面で教科・内容を直せる
 //                     chat({userId, nickname, body, at}) / chat_log([...]) / stamp({from, to, type, fromName})
 //                     survey({questionNo, text, options, scale}) / survey_help(text)  ← 座ったとき、今日まだ答えていなければ
@@ -39,8 +40,11 @@ function publicMember(m, viewerId, anonymous) {
 }
 // 全国(anonymous)の部屋では、ほかの人の写真アイコンは出さない（だれか分かってしまうので、キャラの顔にする）
 function noPhoto(av) { return av && av.icon && av.icon.t === 'photo' ? { ...av, icon: { t: 'chara' } } : av; }
-// a と b のどちらかがブロックしているか
-const blocked = (a, b) => a.blocks.has(b.userId) || b.blocks.has(a.userId);
+// a と b のどちらかがブロックしているか / a から b が見えるか（同じ号室で、ブロックなし）
+const blocked = live.blockedEither;
+const sees = live.sees;
+// 部屋の様子は、変わるたびにすぐ送らず、FLUSH_MS の間の変化をまとめて1回送る（大人数対策）
+const FLUSH_MS = Number(process.env.STATE_FLUSH_MS ?? 80);
 
 module.exports = (io) => {
   live.io = io; // 友だち申請・さそうの知らせを、routes からも送れるようにする
@@ -49,21 +53,33 @@ module.exports = (io) => {
   db.query(`UPDATE study_session_table SET ended_at = NOW(), study_minutes = COALESCE(study_minutes, 0)
              WHERE ended_at IS NULL`).catch((e) => console.error(e.message));
 
-  // 部屋の様子を、1人ずつ「見えてよい人だけ」にしぼって送る
-  const broadcast = (roomId) => {
+  // 部屋の様子を、1人ずつ「同じ号室で、見えてよい人だけ」にしぼって送る。
+  // shard を渡すとその号室の人にだけ、渡さないと部屋の全員に。すぐには送らず、少しの間の変化をまとめる
+  const pending = new Map(); // roomId -> Set(号室 | '*')
+  const broadcast = (roomId, shard = null) => {
+    let p = pending.get(roomId);
+    if (!p) { p = new Set(); pending.set(roomId, p); setTimeout(() => flush(roomId), FLUSH_MS); }
+    p.add(shard == null ? '*' : shard);
+  };
+  const flush = (roomId) => {
+    const p = pending.get(roomId);
+    pending.delete(roomId);
     const r = live.rooms.get(roomId);
-    if (!r) return;
+    if (!r || !p) return;
     const all = [...r.members.values()];
+    const shards = live.shardCount(r);
     for (const viewer of all) {
+      if (!p.has('*') && !p.has(viewer.shard)) continue;
+      const mates = all.filter((m) => m.shard === viewer.shard);
       io.to(viewer.socketId).emit('state', {
-        roomId, capacity: r.capacity, anonymous: !!r.anonymous,
-        members: all.filter((m) => m === viewer || !blocked(viewer, m)).map((m) => publicMember(m, viewer.userId, r.anonymous)),
+        roomId, code: r.code || null, capacity: r.capacity, anonymous: !!r.anonymous, shard: viewer.shard, shards, total: all.length,
+        members: mates.filter((m) => m === viewer || !blocked(viewer, m)).map((m) => publicMember(m, viewer.userId, r.anonymous)),
         // ブロックの相手が座っている席も「使用中」として知らせる（その席には座れないので）
-        hiddenSeats: all.filter((m) => m !== viewer && blocked(viewer, m) && m.seat != null).map((m) => m.seat),
+        hiddenSeats: mates.filter((m) => m !== viewer && blocked(viewer, m) && m.seat != null).map((m) => m.seat),
       });
     }
   };
-  // 部屋の中で、from を見てよい人にだけ送る
+  // 部屋の中で、from を見てよい人にだけ送る（チャットは号室をまたいで部屋全体に届く）
   const sendVisible = (roomId, from, event, makePayload) => {
     const r = live.rooms.get(roomId);
     if (!r) return;
@@ -101,11 +117,24 @@ module.exports = (io) => {
     return { minutes, tickets, sessionId, subject: m.subject || null, memo: m.memo || null, share: !!s?.is_shared };
   }
 
-  io.on('connection', async (socket) => {
+  // つながる前に、ログインしている人かを確かめておく。
+  // （connection の中で DB を待つと、その間に届いた join などが受けとられずに消えてしまうため）
+  io.use(async (socket, next) => {
+    try {
+      const userId = socket.request.session?.userId;
+      if (!userId) return next(new Error('ログインしていません'));
+      const [[u]] = await db.query(
+        'SELECT nickname, share_timeline FROM user_table WHERE user_id = ? AND is_deleted = FALSE AND (suspended_until IS NULL OR suspended_until <= NOW())', [userId]);
+      if (!u) return next(new Error('ログインしていません'));
+      socket.data.user = u;
+      next();
+    } catch (e) { next(e); }
+  });
+
+  io.on('connection', (socket) => {
     const userId = socket.request.session?.userId;
-    if (!userId) return socket.disconnect(true);
-    const [[u]] = await db.query('SELECT nickname, share_timeline FROM user_table WHERE user_id = ? AND is_deleted = FALSE', [userId]);
-    if (!u) return socket.disconnect(true);
+    const u = socket.data.user;
+    if (!userId || !u) return socket.disconnect(true);
     socket.join(`user:${userId}`); // この人あての知らせ（友だち申請・さそう）を受けとる
     let roomId = null;
 
@@ -119,23 +148,27 @@ module.exports = (io) => {
       if (roomId == null) return;
       const r = live.rooms.get(roomId);
       const m = r?.members.get(userId);
+      let all = false;
       if (m && m.socketId === socket.id) {
         const res = await stand(roomId, m);
         if (res) socket.emit('result', res);
+        const before = live.shardCount(r);
         r.members.delete(userId);
+        all = live.shardCount(r) !== before;
       }
       socket.leave(`room:${roomId}`);
-      broadcast(roomId);
+      broadcast(roomId, all ? null : m?.shard);
       roomId = null;
     };
 
     socket.on('join', safe(async (id) => {
       await leave();
-      const [[room]] = await db.query('SELECT room_id, capacity, visibility, room_type, owner_user_id FROM room_table WHERE room_id = ?', [Number(id)]);
+      const [[room]] = await db.query('SELECT room_id, capacity, visibility, room_type, owner_user_id, room_code FROM room_table WHERE room_id = ?', [Number(id)]);
       if (!room || !(await canJoin(room, userId))) return socket.emit('error_msg', 'その部屋には入れません');
       roomId = room.room_id;
       const r = live.room(roomId, room.capacity);
       r.anonymous = room.room_type === 'anonymous';
+      r.code = room.room_code; // ルームID（部屋の上に出す）
       // 同じ人が別のタブで入っていたら、前のタブを追い出す
       const old = r.members.get(userId);
       if (old) {
@@ -151,6 +184,16 @@ module.exports = (io) => {
       const label = room.room_type === 'area' && u.show_town && u.area_name ? `${u.nickname}（${u.area_name}）` : u.nickname;
       const me0 = { userId, nickname: label, avatar: await avatarLib.load(userId), socketId: socket.id, seat: null,
         sessionId: null, visibleMs: 0, visibleSince: null, blocks: await loadBlocks(userId), chatTimes: [], stampAt: new Map() };
+      // 人が多い部屋では号室に分ける。友だちがいれば、なるべく同じ号室に入れる
+      const prefer = [];
+      if (old) prefer.push(old.shard);
+      if (r.members.size >= live.SHARD_MAX - 1) {
+        const fids = new Set(await friends.friendIds(userId));
+        for (const o of r.members.values()) if (fids.has(o.userId) && !me0.blocks.has(o.userId) && !o.blocks.has(userId)) prefer.push(o.shard);
+      }
+      me0.shard = live.pickShard(r, userId, prefer);
+      if (old && old.shard !== me0.shard) broadcast(roomId, old.shard);
+      const shardsBefore = live.shardCount(r);
       r.members.set(userId, me0);
       // 最近1時間のチャット（ブロックの相手のものはのぞく）
       const [log] = await db.query(
@@ -160,7 +203,8 @@ module.exports = (io) => {
         .map((c) => ({ ...c, nickname: r.anonymous && c.userId !== userId ? '名無しさん' : c.nickname })));
       await db.query('INSERT IGNORE INTO room_member_table (room_id, user_id, joined_at) VALUES (?, ?, NOW())', [roomId, userId]);
       socket.join(`room:${roomId}`);
-      broadcast(roomId);
+      // 号室の数が変わったら、ほかの号室の人にも知らせる（「2号室」の表示のため）
+      broadcast(roomId, live.shardCount(r) === shardsBefore ? me0.shard : null);
     }));
 
     socket.on('sit', safe(async (seatNo) => {
@@ -169,7 +213,7 @@ module.exports = (io) => {
       seatNo = Number(seatNo);
       if (!m || !Number.isInteger(seatNo) || seatNo < 0 || seatNo >= r.capacity) return;
       if (m.seat != null) return socket.emit('error_msg', 'もう座っています');
-      if ([...r.members.values()].some((o) => o.seat === seatNo)) return socket.emit('error_msg', 'その席は使われています');
+      if ([...r.members.values()].some((o) => o.shard === m.shard && o.seat === seatNo)) return socket.emit('error_msg', 'その席は使われています');
       m.pos = null;
       m.seat = seatNo; // 先に席を取ってから DB に書く（2人同時に押しても1人だけになる）
       m.seatedAt = Date.now(); m.visibleMs = 0; m.visibleSince = Date.now();
@@ -178,7 +222,7 @@ module.exports = (io) => {
         [userId, roomId, seatNo, u.share_timeline ? 1 : 0]);
       m.sessionId = ins.insertId; m.subject = null; m.memo = null;
       socket.emit('sat', { seat: seatNo });
-      broadcast(roomId);
+      broadcast(roomId, m.shard);
       if (!m.surveySkipped) { const q = await pickQuestion(db, userId); if (q) { m.surveyQ = q.questionNo; socket.emit('survey', q); } }
     }));
 
@@ -202,7 +246,8 @@ module.exports = (io) => {
       const now = Date.now();
       if (m.movedAt && now - m.movedAt < 250) return; // 連打しすぎない
       m.movedAt = now; m.pos = [x, y];
-      broadcast(roomId);
+      // 歩いたときは、部屋の全員分ではなく「歩いた人の位置」だけを同じ号室の人に送る（大人数対策）
+      for (const v of live.rooms.get(roomId).members.values()) if (sees(v, m)) io.to(v.socketId).emit('moved', { roomId, userId, pos: m.pos });
     }));
 
     socket.on('stand', safe(async () => {
@@ -210,7 +255,7 @@ module.exports = (io) => {
       if (!m) return;
       const res = await stand(roomId, m);
       if (res) socket.emit('result', res);
-      broadcast(roomId);
+      broadcast(roomId, m.shard);
     }));
 
     // 画面を閉じた・別のアプリに行ったら時間を止める（Page Visibility API）
@@ -219,7 +264,7 @@ module.exports = (io) => {
       if (!m || m.seat == null) return;
       if (visible && !m.visibleSince) m.visibleSince = Date.now();
       if (!visible && m.visibleSince) { m.visibleMs += Date.now() - m.visibleSince; m.visibleSince = null; }
-      broadcast(roomId);
+      broadcast(roomId, m.shard);
     });
 
     // チャット（連絡先・NGワードは ＊＊＊ にしてから保存・送信）
@@ -245,7 +290,7 @@ module.exports = (io) => {
       const r = live.rooms.get(roomId);
       const target = r?.members.get(Number(to));
       type = Number(type);
-      if (!m || !target || target === m || !STAMP_TYPES[type] || blocked(m, target)) return;
+      if (!m || !target || target === m || !STAMP_TYPES[type] || !sees(m, target)) return;
       const last = m.stampAt.get(target.userId) || 0;
       if (Date.now() - last < STAMP_GAP_MS) return socket.emit('error_msg', '同じ人へのスタンプは30秒に1回までです');
       m.stampAt.set(target.userId, Date.now());
@@ -255,7 +300,7 @@ module.exports = (io) => {
       const cheerOn = !!tn?.notify_cheer;
       // 送った人・受けた人の両方が見える人にだけ、きらきらを見せる
       for (const v of r.members.values()) {
-        if ((v !== m && blocked(v, m)) || (v !== target && blocked(v, target))) continue;
+        if (!sees(v, m) || !sees(v, target)) continue;
         io.to(v.socketId).emit('stamp', { from: userId, to: target.userId, type, label: STAMP_TYPES[type], fromName: shownName(m, v.userId, r.anonymous),
           quiet: v === target && !cheerOn }); // 受けた人が「がんばれが届いたとき」をオフにしていたら、お知らせ（トースト）を出さない
       }
@@ -281,9 +326,14 @@ module.exports = (io) => {
     socket.on('report', safe(async ({ to, reason, detail, alsoBlock } = {}) => {
       to = Number(to); reason = Number(reason);
       if (!to || to === userId || !REPORT_REASONS.includes(reason)) return socket.emit('error_msg', '理由をえらんでください');
-      await db.query(
-        `INSERT INTO report_table (reporter_user_id, target_user_id, room_id, reason, detail, also_blocked, status)
-         VALUES (?, ?, ?, ?, ?, ?, 1)`, [userId, to, roomId, reason, String(detail || '').slice(0, 100) || null, alsoBlock ? 1 : 0]);
+      // 同じ人を同じ日に何回通報しても、数えるのは1件だけ（画面には「通報しました」と出す）
+      const [[dup]] = await db.query(
+        'SELECT 1 AS x FROM report_table WHERE reporter_user_id = ? AND target_user_id = ? AND created_at >= CURDATE() LIMIT 1', [userId, to]);
+      if (!dup) {
+        await db.query(
+          `INSERT INTO report_table (reporter_user_id, target_user_id, room_id, reason, detail, also_blocked, status)
+           VALUES (?, ?, ?, ?, ?, ?, 1)`, [userId, to, roomId, reason, String(detail || '').slice(0, 100) || null, alsoBlock ? 1 : 0]);
+      }
       if (alsoBlock) await doBlock(to);
       socket.emit('done_msg', '通報しました。運営が確認します');
     }));

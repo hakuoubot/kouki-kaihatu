@@ -83,8 +83,13 @@ router.post('/login', async (req, res) => {
     return ng();
   }
   await db.query('UPDATE user_table SET failed_login_count = 0, locked_until = NULL WHERE user_id = ?', [user.user_id]);
+  // 運営が利用を止めている間はログインできない（期限と理由を見せる）
+  if (user.suspended_until && new Date(user.suspended_until) > new Date()) {
+    const forever = new Date(user.suspended_until).getFullYear() >= 9999;
+    return res.status(403).json({ suspended: true, error: `このアカウントは${forever ? '' : new Date(user.suspended_until).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + 'まで'}使えません（理由: ${user.suspend_reason || '利用規約に反したため'}）。まちがいだと思うときは、ログイン画面の「ログインできないときのお問い合わせ」から送ってください` });
+  }
   req.session.userId = user.user_id;
-  res.json({ userId: user.user_id, username: user.username, nickname: user.nickname, mustChange: !!user.must_change_password, isAdmin: await require('./admin').isAdmin(user.user_id) });
+  res.json({ userId: user.user_id, username: user.username, nickname: user.nickname, mustChange: !!user.must_change_password });
 });
 
 // POST /api/logout
@@ -97,7 +102,7 @@ router.get('/me', async (req, res) => {
     'SELECT user_id, username, nickname, grade, area_code, must_change_password FROM user_table WHERE user_id = ?', [req.session.userId]);
   if (!rows[0]) return res.json(null);
   const { must_change_password: mc, ...me } = rows[0];
-  res.json({ ...me, mustChange: !!mc, isAdmin: await require('./admin').isAdmin(req.session.userId) });
+  res.json({ ...me, mustChange: !!mc });
 });
 
 module.exports = router;

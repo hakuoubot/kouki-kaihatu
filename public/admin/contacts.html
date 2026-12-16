@@ -6,17 +6,17 @@
   <title>お問い合わせ - StudyNest 管理</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/admin.css">
+  <script src="/admin/shell.js"></script>
 </head>
 <body class="admin">
   <main class="adm">
     <header class="adm-head">
       <div>
         <h1>お問い合わせ</h1>
-        <p class="sub">管理者だけが使える画面です。返事を書いて「保存」すると、送った人のアプリの「設定 → お問い合わせ」にとどき、赤い点で知らせます。「運営メモ」は送った人には見えません。</p>
+        <p class="sub">返事を書いて「保存」すると、送った人のアプリの「設定 → お問い合わせ」にとどき、赤い点で知らせます。「運営メモ」は送った人には見えません。</p>
       </div>
-      <a href="/" class="adm-back">‹ アプリにもどる</a>
     </header>
-    <p id="adm-deny" class="adm-deny" hidden>この画面は管理者だけが見られます。</p>
+    <p id="adm-deny" class="adm-deny" hidden>あなたの役割では、この画面は使えません。</p>
     <div id="adm-body" hidden>
       <div class="ca-tabs" id="ca-tabs" role="group" aria-label="状態でしぼる">
         <button type="button" data-st="new" aria-pressed="true">まだ <span></span></button>
@@ -35,6 +35,6 @@
   </main>
   <div id="toast" class="toast" hidden></div>
   <script src="/js/grades.js"></script>
-  <script src="/js/contact-admin.js"></script>
+  <script src="/admin/contacts.js"></script>
 </body>
 </html>

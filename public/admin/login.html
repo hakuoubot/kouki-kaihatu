@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>ログイン - StudyNest 管理画面</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin con-login-body">
+  <main class="con-login">
+    <p class="con-logo big"><b>StudyNest</b><span>管理画面</span></p>
+    <!-- ふだんのログイン -->
+    <form id="lg" class="adm-card con-form one">
+      <h1>運営スタッフのログイン</h1>
+      <label>ログインID <input id="lg-id" autocomplete="username" required></label>
+      <label>パスワード <input id="lg-pw" type="password" autocomplete="current-password" required></label>
+      <label id="lg-code-row" hidden>認証アプリの6けたのコード <input id="lg-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <p id="lg-err" class="err" hidden></p>
+      <button class="btn" type="submit">ログイン</button>
+      <p class="small">アプリ（生徒）のアカウントでは入れません。</p>
+    </form>
+    <!-- スタッフがまだ1人もいないとき -->
+    <form id="su" class="adm-card con-form one" hidden>
+      <h1>最初の管理者（オーナー）を作る</h1>
+      <p class="small">いまの管理者アカウント（アプリの tomo_admin など）で本人か確かめてから、管理画面だけのアカウントを作ります。作ったあとは、アプリのアカウントでは管理できなくなります。</p>
+      <fieldset><legend>1. いまの管理者アカウント</legend>
+        <label>アプリのログインID <input id="su-app-id" autocomplete="off"></label>
+        <label>アプリのパスワード <input id="su-app-pw" type="password" autocomplete="off"></label>
+        <label id="su-code-row" hidden>または セットアップコード <input id="su-code" autocomplete="off"></label>
+      </fieldset>
+      <fieldset><legend>2. 管理画面のアカウント</legend>
+        <label>ログインID（半角英小文字・数字） <input id="su-id" required pattern="[a-z0-9_.\-]{4,32}"></label>
+        <label>名前 <input id="su-name" required maxlength="30"></label>
+        <label>パスワード（10文字以上・英字と数字） <input id="su-pw" type="password" autocomplete="new-password" required></label>
+      </fieldset>
+      <p id="su-err" class="err" hidden></p>
+      <button class="btn" type="submit">作ってログイン</button>
+    </form>
+  </main>
+  <script src="/admin/login.js"></script>
+</body>
+</html>

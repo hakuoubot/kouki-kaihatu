@@ -26,7 +26,7 @@
     return k.id === 'jh' ? 4 : undefined;
   }
   const WD = ['日', '月', '火', '水', '木', '金', '土'];
-  let pf = null, draftGoals = new Set(), confirmAdmin = false;
+  let pf = null, draftGoals = new Set();
 
   // 'YYYY-MM-DD'（日本の日付）の曜日。端末の時間帯に左右されないよう UTC で数える
   const weekday = (ymd) => new Date(ymd + 'T00:00:00Z').getUTCDay();
@@ -116,7 +116,7 @@
     $('pf-bio').value = pf.bio;
     draftGoals = new Set(pf.goals);
     renderGoals();
-    $('pf-err').hidden = true; confirmAdmin = false; $('pf-save').textContent = '保存する';
+    $('pf-err').hidden = true;
   }
 
   async function openProfile() {
@@ -132,7 +132,6 @@
 
   $('pf-form').oninput = () => {
     $('pf-err').hidden = true;
-    if (confirmAdmin) { confirmAdmin = false; $('pf-save').textContent = '保存する'; }
   };
   $('pf-form').onsubmit = async (e) => {
     e.preventDefault();
@@ -142,7 +141,7 @@
     const body = {
       nickname: $('pf-nick').value.trim(), username: $('pf-user').value.trim().replace(/^@/, ''),
       grade: gradeValue(), areaCode: $('pf-area').value, showTown: $('pf-showtown').checked,
-      bio: $('pf-bio').value.trim(), goals: [...draftGoals], confirmAdmin,
+      bio: $('pf-bio').value.trim(), goals: [...draftGoals],
     };
     if (!body.nickname) return fail('なまえを入れてください');
     if (!/^[A-Za-z0-9_]{4,15}$/.test(body.username)) return fail('ユーザー名は半角の英数字と _ で4〜15文字です');
@@ -151,7 +150,6 @@
       const res = await fetch('/api/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (data.needConfirm) { confirmAdmin = true; $('pf-save').textContent = 'それでも変える'; }
         return fail(data.error || 'エラーが起きました');
       }
       me.nickname = data.nickname; $('me-name').textContent = data.nickname;

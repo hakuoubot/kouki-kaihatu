@@ -59,10 +59,7 @@ window.CharaMaker = (function () {
   function set(k, v) { cur = Object.assign({}, cur, { [k]: v }); pv.greet = 0.9; buildOpts(); }
   function buildPresets() {
     const el = $('ch-presets'); el.textContent = '';
-    Chara.PRESETS.forEach((p) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'ch-chip'; b.textContent = p.name;
-      b.onclick = () => { cur = Object.assign(Chara.normalize(p), { acc: cur.acc }); pv.greet = 1.2; buildOpts(); }; el.append(b);
-    });
+    // 見本のキャラ（はるか・そうた・みお）のボタンは出さない。「おまかせ」だけ
     const r = document.createElement('button'); r.type = 'button'; r.className = 'ch-chip'; r.textContent = '🎲 おまかせ';
     r.onclick = () => { cur = Object.assign(Chara.random(), { acc: cur.acc }); pv.greet = 1.2; buildOpts(); }; el.append(r);
   }

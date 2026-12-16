@@ -1,6 +1,6 @@
 // 画面の切りかえと、サーバーとのやりとり
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['login', 'signup', 'forgot', 'reset', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'contact', 'notice', 'puzzle', 'quiz'];
+const SCREENS = ['login', 'signup', 'forgot', 'reset', 'gcontact', 'chara', 'lobby', 'room', 'profile', 'log', 'friends', 'gacha', 'closet', 'settings', 'blocks', 'contact', 'notice', 'puzzle', 'quiz'];
 const show = (id) => { document.body.dataset.scr = id; if (window.PcNav) PcNav.mark(id); SCREENS.forEach((s) => ($('scr-' + s).hidden = s !== id)); if (id !== 'chara') CharaMaker.close(); window.scrollTo(0, 0); };
 let toastTimer;
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (el.hidden = true), 2400); }
@@ -93,10 +93,6 @@ function forceNewPassword() {
 async function enter(user) {
   me = { userId: user.userId ?? user.user_id, nickname: user.nickname, avatar: null };
   $('me-name').textContent = me.nickname;
-  $('to-admin').hidden = !user.isAdmin;
-  $('to-notice-admin').hidden = !user.isAdmin;
-  $('to-icon-admin').hidden = !user.isAdmin;
-  $('to-contact-admin').hidden = !user.isAdmin;
   if (user.mustChange) await forceNewPassword(); // 運営が出した仮パスワードでログインしたとき
   me.avatar = (await api('/avatar')).avatar;
   connect();
@@ -147,9 +143,9 @@ let lobbyRooms = [], roomCats = null, roomCat = 'すべて'; // roomCat = 部屋
 const roomCard = (r, canDel = true) => `<li class="${r.official ? 'official' : 'user-made'} ${r.mine && canDel ? 'has-del' : ''}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
       <button class="room" data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}">
       ${r.official ? '' : `<span class="num">${r.here}人</span>`}
-      ${r.official ? '<span class="badge off">★ 公式</span>' : ''}${r.mine ? '<span class="badge mine">自分の部屋</span>' : ''}${r.visibility === 'code' ? '<span class="badge lock">コード</span>' : ''}${r.visibility === 'friends' ? `<span class="badge fri">${r.owner_name ? esc(r.owner_name) + 'さんの部屋' : '友だちの部屋'}</span>` : ''}${r.friend && r.visibility !== 'friends' ? '<span class="badge fri">友だち</span>' : ''}<b>${esc(r.room_name)}</b>
+      ${r.official ? '<span class="badge off">★ 公式</span>' : ''}${r.mine ? '<span class="badge mine">自分の部屋</span>' : ''}${r.visibility === 'private' ? '<span class="badge lock">プライベート</span>' : ''}${r.friend ? '<span class="badge fri">友だち</span>' : ''}<b>${esc(r.room_name)}</b>
       ${r.maker ? `<span class="maker">${esc(r.maker)}さんが作った部屋</span>` : ''}
-      <span class="desc">${r.description && !r.official ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code ? ` ・ コード <span class="code">${esc(r.room_code)}</span>` : ''}</span>
+      <span class="desc">${r.description && !r.official ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code && !r.official ? ` ・ ID <span class="code">${esc(r.room_code)}</span>` : ''}</span>
     </button>${r.mine && canDel ? `<button class="del" type="button" data-del="${r.room_id}" aria-label="${esc(r.room_name)}を消す">消す</button>` : ''}</li>`;
 const isMyRoom = (r) => !r.official && (r.mine || r.joined || r.friend || r.visibility !== 'public');
 function bindRoomCards(ul, after) {
@@ -189,7 +185,7 @@ $('find-form').onsubmit = (e) => {
 $('find-close').onclick = () => ($('find').hidden = true);
 $('find').addEventListener('click', (e) => { if (e.target.id === 'find') $('find').hidden = true; });
 
-// ---------- 部屋を作る・ルームコードで入る ----------
+// ---------- 部屋を作る・ルームIDで入る ----------
 const THEME_NAMES = { classic: 'いまの部屋', aizu: '会津の雪の夜', washitsu: '和室', library: '図書館', cafe: 'カフェ', attic: '屋根裏',
   school: '夜の教室', train: '只見線の車内', rooftop: '屋上の星空', spring: '春の桜' };
 const FLOOR_NAMES = { '': '内装のまま', planks: 'フローリング', parquet: '寄木', stone: '石のタイル', hex: '六角タイル', checker: '白黒の市松',
@@ -203,7 +199,6 @@ $('open-create').onclick = async () => {
     $('create-form').reset();
     $('cr-cat').innerHTML = opt('', 'カテゴリをえらぶ') + o.categories.map((c) => opt(c, c)).join('');
     $('cr-design').hidden = !o.canDesign;
-    $('cr-note').hidden = o.canDesign;
     if (o.canDesign) {
       $('cr-theme').innerHTML = o.themes.map((t) => opt(t, THEME_NAMES[t] || t)).join('');
       $('cr-floor').innerHTML = ['', ...o.floors].map((f) => opt(f, FLOOR_NAMES[f] || f)).join('');
@@ -215,7 +210,7 @@ $('cr-cancel').onclick = () => ($('create').hidden = true);
 $('cr-preview').onclick = () => {
   // 管理者が選んだ内装と床を、だれもいない部屋でためしに見る（‹ でもどる）
   previewing = true; $('create').hidden = true;
-  $('room-title').textContent = 'ためしに見る：' + THEME_NAMES[$('cr-theme').value];
+  $('room-name').textContent = 'ためしに見る：' + THEME_NAMES[$('cr-theme').value]; $('room-id').hidden = true;
   $('room-count').textContent = '';
   $('scr-room').classList.add('preview');
   show('room');
@@ -229,15 +224,16 @@ $('create-form').onsubmit = async (e) => {
     const r = await api('/rooms', {
       name: $('cr-name').value, description: $('cr-desc').value, category: $('cr-cat').value,
       visibility: document.querySelector('#create-form input[name=cr-vis]:checked').value,
-      ...(design ? { official: $('cr-official').checked, theme: $('cr-theme').value, floor: $('cr-floor').value } : {}),
+      ...(design ? { theme: $('cr-theme').value, floor: $('cr-floor').value } : {}),
     });
     $('create').hidden = true;
-    if (r.room_code) { // ルームコードの部屋は、コードを見せてから入る
+    if (r.visibility === 'private') { // プライベートの部屋は、ルームIDを見せてから入る
+      $('made-note').textContent = 'このIDを教えた人だけが入れます';
       $('made-code').textContent = r.room_code;
       $('made-go').onclick = () => { $('made').hidden = true; openRoom(r.room_id, r.room_name, r.theme, r.floor_style); };
       $('made').hidden = false; openLobby();
     } else {
-      toast(r.official ? '公式の部屋を作りました' : '部屋を作りました');
+      toast('部屋を作りました');
       openRoom(r.room_id, r.room_name, r.theme, r.floor_style);
     }
   } catch (err) { toast(err.message); }
@@ -262,16 +258,28 @@ function connect() {
   socket = io();
   socket.on('state', (s) => {
     if (s.roomId !== currentRoom) return;
+    if (s.code) { $('room-id').textContent = 'ID ' + s.code; $('room-id').hidden = false; }
     roomAnon = !!s.anonymous; roomMembers = s.members; // クイズ対戦でさそう相手のアバターに使う
     Room.setState(s.members, me.userId);
     Room.setHiddenSeats(s.hiddenSeats);
     names = new Map(s.members.map((m) => [m.userId, m.nickname]));
     const seated = s.members.filter((m) => m.seat != null).length;
-    $('room-count').textContent = `${s.members.length}人 ・ 勉強中${seated}`;
+    // はじめての人にだけ、座り方を1行で出す（一度座ったら、もう出さない）
+    $('hint').hidden = !!seatedAt || localStorage.getItem('sn_sat') === '1';
+    $('room-count').textContent = `${s.members.length}人 ・ 勉強中${seated}`; // 号室は出さない（見えている人数だけ）
+    $('room-count').title = s.shards > 1 ? `人が多いので${s.shards}つに分かれています（部屋全体で${s.total}人）。チャットは全体でつながっています` : '';
     renderSide(s.members);
   });
+  // だれかが歩いた（その人の位置だけが届く）
+  socket.on('moved', (v) => {
+    if (v.roomId !== currentRoom || !roomMembers) return;
+    const m = roomMembers.find((x) => x.userId === v.userId);
+    if (!m) return;
+    m.pos = v.pos; m.seat = null;
+    Room.setState(roomMembers, me.userId);
+  });
   socket.on('sat', () => {
-    seatedAt = Date.now(); awayMs = 0; awaySince = null; setSeated(true); toast('着席しました。タイマーが動きはじめます');
+    seatedAt = Date.now(); awayMs = 0; awaySince = null; setSeated(true); localStorage.setItem('sn_sat', '1'); $('hint').hidden = true; toast('着席しました。タイマーが動きはじめます');
     // 教科・内容は、立ち上がったあとの「勉強の記録」で書く
   });
   socket.on('result', (r) => {
@@ -321,7 +329,8 @@ function connect() {
 
 function openRoom(id, name, theme, floor) {
   currentRoom = id;
-  $('room-title').textContent = name;
+  $('room-name').textContent = name; $('room-id').hidden = true; // ルームIDは state で届く
+  $('room-title').classList.remove('copied');
   show('room');
   $('chat-log').innerHTML = '';
   Room.start(theme, floor);
@@ -342,25 +351,40 @@ $('back-lobby').onclick = () => {
   show('lobby'); $('create').hidden = false; // 作る画面にもどる（入力はそのまま）
 };
 // 部屋一覧（自習室の中）：いま入れる部屋を出し、押すとその部屋へ移る。「退出」はホームへもどる
-$('room-switch').onclick = async () => {
-  const ul = $('rp-list'); ul.innerHTML = '<li class="small">読みこみ中…</li>'; $('room-pick').hidden = false;
-  let rooms; try { rooms = await api('/rooms'); } catch (e) { ul.innerHTML = ''; return toast(e.message); }
-  ul.innerHTML = rooms.map((r) => {
-    const here = r.room_id === currentRoom;
-    return `<li><button type="button" class="rp-item${here ? ' here' : ''}" ${here ? 'disabled aria-current="true"' : ''} data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
-      <span class="rp-nm">${r.official ? '<span class="badge off">公式</span>' : ''}${esc(r.room_name)}</span>
-      <span class="rp-meta">${here ? 'いまここ' : `${r.here}人 ・ 勉強中 ${r.seated}/${r.capacity}席`}</span></button></li>`;
-  }).join('') || '<li class="small">入れる部屋がありません</li>';
-  ul.querySelectorAll('button[data-id]:not([disabled])').forEach((b) => (b.onclick = () => {
+// カテゴリでしぼりこめる（ホームの「部屋をさがす」と同じ）。部屋はホームと同じカードで出す
+let pickRooms = [];
+function renderPick() {
+  const ul = $('rp-list'), cat = $('rp-cat').value || 'すべて';
+  const shown = pickRooms.filter((r) => cat === 'すべて' || r.category === cat);
+  ul.innerHTML = shown.map((r) => roomCard(r, false)).join('')
+    || `<li class="rl-empty">${cat === 'すべて' ? '入れる部屋がありません' : `「${esc(cat)}」の部屋はありません`}</li>`;
+  const here = ul.querySelector(`button.room[data-id="${currentRoom}"]`);
+  if (here) { here.disabled = true; here.setAttribute('aria-current', 'true'); here.closest('li').classList.add('here'); here.querySelector('.num')?.remove(); here.insertAdjacentHTML('afterbegin', '<span class="here-tag">いまここ</span>'); }
+  ul.querySelectorAll('button.room:not([disabled])').forEach((b) => (b.onclick = () => {
     $('room-pick').hidden = true;
     $('survey').hidden = true; $('room-menu').hidden = true;
     if (currentRoom != null) socket.emit('leave'); // 座っていたら、ここまでの記録が保存される
     Room.stop(); setSeated(false);
     openRoom(Number(b.dataset.id), b.dataset.name, b.dataset.theme, b.dataset.floor);
   }));
+}
+$('room-switch').onclick = async () => {
+  const ul = $('rp-list'); ul.innerHTML = '<li class="small">読みこみ中…</li>'; $('room-pick').hidden = false;
+  try { pickRooms = await api('/rooms'); } catch (e) { ul.innerHTML = ''; return toast(e.message); }
+  const cats = roomCats || [...new Set(pickRooms.map((r) => r.category).filter(Boolean))];
+  $('rp-cat').innerHTML = ['すべて', ...cats].map((c) => opt(c, c === 'すべて' ? 'すべてのカテゴリ' : c)).join('');
+  $('rp-cat').value = 'すべて';
+  renderPick();
 };
+$('rp-form').onsubmit = (e) => { e.preventDefault(); renderPick(); };
 $('rp-close').onclick = () => ($('room-pick').hidden = true);
 $('room-pick').addEventListener('click', (e) => { if (e.target.id === 'room-pick') $('room-pick').hidden = true; });
+// 部屋の名前を押すと、ルームIDをコピーする（友だちに教えると、その人も「ルームIDで入る」から入れる）
+$('room-title').onclick = async () => {
+  const id = $('room-id').hidden ? '' : $('room-id').textContent.replace(/^ID /, '');
+  if (!id) return;
+  try { await navigator.clipboard.writeText(id); toast(`ルームID ${id} をコピーしました`); } catch { toast(`ルームIDは ${id} です`); }
+};
 $('stand-btn').onclick = () => socket.emit('stand');
 // ---------- 勉強おわり：記録に残す？ → 時間・教科・内容・タイムライン ----------
 function paintResMin() {
