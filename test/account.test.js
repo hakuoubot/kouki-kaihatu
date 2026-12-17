@@ -105,3 +105,18 @@ test('ACC-10 退会した人はログインできず、ほかの端末のログ�
   assert.equal((await other.get('/api/me')).status, 401);
   assert.equal((await new Client(ctx.base).post('/api/login', { loginId: 'acc_bye', password: 'passw0rd1' })).status, 401);
 });
+
+test('ACC-02b 新規登録の「次へ」（1ステップ目）で、ログインID・パスワード・メールを先に確かめる', async () => {
+  const c = new Client(ctx.base);
+  const ok = await c.post('/api/signup/check', { loginId: 'acc_step_new', password: 'passw0rd1', email: '' });
+  assert.equal(ok.status, 200);
+  const weak = await c.post('/api/signup/check', { loginId: 'acc_step_new', password: 'password' });
+  assert.equal(weak.status, 400);
+  assert.match(weak.body.error, /パスワード/);
+  const mail = await c.post('/api/signup/check', { loginId: 'acc_step_new', password: 'passw0rd1', email: 'abc' });
+  assert.equal(mail.status, 400);
+  await signup(ctx.base, { loginId: 'acc_step_used' });
+  const used = await c.post('/api/signup/check', { loginId: 'acc_step_used', password: 'passw0rd1' });
+  assert.equal(used.status, 409);
+  assert.match(used.body.error, /ログインIDはもう使われています/);
+});

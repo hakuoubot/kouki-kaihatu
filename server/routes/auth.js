@@ -25,22 +25,41 @@ function checkCode(req, code) {
   return { status: 403, error: '合言葉がちがいます。招待してくれた人に確かめてください' };
 }
 
-// POST /api/signup  新規登録
+// 新規登録の 1. アカウント（合言葉・ログインID・パスワード・メール）を確かめる。ダメならエラーの文を返す
+async function checkStep1(req, { loginId, password, email, code }) {
+  const codeNg = checkCode(req, code);
+  if (codeNg) return codeNg;
+  if (!loginId || !password) return { status: 400, error: 'ログインIDとパスワードを入れてください' };
+  if (password.length < 8 || password.length > 64 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return { status: 400, error: 'パスワードは8文字以上で、英字と数字をまぜてください' };
+  }
+  if (email && !require('../mail').isEmail(email)) return { status: 400, error: 'メールアドレスの形がちがいます' };
+  const [r] = await db.query('SELECT 1 FROM user_table WHERE login_id = ?', [loginId]);
+  if (r.length) return { status: 409, error: 'そのログインIDはもう使われています' };
+  return null;
+}
+const mailOf = (req) => String(req.body?.email || '').trim().toLowerCase() || null; // 任意（ID・パスワードを忘れたとき用）
+
+// POST /api/signup/check  新規登録の1ステップ目だけ確かめる（「次へ」）
+router.post('/signup/check', async (req, res) => {
+  const { loginId, password, code } = req.body || {};
+  const ng = await checkStep1(req, { loginId, password, code, email: mailOf(req) });
+  if (ng) return res.status(ng.status).json({ error: ng.error });
+  res.json({ ok: true });
+});
+
+// POST /api/signup  新規登録（2ステップ目の「登録する」。1ステップ目もここでもう一度確かめる）
 router.post('/signup', async (req, res) => {
   const { loginId, password, username, nickname, areaCode, grade, parentConsent, termsAgreed, code } = req.body || {};
-  const email = String(req.body?.email || '').trim().toLowerCase() || null; // 任意（ID・パスワードを忘れたとき用）
-  const codeNg = checkCode(req, code);
-  if (codeNg) return res.status(codeNg.status).json({ error: codeNg.error });
-  if (!loginId || !password || !username || !nickname || !areaCode) {
+  const email = mailOf(req);
+  const ng = await checkStep1(req, { loginId, password, email, code });
+  if (ng) return res.status(ng.status).json({ error: ng.error });
+  if (!username || !nickname || !areaCode) {
     return res.status(400).json({ error: '入力されていない項目があります' });
   }
   if (!/^[A-Za-z0-9_]{4,15}$/.test(username)) {
     return res.status(400).json({ error: 'ユーザー名は半角英数字と_で4〜15文字です' });
   }
-  if (password.length < 8 || password.length > 64 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-    return res.status(400).json({ error: 'パスワードは8文字以上で、英字と数字をまぜてください' });
-  }
-  if (email && !require('../mail').isEmail(email)) return res.status(400).json({ error: 'メールアドレスの形がちがいます' });
   if (nickname.length > 8) return res.status(400).json({ error: 'なまえは8文字までです' });
   if (!parentConsent || !termsAgreed) {
     return res.status(400).json({ error: '保護者の同意と利用規約への同意が必要です' });
@@ -56,7 +75,7 @@ router.post('/signup', async (req, res) => {
     res.json({ userId: r.insertId, username, nickname });
   } catch (e) {
     if (e.code === 'ER_DUP_ENTRY') {
-      return res.status(409).json({ error: 'そのログインIDかユーザー名はもう使われています' });
+      return res.status(409).json({ error: /login_id/.test(e.sqlMessage || '') ? 'そのログインIDはもう使われています' : 'そのユーザー名はもう使われています' });
     }
     console.error(e);
     res.status(500).json({ error: 'サーバーでエラーが起きました' });
