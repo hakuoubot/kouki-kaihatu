@@ -214,3 +214,25 @@ test('SURV-06 週1回の質問に同じ人が何回も答えても、答えた�
     assert.equal(q.ref.counts.length, q.options.length);
   }
 });
+
+test('SURV-07 答えは学生の種類（中学生・高校生・大学生など）ごとにも分けて返す。5人未満の種類は出さない', async () => {
+  const day = '2026-10-05';
+  const put = async (grade, n, answerNo) => {
+    for (let i = 0; i < n; i++) {
+      const p = await signup(ctx.base, { areaCode: '07202', grade });
+      await ctx.db.query(`INSERT INTO survey_answer_table (user_id, area_code, question_no, answer_no, answered_at) VALUES (?, '07202', 5, ?, '${day} 20:00:00')`,
+        [p.user.userId, answerNo]);
+    }
+  };
+  await put(12, 5, 3); // 中学2年の5人:「離れたら、戻ることは考えていない」
+  await put(2, 5, 1); // 高校2年の5人:「これからも暮らし続けたい」
+  await put(21, 2, 2); // 大学1年の2人だけ
+  const sum = (await staff.get(`/api/admin/summary?from=${day}&to=${day}`)).body;
+  assert.equal(sum.grades.jh, '中学生');
+  assert.equal(sum.grades.hs, '高校生');
+  const g = sum.total.survey[5].grades;
+  assert.equal(g.jh.counts[2], 5);
+  assert.equal(g.hs.counts[0], 5);
+  assert.deepEqual(g.un, { total: null, counts: null });
+  assert.equal(sum.total.survey[5].all.total, 12);
+});

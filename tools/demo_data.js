@@ -13,6 +13,8 @@ const WHY = { '07202': [4, 4, 4, 5, 6], '07368': [1, 4, 4, 3], '07367': [1, 1, 3
 const OTHER = { 4: [3, 4, 3, 1, 1], 5: [2, 4, 2, 3], 6: [3, 4, 2, 1, 2], 7: [1, 3, 4, 2, 1], 3: [4, 2, 3, 2, 1, 1],
   8: [0, 0, 1, 1, 1, 3, 3, 5, 5, 3, 4, 1], 9: [4, 2, 4, 1, 1, 1] };
 const pickW = (w) => { let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return i + 1; } return w.length; };
+// 学年（public/js/grades.js の番号）: 高校生が半分、中学生と大学生・専門学生が4分の1ずつ
+const GRADE = [1, 2, 3, 1, 2, 3, 11, 12, 13, 21, 22, 31];
 const NAMES = ['ゆず', 'しずく', 'たろう', 'kei', 'もち', 'そら', 'りん', 'なな', 'はる', 'みお', 'ゆう', 'ひな', 'そうた', 'あおい', 'こはる'];
 
 (async () => {
@@ -33,7 +35,7 @@ const NAMES = ['ゆず', 'しずく', 'たろう', 'kei', 'もち', 'そら', '�
       const [r] = await db.query(
         `INSERT INTO user_table (login_id, password_hash, username, nickname, grade, area_code, parent_consent, terms_version, terms_agreed_at)
          VALUES (?, '!', ?, ?, ?, ?, TRUE, '2026-11', NOW())`,
-        [`demo_${n}`, `demo_${n}`, NAMES[n % NAMES.length], 1 + (n % 3), area]);
+        [`demo_${n}`, `demo_${n}`, NAMES[n % NAMES.length], GRADE[n % GRADE.length], area]);
       // 先週の同じ曜日〜今日まで（月曜の朝でもデータが出るように）、夜(19〜23時)に何回か勉強したことにする
       for (let d = dow - 7; d <= dow; d++) {
         if (Math.random() < 0.4) continue;
