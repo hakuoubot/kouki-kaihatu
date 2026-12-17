@@ -108,6 +108,9 @@ test('ADM-08 利用を止めると、部屋から出され、ログインもで�
   await join(s, 2, u.user.userId);
   const found = await mod.get('/api/admin/users?q=' + u.user.username);
   assert.equal(found.body.users[0].userId, u.user.userId);
+  const all = await mod.get('/api/admin/users'); // なにも入れないと全員（新しい順）
+  assert.equal(all.body.users[0].userId, u.user.userId);
+  assert.ok(all.body.total >= 1);
   assert.equal((await mod.post(`/api/admin/users/${u.user.userId}/suspend`, { days: 7 })).status, 400, '理由がいる');
   assert.equal((await mod.post(`/api/admin/users/${u.user.userId}/suspend`, { days: 7, reason: '通報が続いたため', note: '3人から悪口' })).status, 200);
   await sleep(200);
