@@ -202,15 +202,19 @@ admin.post('/reports/:id', staff.need('moderation'), wrap(async (req, res) => {
 admin.get('/users', staff.need('moderation'), wrap(async (req, res) => {
   const q = String(req.query.q || '').trim().replace(/^@/, '');
   const filter = req.query.filter === 'suspended';
-  if (!q && !filter) return res.json({ users: [] });
+  const page = Math.max(0, Math.floor(Number(req.query.page)) || 0);
+  const PER = 50;
+  // なにも入れていないときは、新しく登録した人から順に全員（50人ずつ）
   const [rows] = await db.query(
     `SELECT u.user_id, u.username, u.nickname, u.grade, a.area_name, u.created_at, u.suspended_until, u.suspend_reason, u.is_deleted,
             (SELECT COUNT(DISTINCT r.reporter_user_id) FROM report_table r WHERE r.target_user_id = u.user_id) AS reporters,
             (SELECT MAX(s.started_at) FROM study_session_table s WHERE s.user_id = u.user_id) AS last_study
        FROM user_table u LEFT JOIN area_table a ON a.area_code = u.area_code
-      WHERE ${filter ? 'u.suspended_until > NOW()' : '(u.username = ? OR u.login_id = ? OR u.nickname = ?)'}
-      ORDER BY u.user_id DESC LIMIT 50`, filter ? [] : [q, q, q]);
-  res.json({ users: rows.map((u) => ({ userId: u.user_id, username: u.username, nickname: u.nickname, grade: u.grade, area: u.area_name,
+      WHERE ${filter ? 'u.suspended_until > NOW()' : q ? '(u.username = ? OR u.login_id = ? OR u.nickname = ?)' : 'TRUE'}
+      ORDER BY u.user_id DESC LIMIT ? OFFSET ?`, [...(filter || !q ? [] : [q, q, q]), PER + 1, page * PER]);
+  const more = rows.length > PER;
+  const [[{ n }]] = await db.query('SELECT COUNT(*) AS n FROM user_table');
+  res.json({ page, more, total: Number(n), users: rows.slice(0, PER).map((u) => ({ userId: u.user_id, username: u.username, nickname: u.nickname, grade: u.grade, area: u.area_name,
     createdAt: iso(u.created_at), suspendedUntil: u.suspended_until && new Date(u.suspended_until) > new Date() ? iso(u.suspended_until) : null,
     suspendReason: u.suspend_reason, deleted: !!u.is_deleted, reporters: Number(u.reporters), lastStudy: iso(u.last_study) })) });
 }));

@@ -12,8 +12,10 @@
 <body class="admin">
   <main class="adm">
     <header class="adm-head"><div><h1>利用者・利用停止</h1></div></header>
-    <form id="us-find" class="ca-find adm-card"><input id="us-q" placeholder="@ユーザー名・ログインID・なまえ" autocomplete="off"><button class="btn" type="submit">さがす</button><button class="btn ghost-s" type="button" id="us-susp">止めている人</button></form>
+    <form id="us-find" class="ca-find adm-card"><input id="us-q" placeholder="@ユーザー名・ログインID・なまえ" autocomplete="off"><button class="btn" type="submit">さがす</button><button class="btn ghost-s" type="button" id="us-all">全員</button><button class="btn ghost-s" type="button" id="us-susp">止めている人</button></form>
+    <h2 id="us-head" class="us-head"></h2>
     <ul id="us-list" class="ca-list"></ul>
+    <button class="btn ghost-s" type="button" id="us-more" hidden>もっと見る</button>
   </main>
   <div id="toast" class="toast" hidden></div>
   <script src="/admin/users.js"></script>
