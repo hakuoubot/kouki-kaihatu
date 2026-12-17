@@ -23,11 +23,14 @@ function range(q) {
 const GRADES = { 1: '高1', 2: '高2', 3: '高3' };
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 
-// 答えの数をまとめる。合計が5件未満なら数字を出さない
-const cell = (counts, MIN) => {
+// 答えの数をまとめる。答えが5件未満か、答えた人が5人未満なら数字を出さない
+// （週1回聞く質問は1人が何回も答えるので、件数だけでなく人数も見る）
+const cell = (counts, people, MIN) => {
   const total = counts ? counts.reduce((x, y) => x + y, 0) : 0;
-  return total >= MIN ? { total, counts } : { total: null, counts: null };
+  return total >= MIN && people >= MIN ? { total, counts } : { total: null, counts: null };
 };
+// 近くの自習場所が閉まってから、この時刻までに家で勉強した人を数える（「この時間まで開けたら来るかもしれない人」の目安）
+const NIGHT_END = 21;
 
 async function summary(from, to) {
   const MIN = stats.MIN_PEOPLE;
@@ -58,6 +61,9 @@ async function summary(from, to) {
     if (!g || g.people < MIN) return null;
     return { people: g.people, minutes: g.minutes, perWeek: Math.round(g.minutes / g.people / weeks), habitPct: Math.round(g.habit / g.people * 100) };
   };
+  // 5人未満の町は、町ごとには出さずに「その他の町（合計）」としてまとめる（合計も5人未満なら出さない）
+  const hiddenCodes = new Set(areas.filter((a) => !study(a.area_code)).map((a) => a.area_code));
+  users.forEach((u) => hiddenCodes.has(u.area_code) && add('rest', u));
   const studyRow = (k) => ({ all: study(k), grades: Object.fromEntries(Object.keys(GRADES).map((gr) => [gr, study(`${k}|${gr}`)])) });
 
   const [sums] = await db.query(
@@ -77,6 +83,19 @@ async function summary(from, to) {
   const weekday = DOW.map(() => Array(24).fill(null));
   wk.forEach((r) => (weekday[r.dow][r.hour] = Math.round(Number(r.m) / Number(r.nd))));
 
+  // 近くの自習場所が閉まってから21時までに、家で勉強した人（町ごと。何日勉強しても1人）。21時以降まで開いている町は数えない
+  const [nights] = await db.query(
+    `SELECT u.area_code, COUNT(DISTINCT s.user_id) AS n
+       FROM study_session_table s JOIN user_table u USING (user_id)
+       JOIN area_table a ON a.area_code = u.area_code JOIN facility_table f ON f.facility_id = a.nearest_facility_id
+      WHERE s.study_minutes > 0 AND s.started_at >= ? AND s.started_at < ? + INTERVAL 1 DAY
+        AND f.close_time < ?
+        AND s.started_at < DATE(s.started_at) + INTERVAL ? HOUR
+        AND s.ended_at > DATE(s.started_at) + INTERVAL TIME_TO_SEC(f.close_time) SECOND
+      GROUP BY u.area_code`, [from, to, `${NIGHT_END}:00:00`, NIGHT_END]);
+  const nightBy = Object.fromEntries(nights.map((r) => [r.area_code, Number(r.n)]));
+  const nightOf = (codes) => { const n = codes.reduce((s, c) => s + (nightBy[c] || 0), 0); return n >= MIN ? n : null; };
+
   // ワンタップ調査の答え（町ごと・学年ごと。それぞれ5件以上のときだけ）
   const [ans] = await db.query(
     `SELECT a.area_code, u.grade, a.question_no, a.answer_no, COUNT(*) AS n
@@ -84,27 +103,49 @@ async function summary(from, to) {
       WHERE a.answered_at >= ? AND a.answered_at < ? + INTERVAL 1 DAY
       GROUP BY a.area_code, u.grade, a.question_no, a.answer_no`, [from, to]);
   const raw = {}; // raw[q][key] = counts。key は 町コード / 町コード|学年 / all / all|学年
+  const keysOf = (r, Q) => [r.area_code, 'all', ...(Q.byGrade && GRADES[r.grade] ? [`${r.area_code}|${r.grade}`, `all|${r.grade}`] : [])];
   ans.forEach((r) => {
     const Q = QUESTIONS[r.question_no];
     if (!Q) return;
-    const keys = [r.area_code, 'all'];
-    if (Q.byGrade && GRADES[r.grade]) keys.push(`${r.area_code}|${r.grade}`, `all|${r.grade}`);
-    keys.forEach((k) => { const c = ((raw[r.question_no] ||= {})[k] ||= Array(Q.options.length).fill(0)); c[r.answer_no - 1] += Number(r.n); });
+    keysOf(r, Q).forEach((k) => { const c = ((raw[r.question_no] ||= {})[k] ||= Array(Q.options.length).fill(0)); c[r.answer_no - 1] += Number(r.n); });
+  });
+  // 答えた人（人数を数えるためだけに使う。外には出さない）
+  const [who] = await db.query(
+    `SELECT DISTINCT a.area_code, u.grade, a.question_no, a.user_id
+       FROM survey_answer_table a JOIN user_table u USING (user_id)
+      WHERE a.answered_at >= ? AND a.answered_at < ? + INTERVAL 1 DAY`, [from, to]);
+  const ppl = {}; // ppl[q][key] = Set(user_id)
+  who.forEach((r) => {
+    const Q = QUESTIONS[r.question_no];
+    if (!Q) return;
+    keysOf(r, Q).forEach((k) => ((ppl[r.question_no] ||= {})[k] ||= new Set()).add(r.user_id));
   });
   const surveyRow = (q, k) => {
-    const c = (key) => cell(raw[q]?.[key] || null, MIN);
+    const c = (key) => cell(raw[q]?.[key] || null, ppl[q]?.[key]?.size || 0, MIN);
     return { all: c(k), grades: QUESTIONS[q].byGrade ? Object.fromEntries(Object.keys(GRADES).map((g) => [g, c(`${k}|${g}`)])) : null };
   };
+  // 町ごとには出せなかった町の答えを合わせたもの（「その他の町（合計）」）
+  const restSurvey = (q) => {
+    const counts = Array(QUESTIONS[q].options.length).fill(0), people = new Set();
+    areas.forEach((a) => {
+      if (surveyRow(q, a.area_code).all.counts) return;
+      (raw[q]?.[a.area_code] || []).forEach((n, i) => (counts[i] += n));
+      ppl[q]?.[a.area_code]?.forEach((id) => people.add(id));
+    });
+    return { all: cell(counts, people.size, MIN), grades: null };
+  };
   const questions = ORDER.filter(isActive).map((no) => {
-    const { text, options, rank, theme, freq, byGrade, compare } = QUESTIONS[no];
-    return { no, text, options, rank, theme, freq, byGrade, compare: compare || null };
+    const { text, options, rank, theme, freq, byGrade, compare, use } = QUESTIONS[no];
+    return { no, text, options, rank, theme, freq, byGrade, compare: compare || null, use: use || null };
   });
 
   const list = areas.map((a) => {
     const st = studyRow(a.area_code), open = !!st.all, s = sumBy[a.area_code];
+    const nightNa = !a.close_time || a.close_time >= `${NIGHT_END}:00`; // 近くの自習場所が21時以降まで開いている
     return {
       code: a.area_code, name: a.area_name, target: !!a.is_target_area, facility: a.facility_name, closeTime: a.close_time,
       open, people: open ? st.all.people : null,
+      night: open && !nightNa ? nightOf([a.area_code]) : null, nightNa,
       minutes: open && s ? Number(s.m) : open ? 0 : null,
       afterClose: open && s ? Number(s.a) : open ? 0 : null,
       hours: open ? hourBy[a.area_code] || Array(24).fill(null) : null,
@@ -113,8 +154,12 @@ async function summary(from, to) {
     };
   });
   return {
-    from, to, days, minPeople: MIN, grades: GRADES, questions, areas: list, weekday, dow: DOW,
-    total: { study: studyRow('all'), survey: Object.fromEntries(questions.map((q) => [q.no, surveyRow(q.no, 'all')])) },
+    from, to, days, minPeople: MIN, grades: GRADES, questions, areas: list, weekday, dow: DOW, nightEnd: NIGHT_END,
+    total: { study: studyRow('all'), night: nightOf(Object.keys(nightBy)), survey: Object.fromEntries(questions.map((q) => [q.no, surveyRow(q.no, 'all')])) },
+    rest: {
+      names: list.filter((a) => !a.open).map((a) => a.name), study: study('rest'), night: nightOf([...hiddenCodes]),
+      survey: Object.fromEntries(questions.map((q) => [q.no, restSurvey(q.no)])),
+    },
   };
 }
 

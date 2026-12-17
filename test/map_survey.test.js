@@ -166,3 +166,44 @@ test('SURV-04/05 「なぜ家で？」の答えは町ごとに数え、5件未�
   assert.equal(nishi.counts[3], 5); // 4番目の選択肢「施設が閉まってる」
   assert.deepEqual(bandai, { total: null, counts: null });
 });
+
+test('MAP-09 自習場所が閉まってから21時までに勉強した人を町ごとに数える。5人未満の町は「その他の町（合計）」にまとめる', async () => {
+  const day = '2026-11-10';
+  const mk = async (area, n, time) => {
+    for (let i = 0; i < n; i++) await addSession((await signup(ctx.base, { areaCode: area })).user.userId, 30, `'${day} ${time}'`);
+  };
+  await mk(MINAMIAIZU, 5, '18:30:00'); // 南会津町（図書館は18時に閉まる）: 18時半からの5人は数える
+  await mk(MINAMIAIZU, 1, '21:30:00'); //   21時半からの1人は数えない
+  await mk('07421', 5, '19:00:00'); // 会津坂下町（公民館は21時まで開いている）: 数えない
+  await mk('07367', 3, '18:30:00'); // 只見町3人・下郷町2人（どちらも5人未満で、町ごとには出ない）
+  await mk('07362', 2, '18:30:00');
+  const sum = (await staff.get(`/api/admin/summary?from=${day}&to=${day}`)).body;
+  const mn = sum.areas.find((a) => a.code === MINAMIAIZU), sk = sum.areas.find((a) => a.code === '07421');
+  assert.equal(mn.people, 6);
+  assert.equal(mn.night, 5);
+  assert.equal(sk.nightNa, true);
+  assert.equal(sk.night, null);
+  assert.equal(sum.areas.find((a) => a.code === '07367').open, false);
+  assert.equal(sum.rest.study.people, 5); // 只見3人＋下郷2人
+  assert.equal(sum.rest.night, 5);
+  assert.ok(sum.rest.names.includes('只見町') && sum.rest.names.includes('下郷町'));
+  assert.equal(sum.total.night, 10); // 南会津5人＋只見・下郷5人（坂下は数えない）
+});
+
+test('SURV-06 週1回の質問に同じ人が何回も答えても、答えた人が5人未満の町は出さない（合わせて5人以上なら「その他の町」に出る）', async () => {
+  const days = ['2026-11-02', '2026-11-09', '2026-11-16'];
+  const put = async (p, area, d) => ctx.db.query(
+    `INSERT INTO survey_answer_table (user_id, area_code, question_no, answer_no, answered_at) VALUES (?, ?, 1, 2, '${d} 20:00:00')`, [p.user.userId, area]);
+  for (let i = 0; i < 2; i++) { // 猪苗代町の2人が3週つづけて答える（6件・2人）
+    const p = await signup(ctx.base, { areaCode: '07408' });
+    for (const d of days) await put(p, '07408', d);
+  }
+  for (let i = 0; i < 3; i++) await put(await signup(ctx.base, { areaCode: '07407' }), '07407', days[0]); // 磐梯町の3人
+  const sum = (await staff.get(`/api/admin/summary?from=${days[0]}&to=${days[2]}`)).body;
+  assert.deepEqual(sum.areas.find((a) => a.code === '07408').survey[1].all, { total: null, counts: null });
+  assert.deepEqual(sum.areas.find((a) => a.code === '07407').survey[1].all, { total: null, counts: null });
+  const rest = sum.rest.survey[1].all; // 2人＋3人 = 5人・9件
+  assert.equal(rest.total, 9);
+  assert.equal(rest.counts[1], 9);
+  assert.equal(sum.total.survey[1].all.total, 9);
+});

@@ -16,8 +16,15 @@
 .rpt th, .rpt td { border-bottom: 1px solid #E5ECE8; padding: 3px 5px; text-align: right; }
 .rpt th { font-weight: 500; color: #666; font-size: 8.5pt; }
 .rpt th:first-child, .rpt td:first-child { text-align: left; }
+.rpt td:not(:first-child):not(:last-child), .rpt th { white-space: nowrap; }
 .rpt tr.me td { background: #FFF6E0; font-weight: 700; }
-.rpt td.na { color: #999; font-size: 8pt; }
+.rpt tr.rest td { color: #555; background: #F7F9F8; }
+.rpt td.na, .rpt span.na { color: #999; font-size: 8pt; }
+.rpt-find { border: 1px solid #DDE7E2; border-left: 4px solid #F2A33A; border-radius: 6px; padding: 4px 10px 6px; margin: 8px 0 4px; break-inside: avoid; }
+.rpt-find h3 { margin: 4px 0 2px; }
+.rpt-find ul { margin: 2px 0; padding-left: 1.2em; }
+.rpt-find li { margin: 1px 0; }
+.rpt-find .try { margin-top: 4px; font-weight: 700; color: #0F3D2E; }
 .rpt .tag { font-size: 7.5pt; color: #00875A; border: 1px solid #9FD4BC; border-radius: 3px; padding: 0 3px; margin-left: 3px; }
 .rpt-heat { display: grid; grid-template-columns: 64px repeat(24, 1fr); gap: 1px; font-size: 7.5pt; }
 .rpt-heat .n { color: #666; text-align: center; } .rpt-heat .a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
