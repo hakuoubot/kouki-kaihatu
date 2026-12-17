@@ -493,8 +493,13 @@ $('chat-open').onclick = () => { $('chat-min').onclick(); $('chat-in').focus(); 
 function openAct(userId, name) {
   actTarget = { userId, name }; $('act-name').textContent = name + 'さん'; $('act').hidden = false;
   $('act-quiz').hidden = roomAnon; // 全国（名前を出さない）の部屋では、人に申し込めない（CPUとはできる）
+  // お試し用のボット（運営が今だけ出している）には、スタンプだけ送れる
+  const bot = !!roomMembers.find((m) => m.userId === userId)?.bot;
+  $('act-bot').hidden = !bot;
+  $('act-quiz').hidden ||= bot; document.querySelector('#act .act-row').hidden = bot;
   // 友だち申請（全国の部屋ではできない）。いまの関係をサーバーに聞いてボタンを出す
   const fb = $('act-friend'); fb.hidden = true;
+  if (bot) return;
   socket.emit('friend_status', userId, (st) => {
     if (actTarget?.userId !== userId || st === 'unavailable') return;
     fb.hidden = false; fb.disabled = st === 'friend' || st === 'sent';

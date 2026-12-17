@@ -21,6 +21,15 @@
         <label class="wide">説明（一覧には出ません） <input id="rm-desc" maxlength="40"></label>
         <button class="btn" type="submit">作る</button>
       </form></section>
+    <section class="adm-card"><h2>会津の部屋にボットを出す（今だけ）</h2>
+      <p class="small">お試し用です。ボットは座って勉強しているように見えます（ときどき休けい・歩く）。記録や集計には入りません。決めた時間がたつと自動でいなくなります。</p>
+      <form id="bot-form" class="con-form">
+        <label>人数 <select id="bot-count"></select></label>
+        <label>時間 <select id="bot-min"><option value="30">30分</option><option value="60" selected>1時間</option><option value="120">2時間</option><option value="180">3時間</option><option value="360">6時間</option></select></label>
+        <button class="btn" type="submit">出す</button>
+        <button class="btn ghost-s" id="bot-stop" type="button" hidden>しまう</button>
+      </form>
+      <p id="bot-status" class="small"></p></section>
     <div class="tbl-wrap adm-card"><table class="adm-table" id="rm-table"></table></div>
   </main>
   <div id="toast" class="toast" hidden></div>

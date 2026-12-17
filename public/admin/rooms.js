@@ -28,5 +28,22 @@
     if (reason === null) return;
     try { await api(`/admin/rooms/${b.dataset.del}/delete`, { reason }); toast('消しました'); load(); } catch (x) { toast(x.message); }
   };
+  // お試し用のボット（会津の部屋に今だけ出す）
+  const hm = (iso) => { const d = new Date(iso); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  function showBots(st) {
+    if (!$('bot-count').options.length) $('bot-count').innerHTML = Array.from({ length: st.max }, (_, i) => `<option value="${i + 1}">${i + 1}人</option>`).join('');
+    $('bot-stop').hidden = !st.on;
+    $('bot-status').textContent = st.on
+      ? `いま「${st.roomName}」に ${st.bots.length}人（${st.bots.map((b) => b.nickname).join('、')}）。${hm(st.until)} まで`
+      : 'いまは出ていません';
+  }
+  $('bot-form').onsubmit = async (e) => {
+    e.preventDefault();
+    try { showBots(await api('/admin/bots', { count: Number($('bot-count').value), minutes: Number($('bot-min').value) })); toast('ボットを出しました'); load(); } catch (x) { toast(x.message); }
+  };
+  $('bot-stop').onclick = async () => {
+    try { showBots(await api('/admin/bots', { on: false })); toast('ボットをしまいました'); load(); } catch (x) { toast(x.message); }
+  };
+  api('/admin/bots').then(showBots).catch(() => {});
   load().catch((x) => toast(x.message));
 })();
