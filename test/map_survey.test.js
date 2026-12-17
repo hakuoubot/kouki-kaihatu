@@ -190,7 +190,7 @@ test('MAP-09 自習場所が閉まってから21時までに勉強した人を�
   assert.equal(sum.total.night, 10); // 南会津5人＋只見・下郷5人（坂下は数えない）
 });
 
-test('SURV-06 週1回の質問に同じ人が何回も答えても、答えた人が5人未満の町は出さない（合わせて5人以上なら「その他の町」に出る）', async () => {
+test('SURV-06 週1回の質問に同じ人が何回も答えても、答えた人が5人未満の町は出さない（合わせて5人以上なら「その他の町」に出る）。市の小・中学生の数字がつく', async () => {
   const days = ['2026-11-02', '2026-11-09', '2026-11-16'];
   const put = async (p, area, d) => ctx.db.query(
     `INSERT INTO survey_answer_table (user_id, area_code, question_no, answer_no, answered_at) VALUES (?, ?, 1, 2, '${d} 20:00:00')`, [p.user.userId, area]);
@@ -206,4 +206,11 @@ test('SURV-06 週1回の質問に同じ人が何回も答えても、答えた�
   assert.equal(rest.total, 9);
   assert.equal(rest.counts[1], 9);
   assert.equal(sum.total.survey[1].all.total, 9);
+  assert.equal(sum.total.answered, 5); // どれかの質問に答えた人
+  assert.equal(sum.areas.find((a) => a.code === '07408').answered, null); // 2人だけの町は出さない
+  // 市の小・中学生アンケートと同じ質問には、くらべる数字がつく（選択肢と同じ数）
+  for (const no of [4, 5, 8]) {
+    const q = sum.questions.find((x) => x.no === no);
+    assert.equal(q.ref.counts.length, q.options.length);
+  }
 });

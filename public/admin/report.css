@@ -24,7 +24,7 @@
 .rpt-find h3 { margin: 4px 0 2px; }
 .rpt-find ul { margin: 2px 0; padding-left: 1.2em; }
 .rpt-find li { margin: 1px 0; }
-.rpt-find .try { margin-top: 4px; font-weight: 700; color: #0F3D2E; }
+.rpt-bars .ref { color: #555; font-style: italic; }
 .rpt .tag { font-size: 7.5pt; color: #00875A; border: 1px solid #9FD4BC; border-radius: 3px; padding: 0 3px; margin-left: 3px; }
 .rpt-heat { display: grid; grid-template-columns: 64px repeat(24, 1fr); gap: 1px; font-size: 7.5pt; }
 .rpt-heat .n { color: #666; text-align: center; } .rpt-heat .a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

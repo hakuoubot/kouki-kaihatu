@@ -115,11 +115,14 @@ async function summary(from, to) {
        FROM survey_answer_table a JOIN user_table u USING (user_id)
       WHERE a.answered_at >= ? AND a.answered_at < ? + INTERVAL 1 DAY`, [from, to]);
   const ppl = {}; // ppl[q][key] = Set(user_id)
+  const answered = {}; // どれかの質問に答えた人（町ごと・全体）
   who.forEach((r) => {
     const Q = QUESTIONS[r.question_no];
     if (!Q) return;
     keysOf(r, Q).forEach((k) => ((ppl[r.question_no] ||= {})[k] ||= new Set()).add(r.user_id));
+    [r.area_code, 'all'].forEach((k) => (answered[k] ||= new Set()).add(r.user_id));
   });
+  const answeredOf = (k) => { const n = answered[k]?.size || 0; return n >= MIN ? n : null; };
   const surveyRow = (q, k) => {
     const c = (key) => cell(raw[q]?.[key] || null, ppl[q]?.[key]?.size || 0, MIN);
     return { all: c(k), grades: QUESTIONS[q].byGrade ? Object.fromEntries(Object.keys(GRADES).map((g) => [g, c(`${k}|${g}`)])) : null };
@@ -135,8 +138,8 @@ async function summary(from, to) {
     return { all: cell(counts, people.size, MIN), grades: null };
   };
   const questions = ORDER.filter(isActive).map((no) => {
-    const { text, options, rank, theme, freq, byGrade, compare, use } = QUESTIONS[no];
-    return { no, text, options, rank, theme, freq, byGrade, compare: compare || null, use: use || null };
+    const { text, options, rank, theme, freq, byGrade, compare, use, ref } = QUESTIONS[no];
+    return { no, text, options, rank, theme, freq, byGrade, compare: compare || null, use: use || null, ref: ref || null };
   });
 
   const list = areas.map((a) => {
@@ -145,7 +148,7 @@ async function summary(from, to) {
     return {
       code: a.area_code, name: a.area_name, target: !!a.is_target_area, facility: a.facility_name, closeTime: a.close_time,
       open, people: open ? st.all.people : null,
-      night: open && !nightNa ? nightOf([a.area_code]) : null, nightNa,
+      night: open && !nightNa ? nightOf([a.area_code]) : null, nightNa, answered: answeredOf(a.area_code),
       minutes: open && s ? Number(s.m) : open ? 0 : null,
       afterClose: open && s ? Number(s.a) : open ? 0 : null,
       hours: open ? hourBy[a.area_code] || Array(24).fill(null) : null,
@@ -155,7 +158,7 @@ async function summary(from, to) {
   });
   return {
     from, to, days, minPeople: MIN, grades: GRADES, questions, areas: list, weekday, dow: DOW, nightEnd: NIGHT_END,
-    total: { study: studyRow('all'), night: nightOf(Object.keys(nightBy)), survey: Object.fromEntries(questions.map((q) => [q.no, surveyRow(q.no, 'all')])) },
+    total: { study: studyRow('all'), night: nightOf(Object.keys(nightBy)), answered: answeredOf('all'), survey: Object.fromEntries(questions.map((q) => [q.no, surveyRow(q.no, 'all')])) },
     rest: {
       names: list.filter((a) => !a.open).map((a) => a.name), study: study('rest'), night: nightOf([...hiddenCodes]),
       survey: Object.fromEntries(questions.map((q) => [q.no, restSurvey(q.no)])),

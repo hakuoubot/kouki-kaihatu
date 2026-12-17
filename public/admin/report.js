@@ -29,44 +29,50 @@
     return `<div class="rpt-bar">${counts.map((n, i) => { const p = n / t * 100; return p ? `<span style="width:${p}%;background:${colors[i]}">${p >= 9 ? Math.round(p) + '%' : ''}</span>` : ''; }).join('')}</div>`;
   }
 
-  // この期間で分かったこと（数字から、市や町が次に考えることにつながるものだけを短く出す）
-  // town = えらんだ町（数字が出ている町だけ）。null なら会津地域全体
+  // この期間で分かったこと（教育の中身: 家での勉強・町への気持ち・進路・幸せ度・相談）
+  // town = えらんだ町（数字が出ている町だけ）。null なら会津地域全体。市の小・中学生アンケートと同じ質問は、その数字もならべる
   function findings(d, town) {
-    const sv = (no) => (town ? town.survey[no] : d.total.survey[no])?.all;
-    const top = (no, skip) => {
-      const q = d.questions.find((x) => x.no === no), c = sv(no);
-      if (!q || !c || !c.counts) return null;
-      let best = -1;
-      c.counts.forEach((n, i) => { if (!skip.includes(q.options[i]) && n > 0 && (best < 0 || n > c.counts[best])) best = i; });
-      return best < 0 ? null : { label: q.options[best], pct: Math.round(c.counts[best] / c.total * 100), share: (o) => { const i = q.options.indexOf(o); return i < 0 ? null : Math.round(c.counts[i] / c.total * 100); } };
+    const q = (no) => d.questions.find((x) => x.no === no);
+    const cellOf = (no, g) => { const r = (town ? town.survey[no] : d.total.survey[no]); return r ? (g ? r.grades?.[g] : r.all) : null; };
+    const pctIn = (counts, opts, labels) => {
+      const t = counts.reduce((a, b) => a + b, 0);
+      return t ? Math.round(labels.reduce((s, l) => s + (counts[opts.indexOf(l)] || 0), 0) / t * 100) : null;
     };
-    const E = d.nightEnd, L = [];
-    if (town) {
-      if (town.nightNa) L.push(`近くの自習場所（${esc(town.facility || '')}）は${jt(town.closeTime)}まで開いています。`);
-      else if (town.night != null) L.push(`${esc(town.facility || '近くの自習場所')}が閉まる${jt(town.closeTime)}から${E}時までに、家で勉強した高校生が<b>${town.night}人</b>いました。`);
-    } else if (d.total.night != null) L.push(`近くの自習場所が閉まってから${E}時までに、家で勉強した高校生が<b>${d.total.night}人</b>いました。`);
-    const hours = town ? town.hours : d.areas.filter((a) => a.open && a.hours).reduce((s, a) => s.map((v, i) => (a.hours[i] == null ? v : (v || 0) + a.hours[i])), Array(24).fill(null));
-    if (hours && hours.some((v) => v != null)) {
-      const peak = hours.reduce((b, v, i) => (v != null && (b < 0 || v > hours[b]) ? i : b), -1);
-      L.push(`いちばん勉強している時間帯は<b>${peak}時台</b>です。`);
+    // 答えのうち labels を選んだ人の割合。ref = 市の小・中学生の割合
+    const share = (no, labels, g) => {
+      const Q = q(no), c = cellOf(no, g);
+      if (!Q || !c || !c.counts) return null;
+      return { pct: pctIn(c.counts, Q.options, labels), ref: Q.ref ? pctIn(Q.ref.counts, Q.options, labels) : null };
+    };
+    const avg = (counts) => { const n = counts.slice(0, -1), t = n.reduce((a, b) => a + b, 0); return t ? (n.reduce((s, v, i) => s + v * i, 0) / t).toFixed(1) : null; };
+    const refTxt = (v, unit = '%') => (v != null ? `（市の小・中学生は${v}${unit}）` : '');
+    const L = [];
+    const S = town ? town.study.all : d.total.study.all, G = (town ? town.study.grades : d.total.study.grades) || {};
+    if (S) {
+      let t = `家で勉強した高校生は、1人あたり1週間<b>${hm(S.perWeek)}</b>。週3日以上勉強した人は${S.habitPct}%です。`;
+      const gs = Object.entries(G).filter(([, v]) => v);
+      if (gs.length >= 2) t += `学年別では${gs.map(([g, v]) => `${d.grades[g]} ${hm(v.perWeek)}`).join('・')}。`;
+      L.push(t);
     }
-    const go = top(7, ['開いていても行かない']);
-    if (go) L.push(`何時まで開いていたら行きたいかは「<b>${esc(go.label)}</b>」がいちばん多く（${go.pct}%）、「開いていても行かない」は${go.share('開いていても行かない') ?? 0}%でした。`);
-    const place = top(3, ['行かない', 'その他']);
-    if (place) L.push(`行きたい場所の1位は「<b>${esc(place.label)}</b>」（${place.pct}%）です。`);
-    const why = top(1, ['その他']);
-    if (why) L.push(`家で勉強する理由の1位は「<b>${esc(why.label)}</b>」（${why.pct}%）です。`);
+    const like = share(4, ['好き', 'どちらかといえば好き']);
+    if (like) L.push(`町が「好き」「どちらかといえば好き」は<b>${like.pct}%</b>${refTxt(like.ref)}。`);
+    const stay = share(5, ['これからも暮らし続けたい', '離れても、いつか戻ってきたい']), away = share(5, ['離れたら、戻ることは考えていない']);
+    if (stay) L.push(`「これからも暮らしたい」「いつか戻りたい」は<b>${stay.pct}%</b>、「戻ることは考えていない」は<b>${away.pct}%</b>${stay.ref != null ? `（市の小・中学生は${stay.ref}%・${away.ref}%）` : ''}。`);
+    const a1 = share(5, ['離れたら、戻ることは考えていない'], '1'), a3 = share(5, ['離れたら、戻ることは考えていない'], '3');
+    if (a1 && a3) L.push(`「戻ることは考えていない」は、高1で${a1.pct}%、高3で${a3.pct}%です。`);
+    const pq = q(6), pc = cellOf(6);
+    if (pq && pc && pc.counts) {
+      const i = pc.counts.reduce((b, v, j) => (pq.options[j] !== 'まだ決めていない' && (b < 0 || v > pc.counts[b]) ? j : b), -1);
+      const local = pq.options[i] === '地元で就職' ? '' : `、「地元で就職」は${pctIn(pc.counts, pq.options, ['地元で就職'])}%`;
+      L.push(`卒業したあとは「<b>${esc(pq.options[i])}</b>」がいちばん多く（${pctIn(pc.counts, pq.options, [pq.options[i]])}%）${local}です。`);
+    }
+    const hq = q(8), hc = cellOf(8);
+    if (hq && hc && hc.counts) L.push(`幸せ度の平均は<b>${avg(hc.counts)}点</b>${refTxt(hq.ref ? avg(hq.ref.counts) : null, '点')}。`);
+    const none = share(9, ['いない']);
+    if (none) L.push(`勉強の悩みを相談できる人が「いない」は<b>${none.pct}%</b>です。`);
     if (!L.length) return '';
-    // ためしてみる例: 行きたい時刻が、いまの閉館より遅いときだけ
-    let trial = '';
-    const until = go && /^(\d+)時まで$/.exec(go.label);
-    const closeH = town && town.closeTime ? Number(town.closeTime.slice(0, 2)) : 19;
-    if (until && Number(until[1]) > closeH && !(town && town.nightNa)) {
-      const P = { 近くの公民館: '近くの公民館', 学校の教室: '学校の教室', '図書館（夜まで）': (town && town.facility) || '図書館', 駅やバス停の近く: '駅やバス停の近くの施設' };
-      const where = (place && P[place.label]) || (town && town.facility) || '近くの図書館・公民館';
-      trial = `<p class="try">ためしてみる例: ${esc(where)}を週1日だけ${esc(go.label)}開けて、来た人数を数える。</p>`;
-    }
-    return `<div class="rpt-find"><h3>${town ? esc(town.name) : '会津地域全体'}で分かったこと</h3><ul>${L.map((x) => `<li>${x}</li>`).join('')}</ul>${trial}</div>`;
+    return `<div class="rpt-find"><h3>${town ? esc(town.name) : '会津地域全体'}で分かったこと</h3><ul>${L.map((x) => `<li>${x}</li>`).join('')}</ul>
+      ${L.some((x) => x.includes('市の小・中学生')) ? '<p class="muted">市の小・中学生 = 会津若松市 小・中学生まちづくりアンケート（小5〜中2・令和6年11〜12月）。同じ聞き方の質問だけくらべています。</p>' : ''}</div>`;
   }
 
   async function load() {
@@ -94,12 +100,12 @@
     h += `<section><h2>${me ? esc(me.name) + 'の' : ''}まとめ</h2>`;
     if (me && !me.open) h += `<p>${esc(me.name)}は、この期間に使った人が${d.minPeople}人未満のため、町の数字は出していません。会津地域全体の数字をごらんください。</p>`;
     else if (S) {
-      const night = me ? (me.nightNa ? '—' : me.night ?? `${d.minPeople}人未満`) : d.total.night ?? `${d.minPeople}人未満`;
+      const ans = (me ? me.answered : d.total.answered) ?? `${d.minPeople}人未満`;
       h += `<div class="rpt-tiles">
         <div class="rpt-tile"><div class="l">家で勉強した高校生</div><div class="v">${S.people}<small>人</small></div></div>
         <div class="rpt-tile"><div class="l">1人あたり 1週間の勉強時間</div><div class="v">${hm(S.perWeek)}</div></div>
         <div class="rpt-tile"><div class="l">週3日以上 家で勉強した人</div><div class="v">${S.habitPct}<small>%</small></div></div>
-        <div class="rpt-tile"><div class="l">自習場所が閉まってから${E}時までに勉強した人</div><div class="v">${night}${typeof night === 'number' ? '<small>人</small>' : ''}</div></div></div>`;
+        <div class="rpt-tile"><div class="l">調査に答えた高校生</div><div class="v">${ans}${typeof ans === 'number' ? '<small>人</small>' : ''}</div></div></div>`;
     }
     h += findings(d, me && me.open ? me : null);
     h += '</section>';
@@ -137,6 +143,7 @@
       const rows = [];
       const all = d.total.survey[q.no].all;
       if (all.counts) rows.push(['全体', all, false]);
+      if (q.ref) rows.push([q.ref.label, { total: q.ref.counts.reduce((a, b) => a + b, 0), counts: q.ref.counts, unit: '人' }, false, 'ref']);
       if (me) {
         const r = me.survey[q.no];
         if (r.all.counts) rows.push([me.name, r.all, true]);
@@ -151,10 +158,10 @@
         ? (() => { const n = all.counts.slice(0, -1); const t = n.reduce((a, b) => a + b, 0); return t ? (n.reduce((s, v, i) => s + v * i, 0) / t).toFixed(1) : null; })() : null;
       qs.push(`<div class="rpt-q"><h3><span class="rpt-th">${esc(q.theme)}</span>${esc(q.text)}${avg ? `　<span class="muted">全体の平均 ${avg}点</span>` : ''}</h3>` +
         (rows.length ? `<div class="rpt-legend">${q.options.map((o, i) => `<span><i style="background:${colors[i]}"></i>${esc(o)}</span>`).join('')}</div>
-          <div class="rpt-bars">${rows.map(([name, c, mine]) => `<div class="${mine ? 'me' : ''}">${esc(name)}</div>${bar(c.counts, colors)}<div class="tot">${c.total}件</div>`).join('')}</div>`
+          <div class="rpt-bars">${rows.map(([name, c, mine, cls]) => `<div class="${mine ? 'me' : cls || ''}">${esc(name)}</div>${bar(c.counts, colors)}<div class="tot">${c.total.toLocaleString()}${c.unit || '件'}</div>`).join('')}</div>`
           : `<p class="muted">答えが${d.minPeople}件未満のため出していません。</p>`) +
         (q.use ? `<p class="muted">使いみち: ${esc(q.use)}</p>` : '') +
-        (q.compare ? `<p class="muted">${esc(q.compare)}</p>` : '') + '</div>');
+        (q.ref ? `<p class="muted">${esc(q.ref.label)} = ${esc(q.ref.note)}。同じ聞き方。</p>` : q.compare ? `<p class="muted">${esc(q.compare)}</p>` : '') + '</div>');
     }
     h += `<section><div class="rpt-keep"><h2>高校生の声（ワンタップ調査）</h2><p class="muted">勉強をはじめる前に1日1問だけ聞いています。答えは任意です。${d.minPeople}件未満の町は出していません。</p>${qs[0] || ''}</div>${qs.slice(1).join('')}</section>`;
     h += `<footer class="rpt-foot">データの定義: 勉強時間 = アプリの自習室で席に座り、画面を開いていた時間（ほかのアプリを見ていた時間は数えない）。人数 = 期間中に1回以上勉強した人。
