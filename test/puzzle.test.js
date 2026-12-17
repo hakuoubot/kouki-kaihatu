@@ -171,3 +171,74 @@ test('PZ-07 AI がお題をことわったら、勉強のお題にしてねと�
   assert.equal(Number(after.n), Number(before.n));
   useAi(false);
 });
+
+// ---------- 完成したときのチケット ----------
+const tickets = async (uid) => {
+  const [[w]] = await ctx.db.query('SELECT COALESCE(SUM(ticket_count), 0) AS n FROM wallet_table WHERE user_id = ?', [uid]);
+  return Number(w.n);
+};
+// さいごの1ピースのこして、ほかのピースを先にはめておく（plan = [[だれが, 何こ], …]）
+async function prefill(pid, plan) {
+  const rows = []; let no = 0;
+  for (const [uid, n] of plan) {
+    for (let i = 0; i < n; i++) rows.push([pid, no++, uid, null, new Date()]);
+    await ctx.db.query('UPDATE puzzle_member_table SET opened_count = ? WHERE puzzle_id = ? AND user_id = ?', [n, pid, uid]);
+  }
+  await ctx.db.query('INSERT INTO puzzle_piece_table (puzzle_id, piece_no, opened_by, question_id, opened_at) VALUES ?', [rows]);
+  return no; // のこりのピースの番号
+}
+async function solveOne(u, pid, no) {
+  const s = await u.post(`/api/puzzles/${pid}/start`, { pieceNo: no });
+  assert.equal(s.status, 200, s.text);
+  const [[q]] = await ctx.db.query('SELECT answer FROM puzzle_question_table WHERE question_id = ?', [s.body.questionId]);
+  const r = await u.post(`/api/puzzles/${pid}/answer`, { pieceNo: no, questionId: s.body.questionId, answer: q.answer });
+  assert.equal(r.status, 200, r.text);
+  return r.body;
+}
+
+test('PZ-08 完成したときのチケットは、はめたピースの数に合わせる（20こごとに1枚、1こもはめていない人はなし）', async () => {
+  useAi(true); reset();
+  const [a, b, c, d] = await Promise.all([0, 1, 2, 3].map(() => signup(ctx.base)));
+  const mk = await a.post('/api/puzzles', { topic: '現代文', size: 100, solo: true });
+  assert.equal(mk.status, 200, mk.text);
+  assert.equal(mk.body.sample, false, 'AI の問題');
+  const pid = mk.body.puzzleId;
+  // 友だちとのパズルにする：B・C は参加中、D はさそわれたまま
+  await ctx.db.query('UPDATE puzzle_table SET is_solo = FALSE WHERE puzzle_id = ?', [pid]);
+  await ctx.db.query('INSERT INTO puzzle_member_table (puzzle_id, user_id, status, joined_at) VALUES ?',
+    [[[pid, b.user.userId, 'joined', new Date()], [pid, c.user.userId, 'joined', new Date()], [pid, d.user.userId, 'invited', null]]]);
+  const last = await prefill(pid, [[a.user.userId, 27], [b.user.userId, 72]]);
+  const before = await Promise.all([a, b, c, d].map((u) => tickets(u.user.userId)));
+  const r = await solveOne(b, pid, last); // B がさいごの1こをはめる → B は 73こ
+  assert.equal(r.done, true, 'さいごのピースで完成');
+  assert.equal(r.tickets, 4, 'B は 73こ → 4枚');
+  const after = await Promise.all([a, b, c, d].map((u) => tickets(u.user.userId)));
+  assert.deepEqual(after.map((n, i) => n - before[i]), [2, 4, 0, 0], 'A 27こ→2枚、B 73こ→4枚、C 0こ→なし、D さそわれただけ→なし');
+  const g = await a.get(`/api/puzzles/${pid}`);
+  assert.equal(g.body.status, 'done');
+  assert.deepEqual(g.body.reward, { per: 20, max: null });
+  const byUser = Object.fromEntries(g.body.members.map((m) => [m.userId, m.tickets]));
+  assert.equal(byUser[a.user.userId], 2);
+  assert.equal(byUser[b.user.userId], 4);
+  assert.equal(byUser[c.user.userId], 0);
+  useAi(false);
+});
+
+test('PZ-09 サンプルの問題のパズルは、たくさんはめてもチケットは1枚まで', async () => {
+  useAi(false); reset();
+  const a = await signup(ctx.base);
+  const mk = await a.post('/api/puzzles', { topic: '英単語', size: 100, solo: true });
+  assert.equal(mk.status, 200, mk.text);
+  assert.equal(mk.body.sample, true);
+  const pid = mk.body.puzzleId;
+  const last = await prefill(pid, [[a.user.userId, 99]]);
+  const before = await tickets(a.user.userId);
+  const r = await solveOne(a, pid, last);
+  assert.equal(r.done, true);
+  assert.equal(r.tickets, 1, '100こはめても1枚');
+  assert.equal(await tickets(a.user.userId), before + 1);
+  const g = await a.get(`/api/puzzles/${pid}`);
+  assert.deepEqual(g.body.reward, { per: 20, max: 1 });
+  const list = await a.get('/api/puzzles');
+  assert.deepEqual(list.body.reward, { per: 20, sampleMax: 1 });
+});

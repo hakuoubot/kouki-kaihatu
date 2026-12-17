@@ -5,6 +5,8 @@ const Puzzle = (function () {
   const SIZE_INFO = { 16: ['さくっと', 'ひとりで約15分'], 100: ['じっくり', '数日かけて'], 300: ['大作', '1〜2週間'], 1000: ['超大作', '長期戦'] };
   let list = null, cur = null, zoom = 100, q = null, qTimer = null, reloadT = null, starting = false;
   const view = () => $('pz-view');
+  // 完成したときのチケット：はめたピース per こごとに1枚（1こもはめていなければ0）。max はサンプルの問題のときだけ
+  const ticketsFor = (n, r) => (n > 0 ? Math.min(Math.ceil(n / r.per), r.max || Infinity) : 0);
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- 一覧 ----------
@@ -13,6 +15,7 @@ const Puzzle = (function () {
     view().innerHTML = '<p class="small">読みこみ中…</p>';
     try { list = await api('/puzzles'); } catch (e) { return toast(e.message); }
     setBadge(list.invites.length);
+    const myTk = (p) => ticketsFor(p.myOpened, { per: list.reward.per, max: p.sample ? list.reward.sampleMax : null }); // 完成したパズルで自分がもらった枚数
     const prog = (p) => `<span class="pz-bar"><i style="width:${(p.opened / p.pieceCount) * 100}%"></i></span>`;
     const left = (p) => { if (!p.deadlineAt || p.status !== 'playing') return ''; const h = Math.max(0, Math.round((new Date(p.deadlineAt) - Date.now()) / 3600000));
       return `<span class="pz-tag warn">のこり${h >= 24 ? Math.floor(h / 24) + '日' : h + '時間'}</span>`; };
@@ -37,9 +40,9 @@ const Puzzle = (function () {
         <button type="button" class="btn sub" id="pz-solo">ひとりでパズル</button>
         <button type="button" class="btn" id="pz-friends">友だちとパズル</button>
       </div>
-      <p class="small">絵はランダムで、完成するまで何の絵かはひみつです。完成すると、参加した全員にチケットが1枚もらえます。</p>
+      <p class="small">絵はランダムで、完成するまで何の絵かはひみつです。完成すると、自分がはめたピースの数に合わせてチケットがもらえます（1〜${list.reward.per}こで1枚、${list.reward.per + 1}〜${list.reward.per * 2}こで2枚…）。</p>
       ${list.finished.length ? `<h2>完成・終わったパズル</h2>${list.finished.map((p) => `<button type="button" class="pz-open" data-open="${p.puzzleId}">${card(p,
-        `<span class="small">${p.status === 'done' ? '完成！' : `期限ぎれ（${p.opened} / ${p.pieceCount}）`}</span>`)}</button>`).join('')}` : ''}`;
+        `<span class="small">${p.status === 'done' ? `完成！${myTk(p) ? ` チケット+${myTk(p)}枚` : ''}` : `期限ぎれ（${p.opened} / ${p.pieceCount}）`}</span>`)}</button>`).join('')}` : ''}`;
     view().querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => board(Number(b.dataset.open))));
     view().querySelectorAll('[data-join]').forEach((b) => (b.onclick = async () => {
       try { await api(`/puzzles/${b.dataset.join}/join`, {}); board(Number(b.dataset.join)); } catch (e) { toast(e.message); } }));
@@ -58,13 +61,14 @@ const Puzzle = (function () {
         <label class="pz-l" for="pz-topic">お題を1つ入れてね</label>
         <input id="pz-topic" maxlength="20" autocomplete="off" placeholder="例：英単語、日本史（鎌倉時代）">
         <div class="pz-chips">${list.sampleTopics.map((t) => `<button type="button" class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-        <p class="small">${list.aiReady ? 'お題から、AIがピースの数だけ問題をつくります。' : 'いまはAIにつながっていないので、サンプルの問題（英単語・日本史・化学・数学・古文単語）が出ます。'}</p>
+        <p class="small">${list.aiReady ? 'お題から、AIがピースの数だけ問題をつくります。' : `いまはAIにつながっていないので、サンプルの問題（英単語・日本史・化学・数学・古文単語）が出ます。同じ問題がくり返し出るので、チケットは${list.reward.sampleMax}枚までです。`}</p>
       </section>
       <section class="card">
         <span class="pz-l">ピースの数（＝問題の数）</span>
         <div class="pz-sizes" id="pz-sizes">${list.sizes.map((n) => `<button type="button" data-n="${n}" aria-pressed="${n === 16}">
-          <b>${n}ピース</b><small>${SIZE_INFO[n][0]}<br>${solo ? SIZE_INFO[n][1] : n === 16 ? '期限3日' : '期限なし'}</small></button>`).join('')}</div>
-        <p class="small">大きいパズルは何日かに分けて、少しずつ進められます。</p>
+          <b>${n}ピース</b><small>${SIZE_INFO[n][0]}<br>${solo ? SIZE_INFO[n][1] : n === 16 ? '期限3日' : '期限なし'}</small>
+          <i class="pz-tk">最大${ticketsFor(n, { per: list.reward.per, max: list.aiReady ? null : list.reward.sampleMax })}枚</i></button>`).join('')}</div>
+        <p class="small">完成したら、はめたピース${list.reward.per}こごとにチケット1枚。大きいパズルは何日かに分けて、少しずつ進められます。</p>
       </section>
       ${solo ? '' : `<section class="card"><span class="pz-l">さそう友だち（${list.maxMembers - 1}人まで）</span>
         ${list.friends.length ? `<div class="pz-friends">${list.friends.map((f) => `<label><input type="checkbox" value="${f.userId}"> ${esc(f.nickname)}</label>`).join('')}</div>`
@@ -126,6 +130,7 @@ const Puzzle = (function () {
         ${p.sample ? '<p class="small">※ サンプルの問題が出ます（AIにつながっていないため）。</p>' : ''}
         <div class="pz-mem" id="pz-mem"></div>
         <div class="pz-prog"><span class="pz-bar multi" id="pz-pb"></span><b id="pz-pn"></b></div>
+        <p class="small pz-rw" id="pz-rw"></p>
       </section>
       <section class="card pz-boardc">
         <div class="pz-zwrap" id="pz-zw"><svg class="pz-board" id="pz-bd" viewBox="0 0 320 320" role="img" aria-label="パズル（なんの絵かは完成までひみつ）"></svg></div>
@@ -156,6 +161,12 @@ const Puzzle = (function () {
       ${m.userId === me.userId ? 'あなた' : esc(m.nickname)}<b>${m.status === 'invited' ? 'さそい中' : m.opened + 'こ'}</b>${lockers.has(m.userId) && m.userId !== me.userId ? '<em>挑戦中</em>' : ''}</span>`).join('');
     $('pz-pb').innerHTML = joined.map((m) => `<i style="width:${(m.opened / p.pieceCount) * 100}%;background:${colorOf(m.userId)}"></i>`).join('');
     $('pz-pn').textContent = `${p.opened.length} / ${p.pieceCount}`;
+    // 完成したらもらえるチケット（自分）。つぎの1枚まであと何こかも出す（のこりのピースで届くときだけ）
+    const mine = joined.find((m) => m.userId === me.userId), n = mine ? mine.opened : 0, t = ticketsFor(n, p.reward);
+    const need = t * p.reward.per + 1 - n, left = p.pieceCount - p.opened.length;
+    $('pz-rw').innerHTML = p.status !== 'playing' || !mine ? ''
+      : !n ? '1ピースはめると、完成したときにチケットがもらえます'
+      : `完成でチケット <b>+${t}枚</b>${!(p.reward.max && t >= p.reward.max) && need <= left ? `・あと${need}こはめると+${t + 1}枚` : ''}`;
   }
   // ---------- ジグソーの形 ----------
   // 内側の辺ごとに、でっぱりの向きと少しのゆがみを、パズルの番号から決める（だれが見ても同じ形・何度開いても同じ形）。
@@ -386,6 +397,7 @@ const Puzzle = (function () {
   // ---------- 完成 ----------
   function renderDone() {
     const p = cur, joined = p.members.filter((m) => m.status === 'joined'), mx = Math.max(1, ...joined.map((m) => m.opened));
+    const mine = joined.find((m) => m.userId === me.userId) || { opened: 0, tickets: 0 };
     view().innerHTML = `
       <button type="button" class="backbtn" id="pz-tolist">‹ パズル一覧</button>
       <section class="card pz-done" id="pz-done">
@@ -395,9 +407,11 @@ const Puzzle = (function () {
         <p class="small">お題：${esc(p.topic)}・${p.pieceCount}ピース${p.solo ? '・ひとりで' : `・${joined.length}人で`}</p>
       </section>
       ${p.solo ? '' : `<section class="card"><h2>みんながはめたピース</h2><div class="pz-cont">${joined.map((m) => `<div><span>${m.userId === me.userId ? 'あなた' : esc(m.nickname)}</span>
-        <span class="b" style="width:${(m.opened / mx) * 100}%;background:${colorOf(m.userId)}"></span><em>${m.opened}こ</em></div>`).join('')}</div>
+        <span class="b" style="width:${(m.opened / mx) * 100}%;background:${colorOf(m.userId)}"></span><em>${m.opened}こ</em><i class="pz-tk${m.tickets ? '' : ' no'}">+${m.tickets}枚</i></div>`).join('')}</div>
         </section>`}
-      <section class="card"><div class="pz-reward"><i>+1</i>チケット（参加した全員）</div></section>
+      <section class="card">${mine.tickets ? `<div class="pz-reward"><i>+${mine.tickets}</i>チケット</div>
+        <p class="small">${p.solo ? '' : 'あなたが'}はめたピース ${mine.opened}こ（${p.reward.per}こごとに1枚${p.reward.max ? `・サンプルの問題は${p.reward.max}枚まで` : ''}）</p>`
+        : '<p class="small">ピースを1こもはめていないので、今回はチケットはありません。</p>'}</section>
       <button type="button" class="btn" id="pz-again">パズル一覧へ</button>`;
     $('pz-tolist').onclick = open; $('pz-again').onclick = open;
     if (!reduceMotion) confetti();

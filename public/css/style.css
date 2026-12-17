@@ -519,11 +519,18 @@ div.set-item { cursor: default; }
 .pz-full { width: 100%; border-radius: 12px; overflow: hidden; }
 .pz-full svg { width: 100%; height: auto; display: block; }
 .pz-cont { display: flex; flex-direction: column; gap: 6px; }
-.pz-cont div { display: grid; grid-template-columns: 80px minmax(0, 1fr) 44px; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+.pz-cont div { display: grid; grid-template-columns: 80px minmax(0, 1fr) 40px 46px; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
 .pz-cont .b { height: 12px; border-radius: 99px; }
 .pz-cont em { font-style: normal; text-align: right; }
 .pz-reward { display: flex; align-items: center; gap: 10px; font-weight: 700; }
 .pz-reward i { font-style: normal; background: #FFC94D; border-radius: 8px; padding: 4px 10px; }
+.pz-reward + .small { margin: 6px 0 0; }
+/* チケットの枚数（黄色の小さい札） */
+.pz-tk { font-style: normal; font-size: 11px; font-weight: 700; background: #FFE3A3; color: #7A5200; border-radius: 6px; padding: 1px 6px; white-space: nowrap; text-align: center; }
+.pz-tk.no { background: #EEE; color: var(--sub); }
+.pz-sizes .pz-tk { margin-top: auto; } /* 4つのボタンで高さをそろえる */
+.pz-rw { margin: 0; }
+.pz-rw b { color: #7A5200; }
 .pz-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
 .pz-confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: pzfall 2.4s linear forwards; }
 @keyframes pzfall { to { transform: translateY(110vh) rotate(540deg); } }
