@@ -4,7 +4,7 @@ const bcrypt = require('bcrypt');
 const db = require('../db');
 
 const router = express.Router();
-const TERMS_VERSION = '2026-11';
+const TERMS_VERSION = '2026-12'; // public/legal/terms.html の版。変えたら合わせる
 const MAX_FAIL = 5;       // 5回まちがえたら
 const LOCK_MINUTES = 15;  // 15分ログインできない
 const crypto = require('crypto');
