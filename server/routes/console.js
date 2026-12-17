@@ -137,7 +137,7 @@ auth.post('/2fa/disable', staff.need('self'), wrap(async (req, res) => {
 admin.get('/dashboard', staff.need('dashboard'), wrap(async (req, res) => {
   const q1 = async (sql, p = []) => Number((await db.query(sql, p))[0][0].n);
   let here = 0, seated = 0;
-  for (const r of live.rooms.values()) for (const m of r.members.values()) { here++; if (m.seat != null) seated++; }
+  for (const r of live.rooms.values()) for (const m of r.members.values()) { if (m.bot) continue; here++; if (m.seat != null) seated++; }
   res.json({
     now: { here, seated },
     today: {
@@ -276,6 +276,21 @@ admin.post('/rooms/:id/delete', staff.need('rooms'), wrap(async (req, res) => {
   await db.query('DELETE FROM room_table WHERE room_id = ?', [id]);
   await staff.audit(req, 'room.delete', { type: 'room', id, detail: `${r.room_name}${req.body?.reason ? '・' + String(req.body.reason).slice(0, 100) : ''}` });
   res.json({ ok: true });
+}));
+
+// ---------- お試し用のボット（会津の部屋に今だけ出す。server/bots.js） ----------
+const bots = require('../bots');
+admin.get('/bots', staff.need('rooms'), wrap(async (req, res) => res.json(bots.status())));
+admin.post('/bots', staff.need('rooms'), wrap(async (req, res) => {
+  const b = req.body || {};
+  if (b.on === false) {
+    const st = bots.stop();
+    await staff.audit(req, 'bots.stop', { type: 'room' });
+    return res.json(st);
+  }
+  const st = await bots.start({ count: b.count, minutes: b.minutes });
+  await staff.audit(req, 'bots.start', { type: 'room', detail: `${st.bots.length}人・${st.until}まで` });
+  res.json(st);
 }));
 
 // ---------- スタッフ（オーナーだけ） ----------
