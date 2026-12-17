@@ -41,6 +41,7 @@ const staffSession = session({
 const staffPath = (p) => p.startsWith('/api/admin') || p.startsWith('/api/staff');
 app.use((req, res, next) => (staffPath(req.path) ? staffSession : sessionMiddleware)(req, res, next));
 app.use('/api/me/icon', express.json({ limit: '200kb' })); // 丸アイコンの写真（ほかは 100kb まで）
+app.post('/api/gems/webhook', ...require('./routes/gems').webhook); // Stripe（テストモード）からの知らせ。JSON にする前
 app.use(express.json());
 // 管理画面は /admin/ に移した（前の場所から来た人をつれていく）
 for (const [from, to] of [['/admin.html', '/admin/stats.html'], ['/contact-admin.html', '/admin/contacts.html'],
@@ -87,6 +88,7 @@ app.use('/api', require('./routes/friends'));
 app.use('/api', require('./routes/timeline')); // 記録の教科・タイムライン（同じ目標の人・友だち）・がんばれ
 app.use('/api', require('./routes/notices')); // お知らせ
 app.use('/api', require('./routes/gacha'));
+app.use('/api', require('./routes/gems').router); // ジェムの購入（テスト用の支払いだけ）
 app.use('/api', require('./routes/settings'));
 app.use('/api', require('./routes/contact')); // お問い合わせ（運営に送る・返事を読む）
 app.use('/api', require('./routes/event'));
