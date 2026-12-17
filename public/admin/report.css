@@ -1,46 +1,57 @@
 /* 市や町に渡すレポート（A4たて・印刷して PDF にする） */
 .rpt { background: #fff; color: #222; max-width: 210mm; margin: 12px auto; padding: 14mm 14mm 10mm; box-shadow: 0 1px 6px rgba(0,0,0,.08); font-size: 10.5pt; line-height: 1.55; }
 .rpt * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.rpt h1 { font-size: 19pt; margin: 0; color: #0F3D2E; }
-.rpt h2 { font-size: 13pt; margin: 18px 0 6px; padding-left: 8px; border-left: 4px solid #00A86B; color: #0F3D2E; }
+.rpt h1 { font-size: 18pt; margin: 0; color: #0F3D2E; }
+.rpt h2 { font-size: 13pt; margin: 14px 0 6px; padding-left: 8px; border-left: 4px solid #00A86B; color: #0F3D2E; }
 .rpt h3 { font-size: 10.5pt; margin: 10px 0 4px; }
 .rpt p { margin: 4px 0; }
 .rpt .muted { color: #666; font-size: 9pt; }
 .rpt-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #00A86B; padding-bottom: 8px; margin-bottom: 10px; }
-.rpt-head .meta { text-align: right; font-size: 9pt; color: #555; }
+.rpt-head .meta { text-align: right; font-size: 9pt; color: #555; white-space: nowrap; }
 .rpt-note { background: #F0FAF5; border-radius: 6px; padding: 8px 10px; font-size: 9pt; color: #355; }
-.rpt-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
-.rpt-tile { border: 1px solid #DDE7E2; border-radius: 6px; padding: 6px 8px; }
-.rpt-tile .l { font-size: 8.5pt; color: #666; } .rpt-tile .v { font-size: 16pt; font-weight: 700; } .rpt-tile .v small { font-size: 9pt; font-weight: 400; color: #666; }
 .rpt table { width: 100%; border-collapse: collapse; font-size: 9pt; font-variant-numeric: tabular-nums; }
 .rpt th, .rpt td { border-bottom: 1px solid #E5ECE8; padding: 3px 5px; text-align: right; }
 .rpt th { font-weight: 500; color: #666; font-size: 8.5pt; }
 .rpt th:first-child, .rpt td:first-child { text-align: left; }
 .rpt td:not(:first-child):not(:last-child), .rpt th { white-space: nowrap; }
 .rpt tr.me td { background: #FFF6E0; font-weight: 700; }
+.rpt tr.all td { font-weight: 700; }
 .rpt tr.rest td { color: #555; background: #F7F9F8; }
 .rpt td.na, .rpt span.na { color: #999; font-size: 8pt; }
-.rpt-find { border: 1px solid #DDE7E2; border-left: 4px solid #F2A33A; border-radius: 6px; padding: 4px 10px 6px; margin: 8px 0 4px; break-inside: avoid; }
-.rpt-find h3 { margin: 4px 0 2px; }
-.rpt-find ul { margin: 2px 0; padding-left: 1.2em; }
-.rpt-find li { margin: 1px 0; }
+.rpt-hi { border-left: 4px solid #F2A33A; background: #FFF9EE; padding: 5px 10px; margin: 8px 0 4px; font-weight: 700; }
 .rpt-bars .ref { color: #555; font-style: italic; }
 .rpt .tag { font-size: 7.5pt; color: #00875A; border: 1px solid #9FD4BC; border-radius: 3px; padding: 0 3px; margin-left: 3px; }
 .rpt-heat { display: grid; grid-template-columns: 64px repeat(24, 1fr); gap: 1px; font-size: 7.5pt; }
 .rpt-heat .n { color: #666; text-align: center; } .rpt-heat .a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rpt-heat .c { height: 13px; border-radius: 2px; background: #F1F4F2; }
+.rpt-heat .c { height: 11px; border-radius: 2px; background: #F1F4F2; }
 .rpt-legend { display: flex; gap: 8px; flex-wrap: wrap; font-size: 8pt; color: #555; margin: 4px 0; align-items: center; }
 .rpt-legend i { display: inline-block; width: 11px; height: 9px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
 .rpt-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .rpt-sub .rpt-legend { flex: none; margin: 0; }
 .rpt-th { font-size: 7.5pt; font-weight: 500; color: #00875A; border: 1px solid #9FD4BC; border-radius: 3px; padding: 0 4px; margin-right: 6px; vertical-align: 1px; }
-.rpt-q { break-inside: avoid; margin-bottom: 10px; }
+.rpt-q { break-inside: avoid; margin-bottom: 8px; }
 .rpt-bars { display: grid; grid-template-columns: 92px 1fr 46px; gap: 2px 6px; align-items: center; font-size: 8.5pt; }
 .rpt-bar { display: flex; height: 13px; border-radius: 2px; overflow: hidden; background: #F1F4F2; }
 .rpt-bar span { height: 100%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 7pt; overflow: hidden; }
 .rpt-bars .tot { color: #666; text-align: right; }
-.rpt-bars .me { font-weight: 700; }
-.rpt-tiles, .rpt-heat, .rpt tr { break-inside: avoid; }
+.rpt-bars .me, .rpt-bars .all { font-weight: 700; }
+/* 平日1日あたりの勉強時間（レポートの中心）: 名前・帯・2時間以上・人数 */
+.rpt-bars.d { grid-template-columns: 110px 1fr 58px 40px; gap: 3px 6px; font-size: 9pt; }
+.rpt-bars.d .rpt-bar { height: 16px; }
+.rpt-bars.d .rpt-bar span { font-size: 7.5pt; }
+.rpt-bars.d .th { font-size: 7.5pt; color: #666; text-align: right; }
+.rpt-bars.d .long { text-align: right; font-weight: 700; color: #00603F; }
+.rpt-bars.d .me { background: #FFF6E0; }
+.rpt-trend { display: block; width: 100%; height: auto; margin: 2px 0; }
+.rpt-trend .g { stroke: #E5ECE8; stroke-width: 1; }
+.rpt-trend text { font-size: 9px; fill: #666; }
+.rpt-trend .ya { text-anchor: end; }
+.rpt-trend .xa { text-anchor: middle; }
+.rpt-trend path { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
+.rpt-trend path.all { stroke-width: 2.8; }
+.rpt-trend path.me { stroke-width: 2.4; stroke-dasharray: 5 3; }
+.rpt-trend .lb { font-weight: 700; }
+.rpt-heat, .rpt tr { break-inside: avoid; }
 .rpt-keep { break-inside: avoid; }
 .rpt h2, .rpt h3 { break-after: avoid; }
 .rpt-foot { margin-top: 14px; border-top: 1px solid #DDE7E2; padding-top: 6px; font-size: 8pt; color: #777; }

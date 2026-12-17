@@ -236,3 +236,42 @@ test('SURV-07 答えは学生の種類（中学生・高校生・大学生など
   assert.deepEqual(g.un, { total: null, counts: null });
   assert.equal(sum.total.survey[5].all.total, 12);
 });
+
+test('SURV-08 幸せ度は、会津地域全体だけ学生の種類で分ける（町ごとには分けない）', async () => {
+  const day = '2026-10-06';
+  for (let i = 0; i < 5; i++) {
+    const p = await signup(ctx.base, { areaCode: '07202', grade: 11 });
+    await ctx.db.query(`INSERT INTO survey_answer_table (user_id, area_code, question_no, answer_no, answered_at) VALUES (?, '07202', 8, 9, '${day} 20:00:00')`, [p.user.userId]);
+  }
+  const sum = (await staff.get(`/api/admin/summary?from=${day}&to=${day}`)).body;
+  assert.equal(sum.total.survey[8].grades.jh.counts[8], 5);
+  assert.deepEqual(sum.total.survey[8].grades.hs, { total: null, counts: null });
+  const town = sum.areas.find((a) => a.code === '07202');
+  assert.equal(town.survey[8].all.total, 5);
+  assert.equal(town.survey[8].grades, null);
+});
+
+test('MAP-10 平日1日あたりの勉強時間を、全国学力・学習状況調査と同じ区切りで人数に分ける。週ごとの「2時間以上」の割合は5人未満の週を出さない', async () => {
+  const at = async (userId, minutes, start) => ctx.db.query(
+    `INSERT INTO study_session_table (user_id, room_id, seat_no, started_at, ended_at, study_minutes, tickets_earned, is_shared)
+     VALUES (?, 1, 0, ?, ? + INTERVAL ? MINUTE, ?, 0, 0)`, [userId, start, start, minutes, minutes]);
+  const jh = [];
+  for (let i = 0; i < 6; i++) jh.push((await signup(ctx.base, { areaCode: '07202', grade: 11 })).user.userId);
+  // 2026-09-14 は月曜。3人は平日に1日2時間以上（平均140分）、2人は平均50分、1人は土曜だけ
+  for (const id of jh.slice(0, 3)) { await at(id, 150, '2026-09-14 19:00:00'); await at(id, 100, '2026-09-15 19:00:00'); await at(id, 30, '2026-09-15 21:00:00'); }
+  for (const id of jh.slice(3, 5)) { await at(id, 60, '2026-09-14 19:00:00'); await at(id, 40, '2026-09-16 19:00:00'); }
+  await at(jh[5], 200, '2026-09-19 10:00:00');
+  // 次の週は2人だけ（5人未満なので、その週の割合は出さない）
+  for (const id of jh.slice(0, 2)) await at(id, 130, '2026-09-22 19:00:00');
+  // 期間は土曜（9/12）から。土日しかない週（9/7の週）は、週ごとの変化に入れない
+  const sum = (await staff.get('/api/admin/summary?from=2026-09-12&to=2026-09-27')).body;
+  assert.deepEqual(sum.dayBins, ['30分未満', '30分〜1時間', '1〜2時間', '2〜3時間', '3時間以上']);
+  assert.deepEqual(sum.trend, { unit: 'week', buckets: ['2026-09-14', '2026-09-21'] });
+  const g = sum.total.study.grades.jh;
+  assert.equal(g.people, 6); // 土曜だけの人も「勉強した人」には入る
+  assert.deepEqual(g.day, { people: 5, counts: [0, 2, 0, 3, 0], longPct: 60 }); // 平日の数字には入らない
+  assert.deepEqual(g.trend, [60, null]);
+  assert.equal(sum.total.study.grades.hs, null);
+  const csv = (await staff.get('/api/admin/study.csv?from=2026-09-14&to=2026-09-27')).text;
+  assert.match(csv, /平日1日あたり2時間以上の人の割合/);
+});
