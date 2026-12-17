@@ -1,25 +1,23 @@
 // G18 設定 / G19 パスワード変更 / G20 退会 / G21 ブロック一覧（app.js の $, api, show, toast, esc を使う）
 (function () {
-  // 利用規約など（本番では正式な文書に差しかえる）
-  const DOCS = {
-    terms: ['利用規約（ようやく）', [
-      'StudyNest は、地域の高校生がいっしょに勉強するためのアプリです。',
-      'ほかの人の悪口、連絡先の交換、会う約束はしません。',
-      '本名や学校名、住所は書きません。',
-      'ルールを守らない人は、使えなくなることがあります。',
-      '（本番では正式な規約を入れます）']],
-    privacy: ['プライバシーポリシー（ようやく）', [
-      '集めるもの: ログインID、メールアドレス（登録した人だけ。保護者のアドレスでもよい。ログインID・パスワードを忘れたときと、お問い合わせの返事のメールにだけ使います）、ユーザー名、なまえ、学年、市町村、勉強した時間、チャット、ワンタップ調査の答え。',
-      '市や町に返すのは、市町村ごとに集計した数だけで、5人未満の町は出しません。',
-      '住所や学校名、位置情報は集めません。',
-      '退会すると、ログインID・メールアドレス・ユーザー名・なまえ・キャラ・きせかえ・友だちは消します。勉強した時間と調査の答えは、だれのものか分からない形で集計にだけ残します。',
-      '（本番では正式な文書を入れます）']],
-  };
-  function openDoc(key) {
-    const d = DOCS[key]; if (!d) return;
-    $('doc-title').textContent = d[0];
-    $('doc-body').innerHTML = d[1].map((t) => `<p>${esc(t)}</p>`).join('');
+  // 利用規約・プライバシーポリシー：本文は public/legal/*.html（ブラウザで単独でも開ける）。ここでは <main> の中だけをダイアログに入れる
+  const DOCS = { terms: '利用規約', privacy: 'プライバシーポリシー' };
+  async function openDoc(key) {
+    if (!DOCS[key]) return;
+    $('doc-title').textContent = DOCS[key];
+    $('doc-body').innerHTML = '<p>読みこみ中…</p>';
     $('doc').hidden = false;
+    try {
+      const r = await fetch(`/legal/${key}.html`);
+      if (!r.ok) throw new Error();
+      const html = new DOMParser().parseFromString(await r.text(), 'text/html');
+      const main = html.querySelector('main');
+      main.querySelector('h1')?.remove(); // タイトルはダイアログの見出しに出している
+      $('doc-body').innerHTML = main.innerHTML;
+      $('doc-body').scrollTop = 0; $('doc-body').closest('.dialog-card').scrollTop = 0;
+    } catch (e) {
+      $('doc-body').innerHTML = `<p>読みこめませんでした。<a href="/legal/${key}.html" target="_blank" rel="noopener">別のページで開く</a></p>`;
+    }
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-doc]');
