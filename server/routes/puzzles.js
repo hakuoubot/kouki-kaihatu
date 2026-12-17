@@ -91,8 +91,10 @@ router.post('/puzzles', wrap(async (req, uid) => {
     if (!friendIds.length) throw fail(400, 'さそう友だちを1人以上えらんでね（ひとりなら「ひとりでパズル」へ）');
     if (friendIds.length > pz.MAX_MEMBERS - 1) throw fail(400, `さそえるのは${pz.MAX_MEMBERS - 1}人までです`);
   }
+  // 作るとちゅうで失敗したパズル（参加者がいない）は数えない
   const [[cnt]] = await db.query(
-    `SELECT SUM(status = 'playing') AS playing, SUM(created_at >= CURDATE()) AS today FROM puzzle_table WHERE owner_user_id = ?`, [uid]);
+    `SELECT SUM(status = 'playing') AS playing, SUM(created_at >= CURDATE()) AS today FROM puzzle_table p
+      WHERE owner_user_id = ? AND EXISTS (SELECT 1 FROM puzzle_member_table m WHERE m.puzzle_id = p.puzzle_id)`, [uid]);
   if (Number(cnt.playing) >= pz.PLAYING_MAX) throw fail(400, `とちゅうのパズルが${pz.PLAYING_MAX}こあります。完成させるか、期限がすぎてからはじめてね`);
   if (Number(cnt.today) >= pz.PER_DAY) throw fail(400, `パズルをはじめられるのは1日${pz.PER_DAY}回までです`);
 
@@ -103,10 +105,22 @@ router.post('/puzzles', wrap(async (req, uid) => {
     [uid, topic, pz.pickPicture(), cols, rows, size, solo, pz.aiReady() ? 'ai' : 'sample',
       !solo && size === 16 ? new Date(Date.now() + 3 * 86400000) : null]);
   const pid = ins.insertId;
-  // 問題をつくる（AI はまず少しだけ。のこりは遊んでいるあいだに足す）
-  const r = await pz.addQuestions(pid, topic, Math.min(pz.FIRST_BATCH, size + pz.EXTRA), pz.aiReady() ? 'ai' : 'sample');
-  if (r.refused) {
+  const drop = async () => {
+    await db.query('DELETE FROM puzzle_question_table WHERE puzzle_id = ?', [pid]);
     await db.query('DELETE FROM puzzle_table WHERE puzzle_id = ?', [pid]);
+  };
+  // 問題をつくる（AI はまず少しだけ。のこりは遊んでいるあいだに足す）
+  let r;
+  try {
+    r = await pz.addQuestions(pid, topic, Math.min(pz.FIRST_BATCH, size + pz.EXTRA), pz.aiReady() ? 'ai' : 'sample');
+    if (!r.refused && !r.added) throw new Error('問題が1問も入りませんでした');
+  } catch (e) {
+    console.error('パズルを作れませんでした:', e.message);
+    await drop().catch(() => {});
+    throw fail(500, 'パズルを作れませんでした。少ししてから、もう一度ためしてね');
+  }
+  if (r.refused) {
+    await drop();
     throw fail(400, 'このお題では問題をつくれませんでした。勉強のお題（例：英単語、日本史の鎌倉時代）にしてね');
   }
   if (!r.ai) await db.query("UPDATE puzzle_table SET question_source = 'sample' WHERE puzzle_id = ?", [pid]);
@@ -179,18 +193,21 @@ router.post('/puzzles/:id/start', wrap(async (req, uid) => {
   const [[cnt]] = await db.query('SELECT COUNT(*) AS n FROM puzzle_question_table WHERE puzzle_id = ?', [pid]);
   const total = Number(cnt.n);
   if (!total) throw fail(500, '問題がありません');
-  const seq = p.next_question_seq % total;
+  // 番号そのものではなく「何番目か」で読む（番号がとんだり、かさなったりしていても、かならず1問読める）
+  const nth = p.next_question_seq % total;
   await db.query('UPDATE puzzle_table SET next_question_seq = next_question_seq + 1 WHERE puzzle_id = ?', [pid]);
-  const [[q]] = await db.query('SELECT question_id, kind, question, choices FROM puzzle_question_table WHERE puzzle_id = ? AND seq = ?', [pid, seq]);
+  const [[q]] = await db.query(
+    'SELECT question_id, kind, question, choices, answer FROM puzzle_question_table WHERE puzzle_id = ? ORDER BY seq, question_id LIMIT 1 OFFSET ?',
+    [pid, nth]);
+  if (!q) throw fail(500, '問題を読めませんでした。もう一度ピースをえらんでね');
   pz.topUp({ ...p, next_question_seq: p.next_question_seq + 1 });
   pz.releaseUser(pid, uid);
   pz.locks.set(`${pid}:${no}`, { userId: uid, questionId: q.question_id, until: Date.now() + pz.LOCK_MS });
   await notify(pid, { lock: no });
-  const [[full]] = await db.query('SELECT answer FROM puzzle_question_table WHERE question_id = ?', [q.question_id]);
   return {
     pieceNo: no, questionId: q.question_id, kind: q.kind, question: q.question, topic: p.topic,
     choices: q.kind === 'choice' ? JSON.parse(q.choices) : null,
-    panels: q.kind === 'panel' ? pz.panels(full.answer) : null, // 文字ごとに4つ（どれが正しいかは送らない）
+    panels: q.kind === 'panel' ? pz.panels(q.answer) : null, // 文字ごとに4つ（どれが正しいかは送らない。答えそのものは送らない）
     limitSec: q.kind === 'choice' ? 20 : 30,
   };
 }));

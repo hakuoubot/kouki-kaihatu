@@ -3,7 +3,7 @@
 const Puzzle = (function () {
   const COLORS = ['#00A86B', '#FF6B35', '#3B82F6', '#A855F7', '#E5484D', '#D4A017'];
   const SIZE_INFO = { 16: ['さくっと', 'ひとりで約15分'], 100: ['じっくり', '数日かけて'], 300: ['大作', '1〜2週間'], 1000: ['超大作', '長期戦'] };
-  let list = null, cur = null, zoom = 100, q = null, qTimer = null, reloadT = null;
+  let list = null, cur = null, zoom = 100, q = null, qTimer = null, reloadT = null, starting = false;
   const view = () => $('pz-view');
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -184,9 +184,10 @@ const Puzzle = (function () {
 
   // ---------- 問題 ----------
   async function start(no) {
-    if (q) return;
+    if (q || starting) return; // ダブルクリックで2回たのまない
+    starting = true;
     let d;
-    try { d = await api(`/puzzles/${cur.puzzleId}/start`, { pieceNo: no }); } catch (e) { toast(e.message); return reload(); }
+    try { d = await api(`/puzzles/${cur.puzzleId}/start`, { pieceNo: no }); } catch (e) { toast(e.message); return reload(); } finally { starting = false; }
     q = { ...d, done: false, picks: [] };
     $('pz-qno').textContent = `ピース${no + 1}`;
     $('pz-qtopic').textContent = d.topic;

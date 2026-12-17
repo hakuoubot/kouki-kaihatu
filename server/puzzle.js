@@ -78,6 +78,7 @@ function sampleFor(topic) {
 // ---------- 答えのチェック ----------
 const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const PANEL_OK = /^[ぁ-ゖーァ-ヺa-zA-Z0-9]{1,8}$/;
+const CHOICE_MAX = 40; // 4択の選択肢1つの長さ。puzzle_question_table.answer が VARCHAR(40) なので、これより長いと保存できない（AIには30文字以内とたのむ）
 function clean(q) {
   if (!q || typeof q.question !== 'string') return null;
   const question = q.question.trim().slice(0, 200), explanation = String(q.explanation || '').trim().slice(0, 200);
@@ -86,7 +87,7 @@ function clean(q) {
     const choices = (q.choices || []).map((c) => String(c).trim()).filter(Boolean);
     const answer = String(q.answer || '').trim();
     if (choices.length !== 4 || new Set(choices).size !== 4 || !choices.includes(answer)) return null;
-    if (choices.some((c) => c.length > 60)) return null;
+    if (choices.some((c) => c.length > CHOICE_MAX)) return null; // 長い選択肢は画面に入らず、DB にも入らない（answer は40文字まで）
     return { kind: 'choice', question, choices: shuffle(choices), answer, explanation };
   }
   if (q.kind === 'panel') {
@@ -146,7 +147,7 @@ const SYSTEM = `あなたは日本の高校生向け学習アプリの問題作�
 - 高校の授業・受験・資格の勉強に役立つ、事実として正しい問題だけをつくる。答えが1つに決まらない問題、うろ覚えの数値や年号はつくらない
 - 4択（kind=choice）を7割、文字パネル（kind=panel）を3割。4択は choices に4つ（同じものなし、まぎらわしいが明らかにまちがいの3つ）、answer は choices のどれかと同じ文
 - 文字パネルは answer が1〜8文字で、ひらがな・カタカナ・英字・数字だけ（漢字・記号・空白はだめ）。問題文に（ひらがな）（4文字）のように答え方を書く。choices は空の配列
-- 問題文は60文字以内、解説は1文で60文字以内
+- 問題文は60文字以内、4択の選択肢はそれぞれ30文字以内、解説は1文で60文字以内
 - お題が勉強と関係ない、人をきずつける、個人情報や連絡先をふくむときは ok=false、questions は空にする`;
 
 // Claude API に JSON（schema の形）で答えてもらう。キーがなければ null。断られたら { refused: true }
@@ -190,22 +191,42 @@ async function addQuestions(puzzleId, topic, n, source) {
   const usedAi = !!(qs && qs.length);
   if (!usedAi && !refused) qs = shuffle(sampleFor(topic)).map(clean).filter(Boolean); // サンプル（足りない分はくり返し出す）
   if (refused || !qs.length) return { added: 0, refused, ai: false };
-  let seq = rows.length ? rows[rows.length - 1].seq + 1 : 0;
-  await db.query('INSERT INTO puzzle_question_table (puzzle_id, seq, kind, question, choices, answer, explanation) VALUES ?',
-    [qs.map((q) => [puzzleId, seq++, q.kind, q.question, q.choices ? JSON.stringify(q.choices) : null, q.answer, q.explanation || null])]);
-  return { added: qs.length, refused: false, ai: usedAi };
+  // 番号は入れる直前の最後の番号のつづき（AI を待っているあいだに、ほかで足されていてもかさならない）
+  const [[last]] = await db.query('SELECT MAX(seq) AS s FROM puzzle_question_table WHERE puzzle_id = ?', [puzzleId]);
+  let seq = last.s == null ? 0 : Number(last.s) + 1;
+  const row = (q) => [puzzleId, seq++, q.kind, q.question, q.choices ? JSON.stringify(q.choices) : null, q.answer, q.explanation || null];
+  const INS = 'INSERT INTO puzzle_question_table (puzzle_id, seq, kind, question, choices, answer, explanation) VALUES ?';
+  const start = seq;
+  try {
+    await db.query(INS, [qs.map(row)]);
+    return { added: qs.length, refused: false, ai: usedAi };
+  } catch (e) {
+    // まとめて入らなかったら（長すぎる問題があったなど）、1問ずつ入れて、入らない問題だけとばす
+    console.error('パズルの問題をまとめて保存できませんでした。1問ずつ入れます:', e.message);
+    seq = start;
+    let added = 0;
+    for (const q of qs) {
+      try { await db.query(INS, [[row(q)]]); added++; } catch (e2) { seq--; console.error('とばした問題:', e2.message); }
+    }
+    return { added, refused: false, ai: usedAi && added > 0 };
+  }
 }
 
 // のこりの問題が少なくなったら、うしろで足しておく（AI のパズルだけ。サンプルはくり返す）
 const filling = new Set();
 async function topUp(p) {
   if (p.question_source !== 'ai' || filling.has(p.puzzle_id)) return;
-  const [[r]] = await db.query('SELECT COUNT(*) AS n FROM puzzle_question_table WHERE puzzle_id = ?', [p.puzzle_id]);
-  const total = Number(r.n), left = total - p.next_question_seq;
-  if (left > 10 || total >= p.piece_count + EXTRA) return;
-  filling.add(p.puzzle_id);
-  addQuestions(p.puzzle_id, p.topic, Math.min(BATCH, p.piece_count + EXTRA - total), 'ai')
-    .catch((e) => console.error(e.message)).finally(() => filling.delete(p.puzzle_id));
+  filling.add(p.puzzle_id); // 先に印をつける（ピースを続けて押しても、2回同時に足さない）
+  try {
+    const [[r]] = await db.query('SELECT COUNT(*) AS n FROM puzzle_question_table WHERE puzzle_id = ?', [p.puzzle_id]);
+    const total = Number(r.n), left = total - p.next_question_seq;
+    if (left > 10 || total >= p.piece_count + EXTRA) return;
+    await addQuestions(p.puzzle_id, p.topic, Math.min(BATCH, p.piece_count + EXTRA - total), 'ai');
+  } catch (e) {
+    console.error('パズルの問題を足せませんでした:', e.message);
+  } finally {
+    filling.delete(p.puzzle_id);
+  }
 }
 
 // ---------- ピースのロック（サーバーのメモリ上） ----------
