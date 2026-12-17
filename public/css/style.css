@@ -891,3 +891,17 @@ canvas.ic-tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 #scr-gcontact .ct-write input:not([type=checkbox]) { width: 100%; font: inherit; font-size: 15px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
 #scr-login .card a.small { display: block; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+/* 新規登録の2ステップ */
+.su-step { display: flex; flex-direction: column; gap: 10px; }
+.su-step[hidden] { display: none; }
+.su-steps { display: flex; gap: 6px; list-style: none; margin: -2px 0 2px; padding: 0; }
+.su-steps li { flex: 1; text-align: center; font-size: 13px; font-weight: 700; color: var(--sub); padding: 6px 0 8px; border-bottom: 4px solid var(--border); }
+.su-steps li.on { color: var(--primary); border-color: var(--primary); }
+.su-steps li.done { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 40%, transparent); }
+.su-f { display: flex; flex-direction: column; gap: 4px; }
+.su-f[hidden] { display: none; }
+.su-l { font-size: 14px; font-weight: 700; }
+.su-f input, .su-f select { width: 100%; }
+em.req { font-style: normal; font-weight: 700; color: #D93025; font-size: 12px; white-space: nowrap; }
+em.opt { font-style: normal; font-weight: 500; color: var(--sub); font-size: 12px; }
+.su-req { margin: -4px 0 0; }
