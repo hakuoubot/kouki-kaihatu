@@ -193,18 +193,12 @@ router.post('/puzzles/:id/start', wrap(async (req, uid) => {
   if (l && l.userId !== uid) throw fail(409, 'ほかの人が挑戦中のピースです');
   const cool = pz.coolLeft(pid, no, uid);
   if (cool) throw fail(409, `このピースはあと${Math.ceil(cool / 1000)}秒えらべません。ほかのピースをどうぞ`);
-  // 次の問題（足りなければくり返す）
-  const [[cnt]] = await db.query('SELECT COUNT(*) AS n FROM puzzle_question_table WHERE puzzle_id = ?', [pid]);
-  const total = Number(cnt.n);
-  if (!total) throw fail(500, '問題がありません');
-  // 番号そのものではなく「何番目か」で読む（番号がとんだり、かさなったりしていても、かならず1問読める）
-  const nth = p.next_question_seq % total;
-  await db.query('UPDATE puzzle_table SET next_question_seq = next_question_seq + 1 WHERE puzzle_id = ?', [pid]);
-  const [[q]] = await db.query(
-    'SELECT question_id, kind, question, choices, answer FROM puzzle_question_table WHERE puzzle_id = ? ORDER BY seq, question_id LIMIT 1 OFFSET ?',
-    [pid, nth]);
+  // 次の問題（正解ずみの問題は出さない。まちがえた問題は、あとでもう一度。server/puzzle.js の nextQuestion）
+  const got = await pz.nextQuestion(pid);
+  if (!got) throw fail(500, '問題がありません');
+  const { q } = got;
   if (!q) throw fail(500, '問題を読めませんでした。もう一度ピースをえらんでね');
-  pz.topUp({ ...p, next_question_seq: p.next_question_seq + 1 });
+  pz.topUp({ ...p, next_question_seq: got.nextSeq });
   pz.releaseUser(pid, uid);
   pz.locks.set(`${pid}:${no}`, { userId: uid, questionId: q.question_id, until: Date.now() + pz.LOCK_MS });
   await notify(pid, { lock: no });

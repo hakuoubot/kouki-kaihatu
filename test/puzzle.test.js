@@ -242,3 +242,106 @@ test('PZ-09 サンプルの問題のパズルは、たくさんはめてもチ�
   const list = await a.get('/api/puzzles');
   assert.deepEqual(list.body.reward, { per: 20, sampleMax: 1 });
 });
+
+// ---------- 同じ問題が出ないように ----------
+// ピースをえらんで問題を見て、答えずにとじる（出た問題をおぼえておく）
+async function peek(u, pid, no) {
+  const s = await u.post(`/api/puzzles/${pid}/start`, { pieceNo: no });
+  assert.equal(s.status, 200, s.text);
+  await u.post(`/api/puzzles/${pid}/cancel`, { pieceNo: no });
+  return { id: s.body.questionId, text: s.body.question };
+}
+
+test('PZ-10 正解した問題は、問題を使い切ったあとも二度と出ない（正解していない問題はくり返し出る）', async () => {
+  useAi(true); reset();
+  const a = await signup(ctx.base);
+  const mk = await a.post('/api/puzzles', { topic: '現代文', size: 16, solo: true });
+  assert.equal(mk.status, 200, mk.text);
+  const pid = mk.body.puzzleId;
+  const solved = new Set();
+  for (let no = 0; no < 4; no++) {
+    const s = await a.post(`/api/puzzles/${pid}/start`, { pieceNo: no });
+    const [[q]] = await ctx.db.query('SELECT answer FROM puzzle_question_table WHERE question_id = ?', [s.body.questionId]);
+    const r = await a.post(`/api/puzzles/${pid}/answer`, { pieceNo: no, questionId: s.body.questionId, answer: q.answer });
+    assert.equal(r.body.opened, true);
+    solved.add(s.body.questionId);
+  }
+  // 16+30=46問を使い切って、さらに出す
+  const seen = [];
+  for (let i = 0; i < 80; i++) { seen.push((await peek(a, pid, 4)).id); if (i === 2) await sleep(300); }
+  assert.ok(seen.every((id) => !solved.has(id)), '正解した問題は出ない');
+  const [[cnt]] = await ctx.db.query('SELECT COUNT(*) AS n FROM puzzle_question_table WHERE puzzle_id = ?', [pid]);
+  assert.equal(Number(cnt.n), 46, '問題は16+30問まで');
+  assert.ok(seen.length > new Set(seen).size, '正解していない問題は、使い切ったあともう一度出る');
+  useAi(false);
+});
+
+test('PZ-11 同じ文の問題が2回入っているパズル（前の不具合で作られたもの）でも、同じ問題は1つしか出ない', async () => {
+  useAi(true); reset();
+  const a = await signup(ctx.base);
+  const mk = await a.post('/api/puzzles', { topic: '現代文', size: 16, solo: true });
+  assert.equal(mk.status, 200, mk.text);
+  const pid = mk.body.puzzleId;
+  // 前の不具合：同時に問題を足して、同じような問題が同じ番号でもう1組入った
+  await ctx.db.query(
+    `INSERT INTO puzzle_question_table (puzzle_id, seq, kind, question, choices, answer, explanation)
+     SELECT puzzle_id, seq, kind, CONCAT(question, '？'), choices, answer, explanation FROM puzzle_question_table WHERE puzzle_id = ?`, [pid]);
+  await ctx.db.query("UPDATE puzzle_table SET question_source = 'sample' WHERE puzzle_id = ?", [pid]); // 足さない（数をかぞえやすく）
+  const got = [];
+  for (let i = 0; i < 30; i++) got.push(await peek(a, pid, 0));
+  const idsByText = new Map();
+  for (const g of got) { const k = g.text.replace(/？$/, ''); idsByText.set(k, new Set([...(idsByText.get(k) || []), g.id])); }
+  assert.equal(idsByText.size, 12, '12問とも出る');
+  assert.ok([...idsByText.values()].every((ids) => ids.size === 1), '同じ文の問題は、どちらか1つだけが出る');
+  // 1問正解したら、そのもう1つのほうも出ない
+  const s = await a.post(`/api/puzzles/${pid}/start`, { pieceNo: 1 });
+  const [[q]] = await ctx.db.query('SELECT answer FROM puzzle_question_table WHERE question_id = ?', [s.body.questionId]);
+  await a.post(`/api/puzzles/${pid}/answer`, { pieceNo: 1, questionId: s.body.questionId, answer: q.answer });
+  const after = [];
+  for (let i = 0; i < 30; i++) after.push(await peek(a, pid, 0));
+  assert.ok(after.every((g) => g.text.replace(/？$/, '') !== s.body.question.replace(/？$/, '')), '正解した問題と同じ文の問題は出ない');
+});
+
+test('PZ-12 AI が前と同じ問題をつくっても入れない。足すときに AI が失敗しても、お題とちがうサンプルの問題はまぜない', async () => {
+  useAi(true); reset();
+  const same = (n) => ok(Array.from({ length: n }, (_, i) => choice(i % 12)));
+  fake.make = same; // いつも 問題0〜11 と同じ問題をつくる
+  const a = await signup(ctx.base);
+  const mk = await a.post('/api/puzzles', { topic: '現代文', size: 16, solo: true });
+  assert.equal(mk.status, 200, mk.text);
+  const pid = mk.body.puzzleId;
+  for (let i = 0; i < 3; i++) await peek(a, pid, 0); // のこりが10問以下 → 足しはじめる
+  await sleep(300);
+  assert.equal(fake.calls, 2, 'AI に足してとたのんだ');
+  let [rows] = await ctx.db.query('SELECT question FROM puzzle_question_table WHERE puzzle_id = ?', [pid]);
+  assert.equal(rows.length, 12, '同じ問題ばかりだったので、1問も足さない');
+  // 足せなかったあとは1分待つ（ピースをえらぶたびに AI をよばない）
+  for (let i = 0; i < 3; i++) await peek(a, pid, 0);
+  await sleep(200);
+  assert.equal(fake.calls, 2);
+  // AI が失敗したとき：サンプルの問題（英単語など）は入らない
+  const b = await signup(ctx.base);
+  fake.make = null;
+  const mk2 = await b.post('/api/puzzles', { topic: '現代文', size: 16, solo: true });
+  const pid2 = mk2.body.puzzleId;
+  fake.make = () => { throw new Error('AI が答えない'); };
+  for (let i = 0; i < 3; i++) await peek(b, pid2, 0);
+  await sleep(300);
+  [rows] = await ctx.db.query('SELECT question FROM puzzle_question_table WHERE puzzle_id = ?', [pid2]);
+  assert.equal(rows.length, 12, 'サンプルの問題は足さない');
+  assert.ok(rows.every((r) => /^問題\d+$/.test(r.question)));
+  useAi(false);
+});
+
+test('PZ-13 まちがえた（とじた）問題は、5問以上あとで、もう一度出る', async () => {
+  useAi(true); reset();
+  const a = await signup(ctx.base);
+  const mk = await a.post('/api/puzzles', { topic: '現代文', size: 16, solo: true });
+  assert.equal(mk.status, 200, mk.text);
+  const pid = mk.body.puzzleId;
+  const got = [];
+  for (let i = 0; i < 10; i++) got.push((await peek(a, pid, 0)).id);
+  assert.equal(new Set(got.slice(0, 9)).size, 9, 'はじめの9回は新しい問題');
+  assert.ok(got.slice(0, 4).includes(got[9]), '10回目は、5問以上前にとじた問題をもう一度');
+  useAi(false);
+});
