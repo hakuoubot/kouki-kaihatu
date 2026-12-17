@@ -121,6 +121,7 @@ async function enter(user) {
   if (!me.avatar) return openChara(true); // はじめての人は、先にキャラを作る（G15）
   drawMeFace();
   await openLobby();
+  if (window.Gems) Gems.returned(); // ジェムの支払い画面からもどってきたとき
 }
 
 // ---------- G15 キャラ作成 ----------

@@ -470,7 +470,7 @@
   <!-- G08 ガチャ -->
   <main id="scr-gacha" class="form-screen" hidden>
     <button type="button" class="backbtn" id="ga-back">‹ ホーム</button>
-    <div class="ga-wallet"><button type="button" class="ga-rate-btn" id="ga-rate-btn">提供割合</button><span>チケット <b id="ga-tk">0</b>枚</span><span>ジェム <b id="ga-gem">0</b></span></div>
+    <div class="ga-wallet"><button type="button" class="ga-rate-btn" id="ga-rate-btn">提供割合</button><span>チケット <b id="ga-tk">0</b>枚</span><span>ジェム <b id="ga-gem">0</b></span><button type="button" class="gm-buy" id="gm-buy" aria-label="ジェムを買う">＋</button></div>
     <section class="card pk" id="pk" aria-live="polite">
       <div class="pk-top"><div><div class="pk-k" id="pk-k">ピックアップガチャ</div><div class="pk-t" id="pk-title"></div></div><span class="pk-cd" id="pk-cd"></span></div>
       <div class="pk-main">
@@ -495,6 +495,26 @@
     <button type="button" class="btn ga-pull gem" id="ga-pull-g">ジェムで引く（150）</button>
     <p class="small">チケットは30分勉強するごとに1枚もらえます。</p>
   </main>
+
+  <!-- ジェムを買う（テスト用の支払いだけ。public/js/gems.js） -->
+  <div id="gm-dlg" class="dialog" hidden>
+    <div class="dialog-card gm-card" role="dialog" aria-modal="true" aria-labelledby="gm-h">
+      <h2 id="gm-h">ジェムを買う</h2>
+      <p class="gm-test" id="gm-test" hidden>テスト用です。本物のお金は動きません</p>
+      <ul class="gm-packs" id="gm-packs"></ul>
+      <p class="small" id="gm-left"></p>
+      <p class="small">18歳未満の人は、保護者の人に聞いてから買ってください。</p>
+      <div class="gm-pay" id="gm-pay" hidden>
+        <h3>テスト用の支払い</h3>
+        <p class="small" id="gm-pay-what"></p>
+        <div class="res-btns">
+          <button type="button" id="gm-pay-ok" class="btn">支払う</button>
+          <button type="button" id="gm-pay-no" class="btn sub">やめる</button>
+        </div>
+      </div>
+      <button type="button" id="gm-close" class="btn ghost-s">とじる</button>
+    </div>
+  </div>
 
   <!-- タイムラインの自分の投稿を消す確認 -->
   <div id="tl-del-dlg" class="dialog" hidden>
@@ -854,5 +874,6 @@
   <script src="/js/puzzle-pics.js"></script>
   <script src="/js/puzzle.js"></script>
   <script src="/js/quiz.js"></script>
+  <script src="/js/gems.js"></script>
 </body>
 </html>

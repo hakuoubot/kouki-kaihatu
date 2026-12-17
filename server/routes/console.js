@@ -364,4 +364,17 @@ admin.get('/audit', staff.need('audit'), wrap(async (req, res) => {
     action: a.action, target: a.target_type ? `${a.target_type} ${a.target_id ?? ''}`.trim() : null, detail: a.detail, ip: a.ip })) });
 }));
 
+// ジェムの購入（お問い合わせ「ジェムがふえない」などの確認用。テスト用の支払いだけ）
+admin.get('/purchases', staff.need('support'), wrap(async (req, res) => {
+  const q = String(req.query.q || '').trim().replace(/^@/, '');
+  const [rows] = await db.query(
+    `SELECT p.*, u.username, u.nickname FROM purchase_table p JOIN user_table u ON u.user_id = p.user_id
+      ${q ? 'WHERE u.username = ? OR u.login_id = ?' : ''} ORDER BY p.purchase_id DESC LIMIT 100`, q ? [q, q] : []);
+  const [[m]] = await db.query(
+    `SELECT COUNT(*) AS n, COALESCE(SUM(price_yen), 0) AS yen FROM purchase_table WHERE status = 1 AND purchased_at >= DATE_FORMAT(NOW(), '%Y-%m-01')`);
+  res.json({ mode: require('../gems').mode(), month: { count: Number(m.n), yen: Number(m.yen) },
+    items: rows.map((p) => ({ id: p.purchase_id, at: iso(p.purchased_at), user: `${p.nickname}（@${p.username}）`, gems: p.gem_amount,
+      yen: p.price_yen, store: p.store, ref: p.transaction_id, status: p.status })) });
+}));
+
 module.exports = { auth, admin };

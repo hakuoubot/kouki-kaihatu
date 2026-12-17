@@ -124,3 +124,24 @@ test('MAP-02 陣取りマップは、勉強時間が多い町ほど色が濃い'
   };
   assert.ok(L(lum.many) < L(lum.few), `${lum.many} は ${lum.few} より濃い`);
 });
+
+test('GEM-09 ガチャの画面の ＋ からジェムを買う（テスト用の支払い）', { skip }, async () => {
+  const c = await signup(ctx.base);
+  const p = await page();
+  await loginAs(p, c);
+  await p.reload();
+  await p.waitForSelector('#scr-lobby:not([hidden]), #scr-chara:not([hidden])');
+  if (await visible(p, 'scr-chara')) { await p.click('#ch-save'); await p.waitForSelector('#scr-lobby:not([hidden])'); }
+  await p.click('#to-gacha');
+  await p.waitForSelector('#scr-gacha:not([hidden])');
+  const before = Number(await p.textContent('#ga-gem'));
+  await p.click('#gm-buy');
+  await p.waitForSelector('#gm-dlg:not([hidden]) .gm-pack');
+  assert.match(await p.textContent('#gm-test'), /本物のお金は動きません/);
+  await p.click('[data-pack=g250]');
+  await p.waitForSelector('#gm-pay:not([hidden])');
+  if (process.env.SHOT_DIR) await p.screenshot({ path: process.env.SHOT_DIR + '/ジェムを買う.png' });
+  await p.click('#gm-pay-ok');
+  await p.waitForSelector('#gm-dlg', { state: 'hidden' });
+  await p.waitForFunction((n) => Number(document.getElementById('ga-gem').textContent) === n, before + 250);
+});

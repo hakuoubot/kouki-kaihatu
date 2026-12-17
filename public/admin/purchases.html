@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>ジェムの購入 - StudyNest 管理</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script src="/admin/shell.js"></script>
+</head>
+<body class="admin">
+  <main class="adm">
+    <header class="adm-head"><div><h1>ジェムの購入</h1><p class="sub" id="pu-sub"></p></div></header>
+    <form id="pu-f" class="ca-find adm-card"><input id="pu-q" placeholder="@ユーザー名 か ログインID" autocomplete="off"><button class="btn" type="submit">さがす</button></form>
+    <div class="tbl-wrap adm-card"><table class="adm-table" id="pu-table"></table></div>
+  </main>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/admin/purchases.js"></script>
+</body>
+</html>
