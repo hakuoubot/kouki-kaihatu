@@ -153,6 +153,70 @@ const Gacha = (function () {
 
   // ---------- G13 きせかえ ----------
   let items = [], cat = 'fuku';
+  // 大きいキャラは、動いているのが分かるくらいに少しだけ動かす（まばたき・呼吸のゆれ）。目はマウス・指の方を見る
+  const av = { on: false, last: 0, t: 0, blinkT: 1.5, blink: 0, px: null, py: null, lx: 0, ly: 0, react: null, rt: 0 };
+  // 着がえたときのひとことと動き（yay = 両手をあげて2回はねる、tilt = 首をかしげる）
+  // 3つ目は表情（そのあいだだけ目と口をかえる）
+  const REACT_ON = [['やったー！', 'yay', { eyeShape: 'smile', mouth: 'wide' }], ['にあうかな？', 'tilt', { mouth: 'tongue' }],
+    ['どうかな？', 'tilt', { mouth: 'o' }], ['いいかんじ！', 'yay', { eyeShape: 'smile', mouth: 'grin' }]];
+  const REACT_OFF = [['すっきり！', 'tilt', { eyeShape: 'smile', mouth: 'smile' }], ['もとにもどしたよ', 'tilt', { mouth: 'small' }]];
+  let sayTimer = null;
+  function react(on) {
+    const list = on ? REACT_ON : REACT_OFF, [text, kind, face] = list[Math.floor(Math.random() * list.length)];
+    av.react = kind; av.rt = 0; av.face = face; av.faceT = 1.8; // 表情は吹き出しが出ているあいだ
+    const el = $('cl-say'); el.hidden = true; void el.offsetWidth; el.textContent = text; el.hidden = false;
+    clearTimeout(sayTimer); sayTimer = setTimeout(() => (el.hidden = true), 1800);
+  }
+  function avFrame(ts) {
+    const cv = $('cl-av');
+    if (!av.on || $('scr-closet').hidden) { av.on = false; return; }
+    const dt = Math.min(0.05, (ts - av.last) / 1000 || 0); av.last = ts;
+    av.t += dt; av.blinkT -= dt;
+    if (av.blinkT < 0) { av.blink = 0.14; av.blinkT = 2 + Math.random() * 2.5; }
+    if (av.blink > 0) av.blink -= dt;
+    const d = Math.min(2, window.devicePixelRatio || 1), w = parseFloat(cv.style.width), h = parseFloat(cv.style.height);
+    if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    const c = cv.getContext('2d');
+    c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+    const sc = (h - 8) / 92;
+    // 目の向き: 顔（足もとから約60上）から見たマウス・指の位置。ゆっくり追いかける
+    let tx = 0, ty = 0;
+    if (av.px != null && !reduceMotion) {
+      const rc = cv.getBoundingClientRect();
+      const dx = av.px - (rc.left + w / 2), dy = av.py - (rc.top + h - 4 - 60 * sc);
+      const k = Math.hypot(dx, dy) < 24 ? 0 : 1;
+      tx = k * Math.max(-1, Math.min(1, dx / 160)); ty = k * Math.max(-1, Math.min(1, dy / 160));
+    }
+    av.lx += (tx - av.lx) * Math.min(1, dt * 10); av.ly += (ty - av.ly) * Math.min(1, dt * 10);
+    const p = Chara.pose('stand', reduceMotion ? 0 : av.t * 0.6, { blink: av.blink > 0 });
+    let hop = 0;
+    if (av.react && !reduceMotion) {
+      av.rt += dt;
+      const r = av.rt, env = Math.max(0, 1 - r / 1.4);
+      if (av.react === 'yay') {
+        if (r < 0.8) hop = Math.abs(Math.sin(r * Math.PI * 2.5)) * 7;
+        p.armR = -2.6 + Math.sin(r * 12) * 0.2 * env; p.armL = 2.6 - Math.sin(r * 12) * 0.2 * env; p.armRX = 0;
+      } else {
+        p.headRot = 0.22 * Math.sin(Math.min(1, r / 0.3) * Math.PI / 2) * (r < 1.1 ? 1 : env * 3);
+        p.bodyRot = 0.05 * (r < 1.1 ? 1 : env * 3);
+      }
+      if (r > 1.4) av.react = null;
+    } else if (av.react && reduceMotion) {
+      av.rt += dt; if (av.rt > 1.4) av.react = null;
+    }
+    c.save(); c.translate(w / 2, h - 4 - hop * sc); c.scale(sc, sc);
+    Chara.LOOK.x = av.lx; Chara.LOOK.y = av.ly;
+    const base = me.avatar || Chara.DEFAULT;
+    if (av.faceT > 0) av.faceT -= dt;
+    Chara.drawChar(c, p, av.faceT > 0 && av.face ? Object.assign({}, base, av.face) : base);
+    Chara.LOOK.x = 0; Chara.LOOK.y = 0;
+    c.restore();
+    requestAnimationFrame(avFrame);
+  }
+  function startAv() { if (!av.on) { av.on = true; av.last = performance.now(); requestAnimationFrame(avFrame); } }
+  const follow = (e) => { av.px = e.clientX; av.py = e.clientY; };
+  window.addEventListener('pointermove', follow, { passive: true });
+  window.addEventListener('pointerdown', follow, { passive: true });
   async function openCloset() {
     show('closet');
     try { items = (await api('/closet')).items; } catch (e) { return toast(e.message); }
@@ -160,9 +224,9 @@ const Gacha = (function () {
   }
   function renderCloset() {
     // アバターを大きく見せる（パソコンはさらに大きく）
-    const pc = matchMedia('(min-width: 960px)').matches, av = $('cl-av');
-    av.style.width = (pc ? 300 : 220) + 'px'; av.style.height = (pc ? 360 : 264) + 'px';
-    paint(av);
+    const pc = matchMedia('(min-width: 960px)').matches, avc = $('cl-av');
+    avc.style.width = (pc ? 300 : 220) + 'px'; avc.style.height = (pc ? 360 : 264) + 'px';
+    startAv();
     const own = items.filter((i) => i.owned).length;
     const wearing = items.filter((i) => i.equipped).map((i) => i.name);
     $('cl-count').textContent = `持っているきせかえ ${own} / ${items.length}` + (wearing.length ? ` ・ 着ているもの: ${wearing.join('、')}` : '');
@@ -183,8 +247,7 @@ const Gacha = (function () {
           const r = await api('/closet/equip', { skinId: it.skinId, on });
           items.forEach((x) => { if (x.cat === it.cat) x.equipped = false; });
           it.equipped = on;
-          me.avatar = r.avatar; drawMeFace(); renderCloset();
-          toast(on ? `${it.name}を着ました` : `${it.name}をはずしました`);
+          me.avatar = r.avatar; drawMeFace(); renderCloset(); react(on); // トーストのかわりに、キャラがひとこと言う
         } catch (e) { toast(e.message); }
       };
     });

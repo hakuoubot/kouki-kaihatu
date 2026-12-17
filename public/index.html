@@ -114,17 +114,28 @@
     <h1>StudyNest</h1>
     <section class="card">
       <h2>新規登録</h2>
-      <input id="su-code" placeholder="合言葉（招待してくれた人に聞いてください）" autocomplete="off" hidden>
-      <input id="su-id" placeholder="ログインID（ほかの人には見えません）" autocomplete="username">
-      <input id="su-pw" type="password" placeholder="パスワード（8文字以上・英字と数字をまぜる）" maxlength="64" autocomplete="new-password">
-      <input id="su-mail" type="email" placeholder="メールアドレス（保護者のでもOK）" autocomplete="email" inputmode="email" maxlength="254">
-      <p class="small su-note">なくても登録できます。ログインIDやパスワードを忘れたときと、お問い合わせの返事を送ります。自分のメールがなければ、保護者のメールでだいじょうぶです。ほかの人には見えません。</p>
-      <input id="su-user" placeholder="ユーザー名 @（半角4〜15文字）">
-      <input id="su-nick" placeholder="なまえ（8文字まで・本名はNG）" maxlength="8">
-      <select id="su-area"></select>
-      <label><input type="checkbox" id="su-parent"> 保護者の同意をもらいました</label>
-      <label><input type="checkbox" id="su-terms"> <span><a href="#" data-doc="terms">利用規約</a>と<a href="#" data-doc="privacy">プライバシーポリシー</a>に同意します</span></label>
-      <button id="su-btn" class="btn">登録する</button>
+      <p class="small su-req"><em class="req">※必須</em> の項目は必ず入れてください。</p>
+      <ol class="su-steps" aria-label="登録のステップ">
+        <li id="su-st1" class="on">1. アカウント</li>
+        <li id="su-st2">2. プロフィール</li>
+      </ol>
+      <div id="su-step1" class="su-step">
+        <label class="su-f" id="su-code-f" hidden><span class="su-l">合言葉 <em class="req">※必須</em></span><input id="su-code" placeholder="招待してくれた人に聞いてください" autocomplete="off"></label>
+        <label class="su-f"><span class="su-l">ログインID <em class="req">※必須</em></span><input id="su-id" placeholder="ほかの人には見えません" autocomplete="username"></label>
+        <label class="su-f"><span class="su-l">パスワード <em class="req">※必須</em></span><input id="su-pw" type="password" placeholder="8文字以上・英字と数字をまぜる" maxlength="64" autocomplete="new-password"></label>
+        <label class="su-f"><span class="su-l">メールアドレス <em class="opt">なくてもOK</em></span><input id="su-mail" type="email" placeholder="保護者のでもOK" autocomplete="email" inputmode="email" maxlength="254"></label>
+        <p class="small su-note">なくても登録できます。ログインIDやパスワードを忘れたときと、お問い合わせの返事を送ります。自分のメールがなければ、保護者のメールでだいじょうぶです。ほかの人には見えません。</p>
+        <button id="su-next" class="btn" type="button">次へ</button>
+      </div>
+      <div id="su-step2" class="su-step" hidden>
+        <label class="su-f"><span class="su-l">ユーザー名 @ <em class="req">※必須</em></span><input id="su-user" placeholder="半角4〜15文字"></label>
+        <label class="su-f"><span class="su-l">なまえ <em class="req">※必須</em></span><input id="su-nick" placeholder="8文字まで・本名はNG" maxlength="8"></label>
+        <label class="su-f"><span class="su-l">住んでいる市町村 <em class="req">※必須</em></span><select id="su-area"></select></label>
+        <label><input type="checkbox" id="su-parent"> <span>保護者の同意をもらいました <em class="req">※必須</em></span></label>
+        <label><input type="checkbox" id="su-terms"> <span><a href="#" data-doc="terms">利用規約</a>と<a href="#" data-doc="privacy">プライバシーポリシー</a>に同意します <em class="req">※必須</em></span></label>
+        <button id="su-btn" class="btn" type="button">登録する</button>
+        <button id="su-back" class="btn ghost-s" type="button">もどる</button>
+      </div>
       <a href="#" id="to-login">ログインにもどる</a>
     </section>
   </main>
@@ -182,7 +193,7 @@
     <h2>部屋をえらぶ</h2>
     <div class="lobby-actions">
       <button id="open-create" class="btn sub" type="button">＋ 部屋を作る</button>
-      <button id="open-code" class="btn ghost-s" type="button">ルームコードで入る</button>
+      <button id="open-code" class="btn ghost-s" type="button">ルームIDで入る</button>
     </div>
     <ul id="room-list" class="room-list"></ul>
     </div>
@@ -219,7 +230,7 @@
     <canvas id="room-canvas"></canvas>
     <div class="room-top">
       <span class="room-top-l"><button id="back-lobby" class="chip" type="button">‹ 退出</button><button id="room-switch" class="chip room-switch" type="button" aria-haspopup="dialog">部屋一覧</button></span>
-      <b id="room-title"></b>
+      <button type="button" id="room-title" class="room-title" title="ルームIDをコピー"><b id="room-name"></b><small id="room-id" hidden></small></button>
       <span class="room-top-r"><span id="room-count" class="chip"></span><button type="button" id="room-menu-btn" class="chip room-menu-btn" aria-haspopup="dialog">メニュー<span class="nbadge" data-badge="pz-badge" hidden></span></button></span>
     </div>
     <div id="ev-bar" class="ev-bar" hidden></div>
@@ -540,7 +551,7 @@
   <main id="scr-closet" class="form-screen" hidden>
     <button type="button" class="backbtn" id="cl-back">‹ ホーム</button>
     <section class="card cl-head">
-      <div class="cl-stage"><canvas id="cl-av" width="440" height="528" style="width:220px;height:264px" aria-hidden="true"></canvas></div>
+      <div class="cl-stage"><span id="cl-say" class="cl-say" aria-live="polite" hidden></span><canvas id="cl-av" width="440" height="528" style="width:220px;height:264px" aria-hidden="true"></canvas></div>
       <div class="small" id="cl-count"></div>
     </section>
     <div class="ch-tabs" role="tablist" id="cl-tabs">
@@ -593,6 +604,7 @@
   <div id="act" class="dialog" hidden>
     <div class="dialog-card act">
       <h2 id="act-name"></h2>
+      <p id="act-bot" class="small act-bot" hidden>お試し用のボットです</p>
       <button class="btn" data-stamp="1">「がんばれ」を送る</button>
       <button class="btn sub" data-stamp="2">「おつかれ」を送る</button>
       <button class="btn sub" data-stamp="3">「いっしょにがんばろう」を送る</button>
@@ -645,12 +657,10 @@
       <input id="cr-desc" maxlength="40" placeholder="ひとこと説明（なくてもOK・40文字まで）" autocomplete="off">
       <select id="cr-cat" aria-label="カテゴリ"></select>
       <fieldset class="cr-vis">
-        <legend>だれが入れる？</legend>
-        <label><input type="radio" name="cr-vis" value="public" checked> みんな（部屋一覧に出ます）</label>
-        <label><input type="radio" name="cr-vis" value="code"> ルームコードを知っている人だけ</label>
-        <label><input type="radio" name="cr-vis" value="friends"> 友だちだけ（自分の友だちリストの人だけ）</label>
+        <legend>公開範囲</legend>
+        <label><input type="radio" name="cr-vis" value="public" checked> だれでも（「部屋をさがす」に出ます）</label>
+        <label><input type="radio" name="cr-vis" value="private"> プライベート（ルームIDを知っている人だけ）</label>
       </fieldset>
-      <p class="small" id="cr-note">部屋の見た目は、いつもの部屋になります。</p>
       <!-- 部屋をデザインできる人だけ（公式の部屋は管理画面で作る） -->
       <fieldset id="cr-design" class="cr-design" hidden>
         <legend>部屋の見た目</legend>
@@ -663,23 +673,23 @@
     </form>
   </div>
 
-  <!-- ルームコードで入る -->
+  <!-- ルームIDで入る -->
   <div id="code" class="dialog" hidden>
     <form class="dialog-card report" id="code-form">
-      <h2>ルームコードで入る</h2>
-      <input id="code-in" maxlength="8" placeholder="6けたのコード（例 AB3K7Q）" autocomplete="off" autocapitalize="characters">
+      <h2>ルームIDで入る</h2>
+      <input id="code-in" maxlength="8" placeholder="6けたのID（例 AB3K7Q）" autocomplete="off" autocapitalize="characters">
       <button class="btn" type="submit">入る</button>
       <button class="btn ghost-s" type="button" id="code-cancel">やめる</button>
     </form>
   </div>
 
-  <!-- 作った部屋のルームコード -->
+  <!-- 作った部屋のルームID -->
   <div id="made" class="dialog" hidden>
     <div class="dialog-card">
       <h2>部屋ができました</h2>
-      <p class="small">このコードを教えた人だけが入れます</p>
+      <p class="small" id="made-note"></p>
       <p class="room-code" id="made-code"></p>
-      <button class="btn sub" type="button" id="made-copy">コードをコピー</button>
+      <button class="btn sub" type="button" id="made-copy">IDをコピー</button>
       <button class="btn" type="button" id="made-go">部屋に入る</button>
     </div>
   </div>

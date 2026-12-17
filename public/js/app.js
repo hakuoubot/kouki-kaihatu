@@ -22,10 +22,10 @@ let seatedAt = null, awayMs = 0, awaySince = null, timerId = null;
 
 // ---------- ログイン・新規登録 ----------
 $('to-signup').onclick = async (e) => {
-  e.preventDefault(); show('signup');
-  $('su-code').hidden = !(await api('/signup-config')).codeRequired;
+  e.preventDefault(); show('signup'); suStep(1);
+  $('su-code-f').hidden = !(await api('/signup-config')).codeRequired;
   const areas = await api('/areas');
-  $('su-area').innerHTML = '<option value="">住んでいる市町村</option>' +
+  $('su-area').innerHTML = '<option value="">えらんでください</option>' +
     areas.map((a) => `<option value="${esc(a.area_code)}">${esc(a.area_name)}</option>`).join('');
 };
 $('to-login').onclick = (e) => { e.preventDefault(); show('login'); };
@@ -63,14 +63,35 @@ async function openReset(token) {
 $('li-btn').onclick = async () => {
   try { await enter(await api('/login', { loginId: $('li-id').value, password: $('li-pw').value })); } catch (e) { toast(e.message); }
 };
+// 新規登録は2ステップ（1. アカウント → 2. プロフィール）。1の中身は「次へ」でサーバーに確かめてから進む
+function suStep(n) {
+  $('su-step1').hidden = n !== 1; $('su-step2').hidden = n !== 2;
+  $('su-st1').classList.toggle('on', n === 1); $('su-st2').classList.toggle('on', n === 2);
+  $('su-st1').classList.toggle('done', n === 2);
+  window.scrollTo(0, 0);
+  const first = n === 1 ? ($('su-code-f').hidden ? $('su-id') : $('su-code')) : $('su-user');
+  if (document.body.dataset.scr === 'signup') first.focus();
+}
+const suStep1 = () => ({ loginId: $('su-id').value, password: $('su-pw').value, email: $('su-mail').value, code: $('su-code').value });
+$('su-next').onclick = async () => {
+  $('su-next').disabled = true;
+  try { await api('/signup/check', suStep1()); suStep(2); } catch (e) { toast(e.message); } finally { $('su-next').disabled = false; }
+};
+$('su-back').onclick = () => suStep(1);
+// 1の入力欄でEnterを押したら「次へ」
+['su-code', 'su-id', 'su-pw', 'su-mail'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) $('su-next').click(); }));
 $('su-btn').onclick = async () => {
   try {
     await enter(await api('/signup', {
-      loginId: $('su-id').value, password: $('su-pw').value, email: $('su-mail').value, username: $('su-user').value,
+      ...suStep1(), username: $('su-user').value,
       nickname: $('su-nick').value, areaCode: $('su-area').value,
-      parentConsent: $('su-parent').checked, termsAgreed: $('su-terms').checked, code: $('su-code').value,
+      parentConsent: $('su-parent').checked, termsAgreed: $('su-terms').checked,
     }));
-  } catch (e) { toast(e.message); }
+  } catch (e) {
+    // 1のほうの入力が原因なら（合言葉・ログインIDがあとから使われた など）、1にもどす
+    if (/合言葉|ログインID|パスワード|メール/.test(e.message) && !/ユーザー名/.test(e.message)) suStep(1);
+    toast(e.message);
+  }
 };
 
 // 仮パスワードでログインしたら、先に新しいパスワードを決めてもらう（設定の「パスワードを変える」を使う）
@@ -144,9 +165,9 @@ let lobbyRooms = [], roomCats = null, roomCat = 'すべて'; // roomCat = 部屋
 const roomCard = (r, canDel = true) => `<li class="${r.official ? 'official' : 'user-made'} ${r.mine && canDel ? 'has-del' : ''}" style="--theme:${esc(Room.bg(r.theme || 'classic'))}">
       <button class="room" data-id="${r.room_id}" data-name="${esc(r.room_name)}" data-theme="${esc(r.theme || '')}" data-floor="${esc(r.floor_style || '')}">
       ${r.official ? '' : `<span class="num">${r.here}人</span>`}
-      ${r.official ? '<span class="badge off">★ 公式</span>' : ''}${r.mine ? '<span class="badge mine">自分の部屋</span>' : ''}${r.visibility === 'code' ? '<span class="badge lock">コード</span>' : ''}${r.visibility === 'friends' ? `<span class="badge fri">${r.owner_name ? esc(r.owner_name) + 'さんの部屋' : '友だちの部屋'}</span>` : ''}${r.friend && r.visibility !== 'friends' ? '<span class="badge fri">友だち</span>' : ''}<b>${esc(r.room_name)}</b>
+      ${r.official ? '<span class="badge off">★ 公式</span>' : ''}${r.mine ? '<span class="badge mine">自分の部屋</span>' : ''}${r.visibility === 'private' ? '<span class="badge lock">プライベート</span>' : ''}${r.friend ? '<span class="badge fri">友だち</span>' : ''}<b>${esc(r.room_name)}</b>
       ${r.maker ? `<span class="maker">${esc(r.maker)}さんが作った部屋</span>` : ''}
-      <span class="desc">${r.description && !r.official ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code ? ` ・ コード <span class="code">${esc(r.room_code)}</span>` : ''}</span>
+      <span class="desc">${r.description && !r.official ? esc(r.description) + '（勉強中 ' + r.seated + '/' + r.capacity + '席）' : `勉強中 ${r.seated}/${r.capacity}席`}${r.room_code && !r.official ? ` ・ ID <span class="code">${esc(r.room_code)}</span>` : ''}</span>
     </button>${r.mine && canDel ? `<button class="del" type="button" data-del="${r.room_id}" aria-label="${esc(r.room_name)}を消す">消す</button>` : ''}</li>`;
 const isMyRoom = (r) => !r.official && (r.mine || r.joined || r.friend || r.visibility !== 'public');
 function bindRoomCards(ul, after) {
@@ -186,7 +207,7 @@ $('find-form').onsubmit = (e) => {
 $('find-close').onclick = () => ($('find').hidden = true);
 $('find').addEventListener('click', (e) => { if (e.target.id === 'find') $('find').hidden = true; });
 
-// ---------- 部屋を作る・ルームコードで入る ----------
+// ---------- 部屋を作る・ルームIDで入る ----------
 const THEME_NAMES = { classic: 'いまの部屋', aizu: '会津の雪の夜', washitsu: '和室', library: '図書館', cafe: 'カフェ', attic: '屋根裏',
   school: '夜の教室', train: '只見線の車内', rooftop: '屋上の星空', spring: '春の桜' };
 const FLOOR_NAMES = { '': '内装のまま', planks: 'フローリング', parquet: '寄木', stone: '石のタイル', hex: '六角タイル', checker: '白黒の市松',
@@ -200,7 +221,6 @@ $('open-create').onclick = async () => {
     $('create-form').reset();
     $('cr-cat').innerHTML = opt('', 'カテゴリをえらぶ') + o.categories.map((c) => opt(c, c)).join('');
     $('cr-design').hidden = !o.canDesign;
-    $('cr-note').hidden = o.canDesign;
     if (o.canDesign) {
       $('cr-theme').innerHTML = o.themes.map((t) => opt(t, THEME_NAMES[t] || t)).join('');
       $('cr-floor').innerHTML = ['', ...o.floors].map((f) => opt(f, FLOOR_NAMES[f] || f)).join('');
@@ -212,7 +232,7 @@ $('cr-cancel').onclick = () => ($('create').hidden = true);
 $('cr-preview').onclick = () => {
   // 管理者が選んだ内装と床を、だれもいない部屋でためしに見る（‹ でもどる）
   previewing = true; $('create').hidden = true;
-  $('room-title').textContent = 'ためしに見る：' + THEME_NAMES[$('cr-theme').value];
+  $('room-name').textContent = 'ためしに見る：' + THEME_NAMES[$('cr-theme').value]; $('room-id').hidden = true;
   $('room-count').textContent = '';
   $('scr-room').classList.add('preview');
   show('room');
@@ -229,7 +249,8 @@ $('create-form').onsubmit = async (e) => {
       ...(design ? { theme: $('cr-theme').value, floor: $('cr-floor').value } : {}),
     });
     $('create').hidden = true;
-    if (r.room_code) { // ルームコードの部屋は、コードを見せてから入る
+    if (r.visibility === 'private') { // プライベートの部屋は、ルームIDを見せてから入る
+      $('made-note').textContent = 'このIDを教えた人だけが入れます';
       $('made-code').textContent = r.room_code;
       $('made-go').onclick = () => { $('made').hidden = true; openRoom(r.room_id, r.room_name, r.theme, r.floor_style); };
       $('made').hidden = false; openLobby();
@@ -259,6 +280,7 @@ function connect() {
   socket = io();
   socket.on('state', (s) => {
     if (s.roomId !== currentRoom) return;
+    if (s.code) { $('room-id').textContent = 'ID ' + s.code; $('room-id').hidden = false; }
     roomAnon = !!s.anonymous; roomMembers = s.members; // クイズ対戦でさそう相手のアバターに使う
     Room.setState(s.members, me.userId);
     Room.setHiddenSeats(s.hiddenSeats);
@@ -329,7 +351,8 @@ function connect() {
 
 function openRoom(id, name, theme, floor) {
   currentRoom = id;
-  $('room-title').textContent = name;
+  $('room-name').textContent = name; $('room-id').hidden = true; // ルームIDは state で届く
+  $('room-title').classList.remove('copied');
   show('room');
   $('chat-log').innerHTML = '';
   Room.start(theme, floor);
@@ -378,6 +401,12 @@ $('room-switch').onclick = async () => {
 $('rp-form').onsubmit = (e) => { e.preventDefault(); renderPick(); };
 $('rp-close').onclick = () => ($('room-pick').hidden = true);
 $('room-pick').addEventListener('click', (e) => { if (e.target.id === 'room-pick') $('room-pick').hidden = true; });
+// 部屋の名前を押すと、ルームIDをコピーする（友だちに教えると、その人も「ルームIDで入る」から入れる）
+$('room-title').onclick = async () => {
+  const id = $('room-id').hidden ? '' : $('room-id').textContent.replace(/^ID /, '');
+  if (!id) return;
+  try { await navigator.clipboard.writeText(id); toast(`ルームID ${id} をコピーしました`); } catch { toast(`ルームIDは ${id} です`); }
+};
 $('stand-btn').onclick = () => socket.emit('stand');
 // ---------- 勉強おわり：記録に残す？ → 時間・教科・内容・タイムライン ----------
 function paintResMin() {
@@ -465,8 +494,13 @@ $('chat-open').onclick = () => { $('chat-min').onclick(); $('chat-in').focus(); 
 function openAct(userId, name) {
   actTarget = { userId, name }; $('act-name').textContent = name + 'さん'; $('act').hidden = false;
   $('act-quiz').hidden = roomAnon; // 全国（名前を出さない）の部屋では、人に申し込めない（CPUとはできる）
+  // お試し用のボット（運営が今だけ出している）には、スタンプだけ送れる
+  const bot = !!roomMembers.find((m) => m.userId === userId)?.bot;
+  $('act-bot').hidden = !bot;
+  $('act-quiz').hidden ||= bot; document.querySelector('#act .act-row').hidden = bot;
   // 友だち申請（全国の部屋ではできない）。いまの関係をサーバーに聞いてボタンを出す
   const fb = $('act-friend'); fb.hidden = true;
+  if (bot) return;
   socket.emit('friend_status', userId, (st) => {
     if (actTarget?.userId !== userId || st === 'unavailable') return;
     fb.hidden = false; fb.disabled = st === 'friend' || st === 'sent';

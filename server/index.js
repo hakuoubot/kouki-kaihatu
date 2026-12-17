@@ -102,6 +102,7 @@ require('./socket')(io);
 async function start(port = process.env.PORT || 3000, { schedule = true } = {}) {
   await require('./autoinit')();
   if (schedule) require('./stats').startSchedule(); // 市や町に返す集計を1時間ごとに作りなおす
+  if (schedule) require('./retention').startSchedule(); // 1年たったチャット・対応済みの通報を消す（1日1回）
   await new Promise((resolve) => server.listen(port, resolve));
   return server;
 }

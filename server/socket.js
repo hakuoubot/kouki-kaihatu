@@ -1,7 +1,7 @@
 // 自習室のリアルタイム通信（Socket.IO）
 //  client -> server : join(roomId) / leave / sit(seatNo) / stand / visibility(true|false)
 //                     chat(text) / stamp({to, type}) / block(userId) / report({to, reason, detail, alsoBlock})
-//  server -> client : state({roomId, capacity, shard, shards, total, members})  ← 同じ号室の人だけ。members にはアバター(avatar、未作成なら null)も入る / sat / error_msg(文)
+//  server -> client : state({roomId, code(ルームID), capacity, shard, shards, total, members})  ← 同じ号室の人だけ。members にはアバター(avatar、未作成なら null)も入る / sat / error_msg(文)
 //                     moved({roomId, userId, pos})  ← だれかが歩いた（その人の位置だけ）
 //                     result({minutes, tickets, sessionId, subject, memo})  ← 勉強おわりの画面で教科・内容を直せる
 //                     chat({userId, nickname, body, at}) / chat_log([...]) / stamp({from, to, type, fromName})
@@ -20,6 +20,7 @@ const { canJoin } = require('./routes/rooms');
 const { setSubject } = require('./routes/timeline');
 const friends = require('./friends');
 const quiz = require('./quiz');
+const bots = require('./bots');
 
 const CHAT_MAX = 40;              // チャット1回の文字数
 const CHAT_GAP_MS = 2000;         // 2秒に1回まで
@@ -36,7 +37,7 @@ const DAILY_CAP_MIN = 12 * 60;   // 1日に数える上限（仮: 12時間）
 function shownName(m, viewerId, anonymous) { return anonymous && m.userId !== viewerId ? '名無しさん' : m.nickname; }
 function publicMember(m, viewerId, anonymous) {
   return { userId: m.userId, nickname: shownName(m, viewerId, anonymous), seat: m.seat, pos: m.seat == null ? m.pos || null : null, away: m.seat != null && !m.visibleSince,
-    seatedAt: m.seatedAt || null, avatar: anonymous && m.userId !== viewerId ? noPhoto(m.avatar) : m.avatar };
+    seatedAt: m.seatedAt || null, ...(m.bot ? { bot: true } : {}), avatar: anonymous && m.userId !== viewerId ? noPhoto(m.avatar) : m.avatar };
 }
 // 全国(anonymous)の部屋では、ほかの人の写真アイコンは出さない（だれか分かってしまうので、キャラの顔にする）
 function noPhoto(av) { return av && av.icon && av.icon.t === 'photo' ? { ...av, icon: { t: 'chara' } } : av; }
@@ -69,10 +70,11 @@ module.exports = (io) => {
     const all = [...r.members.values()];
     const shards = live.shardCount(r);
     for (const viewer of all) {
+      if (viewer.bot) continue; // お試し用のボット（server/bots.js）には送らない
       if (!p.has('*') && !p.has(viewer.shard)) continue;
       const mates = all.filter((m) => m.shard === viewer.shard);
       io.to(viewer.socketId).emit('state', {
-        roomId, capacity: r.capacity, anonymous: !!r.anonymous, shard: viewer.shard, shards, total: all.length,
+        roomId, code: r.code || null, capacity: r.capacity, anonymous: !!r.anonymous, shard: viewer.shard, shards, total: all.length,
         members: mates.filter((m) => m === viewer || !blocked(viewer, m)).map((m) => publicMember(m, viewer.userId, r.anonymous)),
         // ブロックの相手が座っている席も「使用中」として知らせる（その席には座れないので）
         hiddenSeats: mates.filter((m) => m !== viewer && blocked(viewer, m) && m.seat != null).map((m) => m.seat),
@@ -163,11 +165,12 @@ module.exports = (io) => {
 
     socket.on('join', safe(async (id) => {
       await leave();
-      const [[room]] = await db.query('SELECT room_id, capacity, visibility, room_type, owner_user_id FROM room_table WHERE room_id = ?', [Number(id)]);
+      const [[room]] = await db.query('SELECT room_id, capacity, visibility, room_type, owner_user_id, room_code FROM room_table WHERE room_id = ?', [Number(id)]);
       if (!room || !(await canJoin(room, userId))) return socket.emit('error_msg', 'その部屋には入れません');
       roomId = room.room_id;
       const r = live.room(roomId, room.capacity);
       r.anonymous = room.room_type === 'anonymous';
+      r.code = room.room_code; // ルームID（部屋の上に出す）
       // 同じ人が別のタブで入っていたら、前のタブを追い出す
       const old = r.members.get(userId);
       if (old) {
@@ -293,22 +296,31 @@ module.exports = (io) => {
       const last = m.stampAt.get(target.userId) || 0;
       if (Date.now() - last < STAMP_GAP_MS) return socket.emit('error_msg', '同じ人へのスタンプは30秒に1回までです');
       m.stampAt.set(target.userId, Date.now());
+      // お試し用のボットあて: DB には残さず、きらきらだけ見せて、ボットが少しあとで返す
+      if (target.bot) {
+        emitStamp(r, m, target, type, false);
+        return bots.stampBack(roomId, target, m, (b, to, t) => emitStamp(r, b, to, t, false));
+      }
       await db.query('INSERT INTO stamp_table (from_user_id, to_user_id, room_id, stamp_type, sent_at) VALUES (?, ?, ?, ?, NOW())',
         [userId, target.userId, roomId, type]);
       const [[tn]] = await db.query('SELECT notify_cheer FROM user_table WHERE user_id = ?', [target.userId]);
       const cheerOn = !!tn?.notify_cheer;
-      // 送った人・受けた人の両方が見える人にだけ、きらきらを見せる
-      for (const v of r.members.values()) {
-        if (!sees(v, m) || !sees(v, target)) continue;
-        io.to(v.socketId).emit('stamp', { from: userId, to: target.userId, type, label: STAMP_TYPES[type], fromName: shownName(m, v.userId, r.anonymous),
-          quiet: v === target && !cheerOn }); // 受けた人が「がんばれが届いたとき」をオフにしていたら、お知らせ（トースト）を出さない
-      }
+      emitStamp(r, m, target, type, !cheerOn); // 受けた人が「がんばれが届いたとき」をオフにしていたら、お知らせ（トースト）を出さない
     }));
+    // 送った人・受けた人の両方が見える人にだけ、きらきらを見せる
+    function emitStamp(r, from, target, type, quietForTarget) {
+      for (const v of r.members.values()) {
+        if (v.bot || !sees(v, from) || !sees(v, target)) continue;
+        io.to(v.socketId).emit('stamp', { from: from.userId, to: target.userId, type, label: STAMP_TYPES[type], fromName: shownName(from, v.userId, r.anonymous),
+          quiet: v === target && quietForTarget });
+      }
+    }
 
     // ブロック（相手には知らせない）
     async function doBlock(targetId) {
       targetId = Number(targetId);
       if (!targetId || targetId === userId) return;
+      if (targetId < 0) return; // お試し用のボット（DB にいない）
       const [[exists]] = await db.query('SELECT block_id FROM block_table WHERE blocker_user_id = ? AND blocked_user_id = ?', [userId, targetId]);
       if (!exists) await db.query('INSERT INTO block_table (blocker_user_id, blocked_user_id) VALUES (?, ?)', [userId, targetId]);
       await friends.endBetween(userId, targetId); // ブロックしたら友だち・申請もなくなる
@@ -325,6 +337,7 @@ module.exports = (io) => {
     socket.on('report', safe(async ({ to, reason, detail, alsoBlock } = {}) => {
       to = Number(to); reason = Number(reason);
       if (!to || to === userId || !REPORT_REASONS.includes(reason)) return socket.emit('error_msg', '理由をえらんでください');
+      if (to < 0) return socket.emit('done_msg', '通報しました。運営が確認します'); // お試し用のボット（DB にいない）
       // 同じ人を同じ日に何回通報しても、数えるのは1件だけ（画面には「通報しました」と出す）
       const [[dup]] = await db.query(
         'SELECT 1 AS x FROM report_table WHERE reporter_user_id = ? AND target_user_id = ? AND created_at >= CURDATE() LIMIT 1', [userId, to]);
@@ -362,7 +375,7 @@ module.exports = (io) => {
       const r = live.rooms.get(roomId);
       const t = r?.members.get(Number(targetId));
       const m = me();
-      if (!r || r.anonymous || !t || !m || t === m || blocked(m, t)) return null;
+      if (!r || r.anonymous || !t || t.bot || !m || t === m || blocked(m, t)) return null;
       return t;
     };
     socket.on('friend_status', safe(async (targetId, cb) => {

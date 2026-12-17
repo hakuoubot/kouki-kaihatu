@@ -40,6 +40,7 @@ test('ACC-01 画面で新規登録すると、はじめてのキャラ作成 →
   await p.click('#to-signup');
   await p.fill('#su-id', 'e2e_login');
   await p.fill('#su-pw', 'passw0rd1');
+  await p.click('#su-next');
   await p.fill('#su-user', 'e2e_user');
   await p.fill('#su-nick', 'てすと');
   await p.selectOption('#su-area', '07423');

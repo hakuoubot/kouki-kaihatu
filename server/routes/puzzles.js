@@ -73,6 +73,7 @@ router.get('/puzzles', wrap(async (req, uid) => {
     finished: rows.filter((p) => p.my_status === 'joined' && p.status !== 'playing').map(item),
     friends: friends.map((f) => ({ userId: f.user_id, nickname: f.nickname })),
     sizes: Object.keys(pz.SIZES).map(Number), maxMembers: pz.MAX_MEMBERS, sampleTopics: pz.SAMPLE_TOPICS, aiReady: pz.aiReady(),
+    reward: { per: pz.REWARD_PER, sampleMax: pz.SAMPLE_REWARD_MAX },
   };
 }));
 
@@ -91,8 +92,10 @@ router.post('/puzzles', wrap(async (req, uid) => {
     if (!friendIds.length) throw fail(400, 'さそう友だちを1人以上えらんでね（ひとりなら「ひとりでパズル」へ）');
     if (friendIds.length > pz.MAX_MEMBERS - 1) throw fail(400, `さそえるのは${pz.MAX_MEMBERS - 1}人までです`);
   }
+  // 作るとちゅうで失敗したパズル（参加者がいない）は数えない
   const [[cnt]] = await db.query(
-    `SELECT SUM(status = 'playing') AS playing, SUM(created_at >= CURDATE()) AS today FROM puzzle_table WHERE owner_user_id = ?`, [uid]);
+    `SELECT SUM(status = 'playing') AS playing, SUM(created_at >= CURDATE()) AS today FROM puzzle_table p
+      WHERE owner_user_id = ? AND EXISTS (SELECT 1 FROM puzzle_member_table m WHERE m.puzzle_id = p.puzzle_id)`, [uid]);
   if (Number(cnt.playing) >= pz.PLAYING_MAX) throw fail(400, `とちゅうのパズルが${pz.PLAYING_MAX}こあります。完成させるか、期限がすぎてからはじめてね`);
   if (Number(cnt.today) >= pz.PER_DAY) throw fail(400, `パズルをはじめられるのは1日${pz.PER_DAY}回までです`);
 
@@ -103,10 +106,22 @@ router.post('/puzzles', wrap(async (req, uid) => {
     [uid, topic, pz.pickPicture(), cols, rows, size, solo, pz.aiReady() ? 'ai' : 'sample',
       !solo && size === 16 ? new Date(Date.now() + 3 * 86400000) : null]);
   const pid = ins.insertId;
-  // 問題をつくる（AI はまず少しだけ。のこりは遊んでいるあいだに足す）
-  const r = await pz.addQuestions(pid, topic, Math.min(pz.FIRST_BATCH, size + pz.EXTRA), pz.aiReady() ? 'ai' : 'sample');
-  if (r.refused) {
+  const drop = async () => {
+    await db.query('DELETE FROM puzzle_question_table WHERE puzzle_id = ?', [pid]);
     await db.query('DELETE FROM puzzle_table WHERE puzzle_id = ?', [pid]);
+  };
+  // 問題をつくる（AI はまず少しだけ。のこりは遊んでいるあいだに足す）
+  let r;
+  try {
+    r = await pz.addQuestions(pid, topic, Math.min(pz.FIRST_BATCH, size + pz.EXTRA), pz.aiReady() ? 'ai' : 'sample');
+    if (!r.refused && !r.added) throw new Error('問題が1問も入りませんでした');
+  } catch (e) {
+    console.error('パズルを作れませんでした:', e.message);
+    await drop().catch(() => {});
+    throw fail(500, 'パズルを作れませんでした。少ししてから、もう一度ためしてね');
+  }
+  if (r.refused) {
+    await drop();
     throw fail(400, 'このお題では問題をつくれませんでした。勉強のお題（例：英単語、日本史の鎌倉時代）にしてね');
   }
   if (!r.ai) await db.query("UPDATE puzzle_table SET question_source = 'sample' WHERE puzzle_id = ?", [pid]);
@@ -132,7 +147,10 @@ router.get('/puzzles/:id', wrap(async (req, uid) => {
     ...brief(p), myStatus: p.my_status, ownerId: p.owner_user_id,
     pictureKey: p.picture_key, // 絵は画面で描く（開いたピースのところだけ見せる）
     pictureName: p.status === 'done' ? pz.pictureName(p.picture_key) : null, // 名前は完成するまでひみつ
-    members: members.map((m) => ({ userId: m.user_id, nickname: m.nickname, status: m.status, opened: m.opened_count })),
+    // tickets = 完成したときにもらえる（もらった）チケットの数
+    members: members.map((m) => ({ userId: m.user_id, nickname: m.nickname, status: m.status, opened: m.opened_count,
+      tickets: m.status === 'joined' ? pz.rewardOf(m.opened_count, p.question_source === 'sample') : 0 })),
+    reward: { per: pz.REWARD_PER, max: p.question_source === 'sample' ? pz.SAMPLE_REWARD_MAX : null },
     opened: pieces.map((x) => [x.piece_no, x.opened_by]),
     locks: pz.locksFor(pid), cools: pz.coolsFor(pid, uid), lockMs: pz.LOCK_MS,
   };
@@ -175,22 +193,19 @@ router.post('/puzzles/:id/start', wrap(async (req, uid) => {
   if (l && l.userId !== uid) throw fail(409, 'ほかの人が挑戦中のピースです');
   const cool = pz.coolLeft(pid, no, uid);
   if (cool) throw fail(409, `このピースはあと${Math.ceil(cool / 1000)}秒えらべません。ほかのピースをどうぞ`);
-  // 次の問題（足りなければくり返す）
-  const [[cnt]] = await db.query('SELECT COUNT(*) AS n FROM puzzle_question_table WHERE puzzle_id = ?', [pid]);
-  const total = Number(cnt.n);
-  if (!total) throw fail(500, '問題がありません');
-  const seq = p.next_question_seq % total;
-  await db.query('UPDATE puzzle_table SET next_question_seq = next_question_seq + 1 WHERE puzzle_id = ?', [pid]);
-  const [[q]] = await db.query('SELECT question_id, kind, question, choices FROM puzzle_question_table WHERE puzzle_id = ? AND seq = ?', [pid, seq]);
-  pz.topUp({ ...p, next_question_seq: p.next_question_seq + 1 });
+  // 次の問題（正解ずみの問題は出さない。まちがえた問題は、あとでもう一度。server/puzzle.js の nextQuestion）
+  const got = await pz.nextQuestion(pid);
+  if (!got) throw fail(500, '問題がありません');
+  const { q } = got;
+  if (!q) throw fail(500, '問題を読めませんでした。もう一度ピースをえらんでね');
+  pz.topUp({ ...p, next_question_seq: got.nextSeq });
   pz.releaseUser(pid, uid);
   pz.locks.set(`${pid}:${no}`, { userId: uid, questionId: q.question_id, until: Date.now() + pz.LOCK_MS });
   await notify(pid, { lock: no });
-  const [[full]] = await db.query('SELECT answer FROM puzzle_question_table WHERE question_id = ?', [q.question_id]);
   return {
     pieceNo: no, questionId: q.question_id, kind: q.kind, question: q.question, topic: p.topic,
     choices: q.kind === 'choice' ? JSON.parse(q.choices) : null,
-    panels: q.kind === 'panel' ? pz.panels(full.answer) : null, // 文字ごとに4つ（どれが正しいかは送らない）
+    panels: q.kind === 'panel' ? pz.panels(q.answer) : null, // 文字ごとに4つ（どれが正しいかは送らない。答えそのものは送らない）
     limitSec: q.kind === 'choice' ? 20 : 30,
   };
 }));
@@ -231,12 +246,13 @@ router.post('/puzzles/:id/answer', wrap(async (req, uid) => {
     if (Number(c.n) >= p.piece_count) {
       const [up] = await conn.query("UPDATE puzzle_table SET status = 'done', done_at = NOW() WHERE puzzle_id = ? AND status = 'playing'", [pid]);
       if (up.affectedRows) {
-        // 完成：参加した全員にチケット+1（たくさん開けた人だけが得をしない）
-        const [ms] = await conn.query("SELECT user_id FROM puzzle_member_table WHERE puzzle_id = ? AND status = 'joined'", [pid]);
-        if (ms.length) await conn.query(
-          `INSERT INTO wallet_table (user_id, ticket_count) VALUES ? ON DUPLICATE KEY UPDATE ticket_count = ticket_count + 1`,
-          [ms.map((m) => [m.user_id, 1])]);
+        // 完成：はめたピースの数に合わせてチケット（20こごとに1枚。1こもはめていない人はなし。server/puzzle.js の rewardOf）
+        const [ms] = await conn.query("SELECT user_id, opened_count FROM puzzle_member_table WHERE puzzle_id = ? AND status = 'joined'", [pid]);
+        const give = ms.map((m) => [m.user_id, pz.rewardOf(m.opened_count, p.question_source === 'sample')]).filter((g) => g[1] > 0);
+        if (give.length) await conn.query(
+          'INSERT INTO wallet_table (user_id, ticket_count) VALUES ? ON DUPLICATE KEY UPDATE ticket_count = ticket_count + VALUES(ticket_count)', [give]);
         result.done = true;
+        result.tickets = (give.find((g) => g[0] === uid) || [0, 0])[1];
       }
     }
     await conn.commit();

@@ -322,7 +322,7 @@ function drawHead(c,ch,blink){ // origin neck, up negative
   c.save();c.translate(-2,2); // keep face parts centred on the face
   if(ch.style==='bozu'){c.translate(3.5,-17);c.scale(1.15,1.15);c.translate(-3.5,11);} // bald head: spread the parts over the bigger face
   [[-3.5,-16],[10.5,-16]].forEach(([x,y],i)=>{
-    const sh=ch.eyeShape, s=i?1:-1;
+    const sh=ch.eyeShape, s=i?1:-1, LX=LOOK.x*1.3, LY=LOOK.y*1.1; // LX/LY: 黒目を見る方向へずらす（ふだんは0）
     if(blink||sh==='smile'){c.beginPath();
       if(sh==='smile'&&!blink){c.moveTo(x-3.2,y+1.2);c.quadraticCurveTo(x,y-3.2,x+3.2,y+1.2);}
       else{c.moveTo(x-3,y+0.6);c.lineTo(x+3,y+0.6);}
@@ -332,9 +332,9 @@ function drawHead(c,ch,blink){ // origin neck, up negative
       const almond=()=>{c.beginPath();c.moveTo(x-4.4*s,y+1.2);c.bezierCurveTo(x-2.6*s,y-2.6,x+3*s,y-3.4,x+5.6*s,y-1);c.bezierCurveTo(x+4*s,y+3.6,x-2*s,y+4,x-4.4*s,y+1.2);c.closePath();};
       c.save();almond();c.fillStyle='#fff';c.fill();c.clip();
       const g=c.createLinearGradient(0,y-3.5,0,y+4.5);g.addColorStop(0,shade(ch.eye,-0.55));g.addColorStop(0.55,ch.eye);g.addColorStop(1,shade(ch.eye,0.5));
-      ell(c,x+0.4*s,y+0.8,3.2,3.9);c.fillStyle=g;c.fill();
-      ell(c,x+0.4*s,y+0.4,1.4,2);c.fillStyle=shade(ch.eye,-0.65);c.fill();
-      c.fillStyle='#fff';ell(c,x-0.6,y-0.6,1.1,1.2);c.fill();c.restore();
+      ell(c,x+0.4*s+LX,y+0.8+LY,3.2,3.9);c.fillStyle=g;c.fill();
+      ell(c,x+0.4*s+LX,y+0.4+LY,1.4,2);c.fillStyle=shade(ch.eye,-0.65);c.fill();
+      c.fillStyle='#fff';ell(c,x-0.6+LX,y-0.6+LY,1.1,1.2);c.fill();c.restore();
       // upper lid: thick, nearly level, extends past the outer corner
       c.beginPath();c.moveTo(x-4.8*s,y+1);c.bezierCurveTo(x-2.6*s,y-3.4,x+3*s,y-4.4,x+6.6*s,y-1.4);c.lineTo(x+5.4*s,y-0.4);c.bezierCurveTo(x+3*s,y-2.6,x-2.4*s,y-2.2,x-4.2*s,y+1.4);c.closePath();c.fillStyle=OL;c.fill();
       // faint lower line on the outer half + crease
@@ -349,10 +349,10 @@ function drawHead(c,ch,blink){ // origin neck, up negative
       if(jito){c.beginPath();c.rect(x-8,y-1.8,16,12);c.clip();}
       ell(c,x,y+0.6,4.3,5.3);c.fillStyle='#FFFFFF';c.fill();c.clip();
       const g=c.createLinearGradient(0,y-4.5,0,y+5.5);g.addColorStop(0,shade(ch.eye,-0.55));g.addColorStop(0.5,ch.eye);g.addColorStop(1,shade(ch.eye,0.55));
-      ell(c,x+0.2*s,y+1,3.7,5);c.fillStyle=g;c.fill();
-      ell(c,x+0.2*s,y+0.4,1.7,2.5);c.fillStyle=shade(ch.eye,-0.65);c.fill();
-      ell(c,x+0.2*s,y+3.6,2.4,1.2);c.fillStyle=shade(ch.eye,0.7);c.globalAlpha=.85;c.fill();c.globalAlpha=1;
-      if(jito){c.fillStyle='#FFFFFF';ell(c,x+1.2,y+1.6,0.8,0.8);c.fill();}
+      ell(c,x+0.2*s+LX,y+1+LY,3.7,5);c.fillStyle=g;c.fill();
+      ell(c,x+0.2*s+LX,y+0.4+LY,1.7,2.5);c.fillStyle=shade(ch.eye,-0.65);c.fill();
+      ell(c,x+0.2*s+LX,y+3.6+LY,2.4,1.2);c.fillStyle=shade(ch.eye,0.7);c.globalAlpha=.85;c.fill();c.globalAlpha=1;
+      if(jito){c.fillStyle='#FFFFFF';ell(c,x+1.2+LX,y+1.6+LY,0.8,0.8);c.fill();}
       c.restore();
       if(jito){ // half-closed: flat heavy upper lid
         c.beginPath();c.moveTo(x-4.8*s,y-1.4);c.quadraticCurveTo(x,y-3.4,x+5*s,y-2);c.lineTo(x+6*s,y-0.4);c.lineTo(x+4.4*s,y-0.9);c.quadraticCurveTo(x,y-1.8,x-4.8*s,y-0.2);c.closePath();c.fillStyle=OL;c.fill();
@@ -361,15 +361,15 @@ function drawHead(c,ch,blink){ // origin neck, up negative
         // L = [inner y, outer y, flick x, flick y, flick back y]
         const L={a_tsuri:[-1.6,-3.6,6.2,-4.6,-2.4],a_tare:[-3.2,-1.2,5.8,1.4,0.2]}[sh]||[-2.4,-2.6,6.1,-0.6,-1.3];
         c.beginPath();c.moveTo(x-4.6*s,y+L[0]);c.quadraticCurveTo(x,y-7.6,x+4.9*s,y+L[1]);c.lineTo(x+L[2]*s,y+L[3]);c.lineTo(x+4.4*s,y+L[4]);c.quadraticCurveTo(x,y-5.6,x-4.6*s,y+L[0]+0.8);c.closePath();c.fillStyle=OL;c.fill();
-        c.fillStyle='#FFFFFF';ell(c,x-1.1,y-1.6,1.6,1.9,-0.3);c.fill();ell(c,x+1.7,y+2.2,0.75,0.75);c.fill();
+        c.fillStyle='#FFFFFF';ell(c,x-1.1+LX,y-1.6+LY,1.6,1.9,-0.3);c.fill();ell(c,x+1.7+LX,y+2.2+LY,0.75,0.75);c.fill();
       }
       ln(c,[[x-1.2,y+6.2],[x+1.2,y+6.2]],'rgba(58,38,32,.45)',0.8);
       c.restore();
       return;}
     c.fillStyle='#2A1A14';
-    if(sh==='dot'){ell(c,x,y,1.9,2.3);c.fill();return;}
-    ell(c,x,y,2.5,3.6);c.fill();
-    c.fillStyle='#fff';ell(c,x+0.8,y-1.3,0.8,0.9);c.fill();
+    if(sh==='dot'){ell(c,x+LX*0.7,y+LY*0.7,1.9,2.3);c.fill();return;}
+    ell(c,x+LX*0.6,y+LY*0.6,2.5,3.6);c.fill();
+    c.fillStyle='#fff';ell(c,x+0.8+LX*0.6,y-1.3+LY*0.6,0.8,0.9);c.fill();
     if(sh==='tare')ln(c,[[x-3.4*s,y-5.4],[x+2.6*s,y-4.2]],OL,1.5);
   });
   c.fillStyle='rgba(255,105,120,.5)';ell(c,-9.5,-7.5,4,2.3);c.fill();ell(c,17,-7.5,4,2.3);c.fill();
@@ -414,6 +414,8 @@ function drawHead(c,ch,blink){ // origin neck, up negative
     rr(c,-30,-24,8,13,3.5);fs(c,'#7FD0E8');rr(c,23,-24,8,13,3.5);fs(c,'#7FD0E8');}
 }
 const HIP=-14, SH=-33, NECK=-36;
+// 黒目の向き（-1〜1）。きせかえの画面だけ、マウス・指の方へ向ける。ほかの画面では 0 のまま
+const LOOK={x:0,y:0};
 const REST={legL:0,legR:0,legSY:1,armL:0.08,armR:-0.08,bodyY:0,bodyRot:0,headRot:0,headY:0,breath:0,blink:false,armRX:0};
 function drawChar(c,p,debug,ch){
   const part=(x,y,rot,sx,sy,fn,len,col)=>{c.save();c.translate(x,y);c.rotate(rot);c.scale(sx,sy);fn();c.restore();
@@ -425,8 +427,9 @@ function drawChar(c,p,debug,ch){
   part(-5,HIP,p.legL,1,p.legSY,()=>drawLeg(c,ch),13,'#18A0D8');
   part(5,HIP,p.legR,1,p.legSY,()=>drawLeg(c,ch),13,'#18A0D8');
   c.save();c.translate(0,HIP+p.bodyY);c.rotate(p.bodyRot);c.translate(0,-HIP);
-  part(-9.5,SH,p.armL,1,1,()=>drawArm(c,ch),14,'#9B59D0');
+  if(!p.armLFront)part(-9.5,SH,p.armL,1,1,()=>drawArm(c,ch),14,'#9B59D0');
   c.save();c.translate(0,HIP);c.scale(1+0.025*b,1+0.035*b);drawTorso(c,ch);c.restore();
+  if(p.armLFront)part(p.armLX!=null?p.armLX:-7,SH+1,p.armL,1,1,()=>drawArm(c,ch),14,'#9B59D0'); // 座って机に両手をのせるときは、左手も体の前に出す
   part(9.5+p.armRX,SH,p.armR,1,1,()=>drawArm(c,ch),14,'#9B59D0');
   part(0,NECK-1.2*b+p.headY,p.headRot,1,1,()=>drawHead(c,ch,p.blink),-22,'#E84C8A');
   c.restore();
@@ -499,12 +502,15 @@ function pose(state,t,o){o=o||{};const p=Object.assign({},REST);const breath=Mat
   p.breath=state==='walk'?0:breath;p.blink=!!o.blink;
   if(state==='walk'){const ph=o.phase||0,sw=Math.sin(ph);p.legL=sw*0.55;p.legR=-sw*0.55;p.armL=-sw*0.6;p.armR=sw*0.6;
     p.bodyY=-Math.abs(Math.cos(ph))*2.4;p.bodyRot=0.05;p.headRot=Math.sin(ph*2)*0.035;p.headY=Math.abs(Math.cos(ph))*0.8;}
-  else if(state==='sit'){p.legL=-1.25;p.legR=-1.15;p.legSY=0.75;p.bodyY=3;
-    p.armL=-0.95;p.armR=-1.05+Math.sin(t*9)*0.09;p.armRX=Math.sin(t*9)*0.6; // ペンを動かす
-    p.headRot=0.07+Math.sin(t*0.9)*0.04;p.headY=Math.sin(t*2.4-0.6)*0.5;}
+  else if(state==='sit'){ // いすに座って、横（向いている方）の机に向かう。足は前へ出し、手は机の上で書く
+    const w=Math.sin(t*5.5),pause=Math.sin(t*0.7)>0.75; // ときどき手を止める
+    p.legL=-1.35;p.legR=-1.2;p.legSY=0.85;p.bodyY=0;
+    const flip=Math.max(0,Math.sin(t*0.9-1.2)-0.85)/0.15; // ときどきノートのページをめくる
+    p.armL=-0.7+Math.sin(t*1.7)*0.05-flip*0.35;p.armLX=-10;p.armLFront=true;p.armR=-0.9+(pause?0:w*0.07);p.armRX=0;
+    p.headRot=0.08+Math.sin(t*0.6)*0.03;p.headY=0.8+Math.sin(t*2.4-0.6)*0.4;}
   else{p.headRot=Math.sin(t*1.2)*0.03;p.headY=Math.sin(t*2.4-0.7)*0.6;p.armL=0.08+breath*0.03;p.armR=-0.08-breath*0.03;}
   if(o.greet){p.armR=-2.7+Math.sin(t*14)*0.35;p.armRX=0;p.headRot=-0.1;}
   return p;}
-const Chara={SCHEMA,PRESETS,DEFAULT,KEYS,ITEMS,ITEM,normalize,random,wear,pose,REST,drawChar:(c,p,ch)=>drawChar(c,p,false,dressed(normalize(ch)))};
+const Chara={SCHEMA,PRESETS,DEFAULT,KEYS,ITEMS,ITEM,normalize,random,wear,pose,REST,LOOK,drawChar:(c,p,ch)=>drawChar(c,p,false,dressed(normalize(ch)))};
 if(typeof module!=='undefined'&&module.exports)module.exports=Chara;else root.Chara=Chara;
 })(typeof window!=='undefined'?window:globalThis);

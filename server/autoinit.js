@@ -114,6 +114,7 @@ module.exports = async function autoInit() {
     // 公式の部屋は「会津地域」と「全国」の2つだけにする（2026-12-13）。前に入れた「テスト前の部屋」は、
     // 記録が残るように消さずに、一覧に出さない（visibility = 'hidden'）
     await conn.query("UPDATE room_table SET visibility = 'hidden' WHERE (owner_user_id IS NULL OR owner_user_id = 0) AND room_name = 'テスト前の部屋' AND visibility = 'public'");
+    await require('./roomcode').migrate(conn);
     return created;
   } finally {
     await conn.end();

@@ -445,12 +445,14 @@ window.Room = (function () {
       isoBox(x + 0.2, y + 0.3, x + 0.55, y + 0.6, h, h + 3, BOOK[p.tint % 4], '#3A2E3F', '#3A2E3F');
       isoBox(x + 0.22, y + 0.32, x + 0.53, y + 0.58, h + 3, h + 5, '#FFFFFF', '#E6DCEB', '#E6DCEB');
       if (T.lamp) { // 机のスタンド
-        isoBox(x + 0.74, y + 0.22, x + 0.78, y + 0.26, h, h + 22, '#333', '#222', '#222');
-        isoBox(x + 0.64, y + 0.14, x + 0.88, y + 0.36, h + 20, h + 26, T.lamp, T.lamp, T.lamp);
-        glow(x + 0.6, y + 0.45, h, 34, T.night ? 'rgba(255,225,150,.55)' : 'rgba(255,240,190,.4)');
+        // 座った人の手の前にかからないよう、机のいちばん手前の角に置く
+        isoBox(x + 0.8, y + 0.74, x + 0.84, y + 0.78, h, h + 22, '#333', '#222', '#222');
+        isoBox(x + 0.72, y + 0.66, x + 0.92, y + 0.86, h + 20, h + 26, T.lamp, T.lamp, T.lamp);
+        glow(x + 0.6, y + 0.6, h, 34, T.night ? 'rgba(255,225,150,.55)' : 'rgba(255,240,190,.4)');
       } else if (!T.low && !T.round) {
-        isoBox(x + 0.72, y + 0.2, x + 0.8, y + 0.28, h, h + 20, '#FFC94D', '#E3A92A', '#E3A92A');
-        isoBox(x + 0.64, y + 0.14, x + 0.86, y + 0.36, h + 20, h + 26, '#FFE28A', '#FFC94D', '#E3A92A');
+        // 座った人の手の前にかからないよう、机のいちばん手前の角に置く
+        isoBox(x + 0.78, y + 0.72, x + 0.86, y + 0.8, h, h + 20, '#FFC94D', '#E3A92A', '#E3A92A');
+        isoBox(x + 0.7, y + 0.66, x + 0.92, y + 0.88, h + 20, h + 26, '#FFE28A', '#FFC94D', '#E3A92A');
       }
     } else if (p.kind === 'shelf') {
       isoBox(x + 0.05, y + 0.05, x + 0.6, y + 0.95, 0, 78, '#C89058', '#B07B48', '#D9A86C');
@@ -504,8 +506,9 @@ window.Room = (function () {
     const id = a.userId;
     const seated = a.seat != null && a.path.length === 0;
     const walking = a.path.length > 0;
-    const c = P(a.px, a.py, 0);
-    const X = c[0], base = c[1] - (seated ? T.sitZ : 0);
+    const c = seated ? P(a.px - 0.08, a.py + 0.12, 0) : P(a.px, a.py, 0); // 座るときは少し机に寄せて、うしろのイスの背が見えるようにする
+    const X = c[0], base = c[1] - (seated ? T.sitZ - 13 : 0); // 座るときは、おしりをイスの高さ (sitZ) にのせる
+    if (seated) a.facing = -1; // 机（左手前）の方を向く
     ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.ellipse(c[0], c[1], 16, 7, 0, 0, 7); ctx.fill();
     const tt = reduceMotion ? 0 : t + id * 0.37; // みんな同じ動きにならないように少しずらす
     const blink = !reduceMotion && Math.sin(t * 1.3 + id) > 0.985;

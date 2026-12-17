@@ -176,3 +176,5 @@ body.admin { background: #F7FAF8; }
 .rp-chat { background: #F7FAF8; border-radius: 8px; padding: 8px 10px; font-size: 13px; max-height: 260px; overflow-y: auto; }
 .rp-chat p { margin: 2px 0; } .rp-chat p span { color: var(--sub); margin-right: 6px; } .rp-chat p b { margin-right: 6px; }
 .rp-chat p.tg { background: #FDECEA; border-radius: 4px; }
+.us-head { font-size: 15px; margin: 4px 0 8px; color: var(--sub); }
+#us-more { display: block; margin: 12px auto; }

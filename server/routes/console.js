@@ -137,7 +137,7 @@ auth.post('/2fa/disable', staff.need('self'), wrap(async (req, res) => {
 admin.get('/dashboard', staff.need('dashboard'), wrap(async (req, res) => {
   const q1 = async (sql, p = []) => Number((await db.query(sql, p))[0][0].n);
   let here = 0, seated = 0;
-  for (const r of live.rooms.values()) for (const m of r.members.values()) { here++; if (m.seat != null) seated++; }
+  for (const r of live.rooms.values()) for (const m of r.members.values()) { if (m.bot) continue; here++; if (m.seat != null) seated++; }
   res.json({
     now: { here, seated },
     today: {
@@ -202,15 +202,19 @@ admin.post('/reports/:id', staff.need('moderation'), wrap(async (req, res) => {
 admin.get('/users', staff.need('moderation'), wrap(async (req, res) => {
   const q = String(req.query.q || '').trim().replace(/^@/, '');
   const filter = req.query.filter === 'suspended';
-  if (!q && !filter) return res.json({ users: [] });
+  const page = Math.max(0, Math.floor(Number(req.query.page)) || 0);
+  const PER = 50;
+  // なにも入れていないときは、新しく登録した人から順に全員（50人ずつ）
   const [rows] = await db.query(
     `SELECT u.user_id, u.username, u.nickname, u.grade, a.area_name, u.created_at, u.suspended_until, u.suspend_reason, u.is_deleted,
             (SELECT COUNT(DISTINCT r.reporter_user_id) FROM report_table r WHERE r.target_user_id = u.user_id) AS reporters,
             (SELECT MAX(s.started_at) FROM study_session_table s WHERE s.user_id = u.user_id) AS last_study
        FROM user_table u LEFT JOIN area_table a ON a.area_code = u.area_code
-      WHERE ${filter ? 'u.suspended_until > NOW()' : '(u.username = ? OR u.login_id = ? OR u.nickname = ?)'}
-      ORDER BY u.user_id DESC LIMIT 50`, filter ? [] : [q, q, q]);
-  res.json({ users: rows.map((u) => ({ userId: u.user_id, username: u.username, nickname: u.nickname, grade: u.grade, area: u.area_name,
+      WHERE ${filter ? 'u.suspended_until > NOW()' : q ? '(u.username = ? OR u.login_id = ? OR u.nickname = ?)' : 'TRUE'}
+      ORDER BY u.user_id DESC LIMIT ? OFFSET ?`, [...(filter || !q ? [] : [q, q, q]), PER + 1, page * PER]);
+  const more = rows.length > PER;
+  const [[{ n }]] = await db.query('SELECT COUNT(*) AS n FROM user_table');
+  res.json({ page, more, total: Number(n), users: rows.slice(0, PER).map((u) => ({ userId: u.user_id, username: u.username, nickname: u.nickname, grade: u.grade, area: u.area_name,
     createdAt: iso(u.created_at), suspendedUntil: u.suspended_until && new Date(u.suspended_until) > new Date() ? iso(u.suspended_until) : null,
     suspendReason: u.suspend_reason, deleted: !!u.is_deleted, reporters: Number(u.reporters), lastStudy: iso(u.last_study) })) });
 }));
@@ -243,12 +247,12 @@ const FLOORS = ['planks', 'parquet', 'stone', 'hex', 'checker', 'carpet', 'rug',
 const CATEGORIES = ['地域', '受験', 'テスト前', '資格', '進路', '生活', 'クラス・部活'];
 admin.get('/rooms', staff.need('rooms'), wrap(async (req, res) => {
   const [rows] = await db.query(
-    `SELECT r.room_id, r.room_name, r.room_type, r.category, r.visibility, r.description, r.theme, r.floor_style, r.created_at,
+    `SELECT r.room_id, r.room_name, r.room_type, r.category, r.visibility, r.room_code, r.description, r.theme, r.floor_style, r.created_at,
             u.nickname AS owner_nick, u.username AS owner_user
        FROM room_table r LEFT JOIN user_table u ON u.user_id = r.owner_user_id AND r.owner_user_id <> 0
       ORDER BY (r.room_type IN ('official', 'area', 'anonymous') OR r.owner_user_id IS NULL OR r.owner_user_id = 0) DESC, r.room_id DESC LIMIT 300`);
   res.json({ themes: THEMES, floors: FLOORS, categories: CATEGORIES, rooms: rows.map((r) => ({
-    id: r.room_id, name: r.room_name, type: r.room_type, category: r.category, visibility: r.visibility, description: r.description,
+    id: r.room_id, name: r.room_name, code: r.room_code, type: r.room_type, category: r.category, visibility: r.visibility, description: r.description,
     theme: r.theme, floor: r.floor_style, createdAt: iso(r.created_at), owner: r.owner_user ? { nickname: r.owner_nick, username: r.owner_user } : null,
     ...live.count(r.room_id) })) });
 }));
@@ -261,8 +265,8 @@ admin.post('/rooms', staff.need('rooms'), wrap(async (req, res) => {
   if (b.theme && !THEMES.includes(b.theme)) throw bad('内装の名前がちがいます');
   if (b.floor && !FLOORS.includes(b.floor)) throw bad('床の名前がちがいます');
   const [r] = await db.query(
-    `INSERT INTO room_table (room_name, room_type, category, visibility, description, capacity, owner_user_id, theme, floor_style)
-     VALUES (?, 'official', ?, 'public', ?, 12, NULL, ?, ?)`, [name, b.category, description || null, b.theme || 'classic', b.floor || null]);
+    `INSERT INTO room_table (room_name, room_type, category, visibility, room_code, description, capacity, owner_user_id, theme, floor_style)
+     VALUES (?, 'official', ?, 'public', ?, ?, 12, NULL, ?, ?)`, [name, b.category, require('../roomcode').newCode(), description || null, b.theme || 'classic', b.floor || null]);
   await staff.audit(req, 'room.create', { type: 'room', id: r.insertId, detail: name });
   res.json({ ok: true, id: r.insertId });
 }));
@@ -276,6 +280,21 @@ admin.post('/rooms/:id/delete', staff.need('rooms'), wrap(async (req, res) => {
   await db.query('DELETE FROM room_table WHERE room_id = ?', [id]);
   await staff.audit(req, 'room.delete', { type: 'room', id, detail: `${r.room_name}${req.body?.reason ? '・' + String(req.body.reason).slice(0, 100) : ''}` });
   res.json({ ok: true });
+}));
+
+// ---------- お試し用のボット（会津の部屋に今だけ出す。server/bots.js） ----------
+const bots = require('../bots');
+admin.get('/bots', staff.need('rooms'), wrap(async (req, res) => res.json(bots.status())));
+admin.post('/bots', staff.need('rooms'), wrap(async (req, res) => {
+  const b = req.body || {};
+  if (b.on === false) {
+    const st = bots.stop();
+    await staff.audit(req, 'bots.stop', { type: 'room' });
+    return res.json(st);
+  }
+  const st = await bots.start({ count: b.count, minutes: b.minutes });
+  await staff.audit(req, 'bots.start', { type: 'room', detail: `${st.bots.length}人・${st.until}まで` });
+  res.json(st);
 }));
 
 // ---------- スタッフ（オーナーだけ） ----------

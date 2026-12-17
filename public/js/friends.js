@@ -109,7 +109,7 @@ const Friends = (function () {
     try { rooms = await api('/rooms'); } catch (e) { return toast(e.message); }
     rooms.forEach((r) => {
       const b = document.createElement('button'); b.type = 'button';
-      b.textContent = (r.official ? '【公式】' : '') + r.room_name + (r.visibility === 'friends' ? '（友だちだけ）' : r.visibility === 'code' ? '（コード）' : '');
+      b.textContent = (r.official ? '【公式】' : '') + r.room_name + (r.visibility === 'private' ? '（プライベート）' : '');
       b.onclick = async () => {
         try { await api('/friends/invite', { userId: invTarget.userId, roomId: r.room_id }); $('inv-pick').hidden = true; toast(`${invTarget.nickname}さんを「${r.room_name}」にさそいました`); } catch (e) { toast(e.message); }
       };
