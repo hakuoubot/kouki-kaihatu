@@ -417,7 +417,7 @@ CREATE TABLE `puzzle_member_table` (
   `puzzle_id` INT NOT NULL COMMENT 'パズルID：puzzle_table.puzzle_id を参照',
   `user_id` INT NOT NULL COMMENT 'ユーザーID：user_table.user_id を参照。はじめた人もここに入る',
   `status` VARCHAR(10) NOT NULL COMMENT '参加の状態：invited=さそわれた / joined=参加中 / declined=ことわった。さそえるのは友だちだけ、はじめた人とあわせて6人まで',
-  `opened_count` INT NOT NULL DEFAULT 0 COMMENT '開けたピース数：この人が開けたピースの数（だれが何こ開けたかのバー）。初期値 0',
+  `opened_count` INT NOT NULL DEFAULT 0 COMMENT '開けたピース数：この人が開けたピースの数（だれが何こ開けたかのバー）。完成したときのチケットもこの数で決める（20こごとに1枚）。初期値 0',
   `joined_at` DATETIME COMMENT '参加日時：参加した日時',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時：さそった日時',
   PRIMARY KEY (`puzzle_id`, `user_id`)

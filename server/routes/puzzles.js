@@ -73,6 +73,7 @@ router.get('/puzzles', wrap(async (req, uid) => {
     finished: rows.filter((p) => p.my_status === 'joined' && p.status !== 'playing').map(item),
     friends: friends.map((f) => ({ userId: f.user_id, nickname: f.nickname })),
     sizes: Object.keys(pz.SIZES).map(Number), maxMembers: pz.MAX_MEMBERS, sampleTopics: pz.SAMPLE_TOPICS, aiReady: pz.aiReady(),
+    reward: { per: pz.REWARD_PER, sampleMax: pz.SAMPLE_REWARD_MAX },
   };
 }));
 
@@ -146,7 +147,10 @@ router.get('/puzzles/:id', wrap(async (req, uid) => {
     ...brief(p), myStatus: p.my_status, ownerId: p.owner_user_id,
     pictureKey: p.picture_key, // 絵は画面で描く（開いたピースのところだけ見せる）
     pictureName: p.status === 'done' ? pz.pictureName(p.picture_key) : null, // 名前は完成するまでひみつ
-    members: members.map((m) => ({ userId: m.user_id, nickname: m.nickname, status: m.status, opened: m.opened_count })),
+    // tickets = 完成したときにもらえる（もらった）チケットの数
+    members: members.map((m) => ({ userId: m.user_id, nickname: m.nickname, status: m.status, opened: m.opened_count,
+      tickets: m.status === 'joined' ? pz.rewardOf(m.opened_count, p.question_source === 'sample') : 0 })),
+    reward: { per: pz.REWARD_PER, max: p.question_source === 'sample' ? pz.SAMPLE_REWARD_MAX : null },
     opened: pieces.map((x) => [x.piece_no, x.opened_by]),
     locks: pz.locksFor(pid), cools: pz.coolsFor(pid, uid), lockMs: pz.LOCK_MS,
   };
@@ -248,12 +252,13 @@ router.post('/puzzles/:id/answer', wrap(async (req, uid) => {
     if (Number(c.n) >= p.piece_count) {
       const [up] = await conn.query("UPDATE puzzle_table SET status = 'done', done_at = NOW() WHERE puzzle_id = ? AND status = 'playing'", [pid]);
       if (up.affectedRows) {
-        // 完成：参加した全員にチケット+1（たくさん開けた人だけが得をしない）
-        const [ms] = await conn.query("SELECT user_id FROM puzzle_member_table WHERE puzzle_id = ? AND status = 'joined'", [pid]);
-        if (ms.length) await conn.query(
-          `INSERT INTO wallet_table (user_id, ticket_count) VALUES ? ON DUPLICATE KEY UPDATE ticket_count = ticket_count + 1`,
-          [ms.map((m) => [m.user_id, 1])]);
+        // 完成：はめたピースの数に合わせてチケット（20こごとに1枚。1こもはめていない人はなし。server/puzzle.js の rewardOf）
+        const [ms] = await conn.query("SELECT user_id, opened_count FROM puzzle_member_table WHERE puzzle_id = ? AND status = 'joined'", [pid]);
+        const give = ms.map((m) => [m.user_id, pz.rewardOf(m.opened_count, p.question_source === 'sample')]).filter((g) => g[1] > 0);
+        if (give.length) await conn.query(
+          'INSERT INTO wallet_table (user_id, ticket_count) VALUES ? ON DUPLICATE KEY UPDATE ticket_count = ticket_count + VALUES(ticket_count)', [give]);
         result.done = true;
+        result.tickets = (give.find((g) => g[0] === uid) || [0, 0])[1];
       }
     }
     await conn.commit();

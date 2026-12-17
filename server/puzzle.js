@@ -13,6 +13,16 @@ const COOL_MS = 30 * 1000;      // まちがえたピースは、自分だけ30�
 const FIRST_BATCH = 12;         // はじめにつくる問題の数（待ち時間を短く）
 const BATCH = 40;               // あとから足すときの数
 const EXTRA = 30;               // ピース数より多めにつくる上限（まちがえた分）
+// 完成したときのチケット：自分がはめたピース20こごとに1枚（1〜20こで1枚、21〜40こで2枚…）。1こもはめていない人はなし。
+// 大きいパズルほど多くもらえる（ひとりで全部はめると 16→1枚、100→5枚、300→15枚、1000→50枚）
+const REWARD_PER = 20;
+const SAMPLE_REWARD_MAX = 1;    // サンプルの問題は同じ問題がくり返し出るので、1人1枚まで
+function rewardOf(opened, sample) {
+  const n = Number(opened) || 0;
+  if (n <= 0) return 0;
+  const t = Math.ceil(n / REWARD_PER);
+  return sample ? Math.min(t, SAMPLE_REWARD_MAX) : t;
+}
 
 // ---------- サンプル問題（APIキーがないとき・AIが失敗したとき） ----------
 const C = (question, choices, answer, explanation) => ({ kind: 'choice', question, choices, answer: choices[answer], explanation });
@@ -266,7 +276,7 @@ function releaseUser(pid, uid) { for (const [k, l] of locks) if (l.userId === ui
 function pickPicture() { return Pics.KEYS[Math.floor(Math.random() * Pics.KEYS.length)]; }
 
 module.exports = {
-  SIZES, MAX_MEMBERS, PLAYING_MAX, PER_DAY, LOCK_MS, COOL_MS, FIRST_BATCH, EXTRA, SAMPLE_TOPICS,
+  SIZES, MAX_MEMBERS, PLAYING_MAX, PER_DAY, LOCK_MS, COOL_MS, FIRST_BATCH, EXTRA, SAMPLE_TOPICS, REWARD_PER, SAMPLE_REWARD_MAX, rewardOf,
   addQuestions, topUp, panels, askJson, shuffle, PANEL_OK, locks, cools, lockOf, locksFor, coolLeft, coolsFor, releaseUser, pickPicture,
   aiReady: () => !!process.env.ANTHROPIC_API_KEY, pictureName: (k) => Pics.NAMES[k] || '',
 };

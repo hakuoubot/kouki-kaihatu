@@ -426,7 +426,7 @@ div.set-item { cursor: default; }
 .pz-tag.warn { background: #FFF1E8; color: #B4561F; }
 .pz-item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 10px; margin-bottom: 10px; }
 .pz-open { display: block; width: 100%; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
-.pz-mys { width: 72px; height: 72px; border-radius: 10px; background: repeating-linear-gradient(90deg, #E3F4EC 0 16px, #fff 16px 18px), #E3F4EC; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 700; color: var(--primary); overflow: hidden; }
+.pz-mys { width: 72px; height: 72px; border-radius: 10px; background: #E4DDCF; overflow: hidden; }
 .pz-mys svg { width: 72px; height: 72px; display: block; }
 .pz-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pz-bar { display: flex; height: 10px; background: var(--border); border-radius: 99px; overflow: hidden; }
@@ -464,12 +464,32 @@ div.set-item { cursor: default; }
 .pz-prog b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pz-boardc { padding: 10px; }
 .pz-zwrap { overflow: auto; border-radius: 12px; max-height: 70vh; }
-.pz-board { width: 100%; height: auto; display: block; touch-action: manipulation; }
-.pz-cv { cursor: pointer; }
-.pz-cv.busy { cursor: not-allowed; }
-.pz-cv.off { cursor: default; }
+.pz-board { width: 100%; height: auto; display: block; margin: 0 auto; touch-action: manipulation; border-radius: 10px; box-shadow: 0 1px 4px rgba(58, 46, 26, .18); }
+/* ボード：厚紙の台紙に、型で抜いたみぞ。正解したピースが飛んできてはまる（public/js/puzzle.js の buildBoard） */
+.pz-board .pz-mat { fill: url(#pz-card); }
+.pz-cuts { pointer-events: none; fill: none; }
+.pz-cuts .dk { stroke: rgba(74, 60, 38, .36); }
+.pz-cuts .lt { stroke: rgba(255, 255, 255, .75); }
+.pz-placed, .pz-marks, #pz-flys { pointer-events: none; }
+.pz-seams { fill: none; stroke: rgba(40, 30, 20, .2); }
+.pz-cv { fill: transparent; cursor: pointer; transition: fill .15s; }
+@media (hover: hover) { .pz-cv:hover { fill: rgba(255, 255, 255, .5); } }
+.pz-cv.lk { fill-opacity: .2; cursor: not-allowed; }
+.pz-cv.cd, .pz-cv.cd:hover { fill: url(#pz-hatch); cursor: not-allowed; }
+.pz-cv.off, .pz-cv.off:hover { fill: transparent; cursor: default; }
+.pz-cv.gone { display: none; }
 .pz-cv:focus { outline: none; }
-.pz-cv:focus-visible rect { stroke: var(--accent); stroke-width: 4; }
+.pz-cv:focus-visible { stroke: var(--accent); stroke-width: 2.5; }
+.pz-lko { fill: none; stroke-dasharray: 5 3; stroke-linejoin: round; }
+.pz-hg { fill: none; stroke: #8A7F6B; stroke-width: 1.8; stroke-linecap: round; }
+.pz-fly { transform-box: view-box; animation: pz-in .6s cubic-bezier(.25, .9, .35, 1.15) both; }
+@keyframes pz-in { 0% { transform: translateY(var(--dy, 20px)) scale(1.3); opacity: 0; } 45% { opacity: 1; } 78% { transform: translateY(-1px) scale(.97); } 100% { transform: none; opacity: 1; } }
+.pz-got { display: flex; justify-content: center; }
+.pz-got svg { width: 104px; height: 104px; overflow: visible; filter: drop-shadow(0 3px 4px rgba(58, 46, 26, .32)); animation: pz-got .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes pz-got { from { transform: scale(.4) rotate(-14deg); opacity: 0; } to { transform: rotate(-4deg); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pz-got svg { animation: none; transform: rotate(-4deg); } }
+.pz-snap { fill: none; stroke: #fff; transform-box: fill-box; transform-origin: center; animation: pz-snap .55s ease-out forwards; }
+@keyframes pz-snap { from { opacity: .95; transform: scale(.5); } to { opacity: 0; transform: scale(1.5); } }
 .pz-hint { text-align: center; }
 .pz-qd { align-items: flex-end; padding: 0; }
 .pz-qcard { max-width: 440px; border-radius: 20px 20px 0 0; text-align: left; display: flex; flex-direction: column; gap: 10px; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
@@ -499,11 +519,18 @@ div.set-item { cursor: default; }
 .pz-full { width: 100%; border-radius: 12px; overflow: hidden; }
 .pz-full svg { width: 100%; height: auto; display: block; }
 .pz-cont { display: flex; flex-direction: column; gap: 6px; }
-.pz-cont div { display: grid; grid-template-columns: 80px minmax(0, 1fr) 44px; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+.pz-cont div { display: grid; grid-template-columns: 80px minmax(0, 1fr) 40px 46px; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
 .pz-cont .b { height: 12px; border-radius: 99px; }
 .pz-cont em { font-style: normal; text-align: right; }
 .pz-reward { display: flex; align-items: center; gap: 10px; font-weight: 700; }
 .pz-reward i { font-style: normal; background: #FFC94D; border-radius: 8px; padding: 4px 10px; }
+.pz-reward + .small { margin: 6px 0 0; }
+/* チケットの枚数（黄色の小さい札） */
+.pz-tk { font-style: normal; font-size: 11px; font-weight: 700; background: #FFE3A3; color: #7A5200; border-radius: 6px; padding: 1px 6px; white-space: nowrap; text-align: center; }
+.pz-tk.no { background: #EEE; color: var(--sub); }
+.pz-sizes .pz-tk { margin-top: auto; } /* 4つのボタンで高さをそろえる */
+.pz-rw { margin: 0; }
+.pz-rw b { color: #7A5200; }
 .pz-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
 .pz-confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: pzfall 2.4s linear forwards; }
 @keyframes pzfall { to { transform: translateY(110vh) rotate(540deg); } }
