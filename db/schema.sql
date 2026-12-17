@@ -402,7 +402,7 @@ CREATE TABLE `puzzle_table` (
   `is_solo` BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'ひとりで：TRUE=ひとりでパズル / FALSE=友だちとパズル。初期値 FALSE',
   `status` VARCHAR(10) NOT NULL COMMENT '状態：playing=とちゅう / done=完成 / expired=期限ぎれ',
   `question_source` VARCHAR(10) NOT NULL COMMENT '問題の出どころ：ai=AIが作った / sample=サンプル問題（APIキーがないとき・AIが失敗したとき）',
-  `next_question_seq` INT NOT NULL DEFAULT 0 COMMENT '次に出す問題：次に出す puzzle_question_table.seq。出すたびに1ふやす。のこりが少なくなったらAIに追加でつくってもらう。初期値 0',
+  `next_question_seq` INT NOT NULL DEFAULT 0 COMMENT '次に出す問題：まだ出していない問題が、puzzle_question_table.seq の順で何番目からか。出すたびに進める（正解ずみ・同じ文の問題はとばす）。のこりが少なくなったらAIに追加でつくってもらう。初期値 0',
   `deadline_at` DATETIME COMMENT '期限：友だちとの16ピースだけ3日。ほかは NULL（期限なし）',
   `done_at` DATETIME COMMENT '完成日時：さいごのピースが開いた日時',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '作成日時',
