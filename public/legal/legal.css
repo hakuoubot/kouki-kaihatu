@@ -1,0 +1,15 @@
+/* 利用規約・プライバシーポリシー（単独で開いたとき用。アプリ内ではダイアログに本文だけ入れる） */
+body { margin: 0; font-family: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", sans-serif; color: #333; background: #f6faf8; }
+main.legal { max-width: 720px; margin: 0 auto; padding: 24px 18px 48px; background: #fff; }
+.legal h1 { font-size: 22px; margin: 0 0 4px; }
+.legal h2 { font-size: 16px; margin: 22px 0 6px; padding-left: 8px; border-left: 4px solid #00a86b; }
+.legal h3 { font-size: 14px; margin: 14px 0 4px; }
+.legal p, .legal li, .legal td, .legal th { font-size: 14px; line-height: 1.75; }
+.legal ol, .legal ul { padding-left: 1.4em; margin: 4px 0 8px; }
+.legal .ver { color: #666; font-size: 12px; margin: 0 0 12px; }
+.legal .easy { background: #f0faf5; border: 1px solid #cdeee0; border-radius: 10px; padding: 10px 14px; margin: 10px 0 16px; }
+.legal .easy h2 { border: 0; padding: 0; margin: 4px 0; }
+.legal table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; }
+.legal th, .legal td { border: 1px solid #e0e0e0; padding: 6px 8px; vertical-align: top; text-align: left; }
+.legal th { background: #f0faf5; white-space: nowrap; }
+.legal .end { text-align: right; color: #666; }

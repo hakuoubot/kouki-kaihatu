@@ -137,7 +137,7 @@ auth.post('/2fa/disable', staff.need('self'), wrap(async (req, res) => {
 admin.get('/dashboard', staff.need('dashboard'), wrap(async (req, res) => {
   const q1 = async (sql, p = []) => Number((await db.query(sql, p))[0][0].n);
   let here = 0, seated = 0;
-  for (const r of live.rooms.values()) for (const m of r.members.values()) { here++; if (m.seat != null) seated++; }
+  for (const r of live.rooms.values()) for (const m of r.members.values()) { if (m.bot) continue; here++; if (m.seat != null) seated++; }
   res.json({
     now: { here, seated },
     today: {
@@ -202,15 +202,19 @@ admin.post('/reports/:id', staff.need('moderation'), wrap(async (req, res) => {
 admin.get('/users', staff.need('moderation'), wrap(async (req, res) => {
   const q = String(req.query.q || '').trim().replace(/^@/, '');
   const filter = req.query.filter === 'suspended';
-  if (!q && !filter) return res.json({ users: [] });
+  const page = Math.max(0, Math.floor(Number(req.query.page)) || 0);
+  const PER = 50;
+  // なにも入れていないときは、新しく登録した人から順に全員（50人ずつ）
   const [rows] = await db.query(
     `SELECT u.user_id, u.username, u.nickname, u.grade, a.area_name, u.created_at, u.suspended_until, u.suspend_reason, u.is_deleted,
             (SELECT COUNT(DISTINCT r.reporter_user_id) FROM report_table r WHERE r.target_user_id = u.user_id) AS reporters,
             (SELECT MAX(s.started_at) FROM study_session_table s WHERE s.user_id = u.user_id) AS last_study
        FROM user_table u LEFT JOIN area_table a ON a.area_code = u.area_code
-      WHERE ${filter ? 'u.suspended_until > NOW()' : '(u.username = ? OR u.login_id = ? OR u.nickname = ?)'}
-      ORDER BY u.user_id DESC LIMIT 50`, filter ? [] : [q, q, q]);
-  res.json({ users: rows.map((u) => ({ userId: u.user_id, username: u.username, nickname: u.nickname, grade: u.grade, area: u.area_name,
+      WHERE ${filter ? 'u.suspended_until > NOW()' : q ? '(u.username = ? OR u.login_id = ? OR u.nickname = ?)' : 'TRUE'}
+      ORDER BY u.user_id DESC LIMIT ? OFFSET ?`, [...(filter || !q ? [] : [q, q, q]), PER + 1, page * PER]);
+  const more = rows.length > PER;
+  const [[{ n }]] = await db.query('SELECT COUNT(*) AS n FROM user_table');
+  res.json({ page, more, total: Number(n), users: rows.slice(0, PER).map((u) => ({ userId: u.user_id, username: u.username, nickname: u.nickname, grade: u.grade, area: u.area_name,
     createdAt: iso(u.created_at), suspendedUntil: u.suspended_until && new Date(u.suspended_until) > new Date() ? iso(u.suspended_until) : null,
     suspendReason: u.suspend_reason, deleted: !!u.is_deleted, reporters: Number(u.reporters), lastStudy: iso(u.last_study) })) });
 }));
@@ -278,6 +282,21 @@ admin.post('/rooms/:id/delete', staff.need('rooms'), wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// ---------- お試し用のボット（会津の部屋に今だけ出す。server/bots.js） ----------
+const bots = require('../bots');
+admin.get('/bots', staff.need('rooms'), wrap(async (req, res) => res.json(bots.status())));
+admin.post('/bots', staff.need('rooms'), wrap(async (req, res) => {
+  const b = req.body || {};
+  if (b.on === false) {
+    const st = bots.stop();
+    await staff.audit(req, 'bots.stop', { type: 'room' });
+    return res.json(st);
+  }
+  const st = await bots.start({ count: b.count, minutes: b.minutes });
+  await staff.audit(req, 'bots.start', { type: 'room', detail: `${st.bots.length}人・${st.until}まで` });
+  res.json(st);
+}));
+
 // ---------- スタッフ（オーナーだけ） ----------
 admin.get('/staff', staff.need('staff'), wrap(async (req, res) => {
   const [rows] = await db.query('SELECT * FROM staff_table ORDER BY is_active DESC, staff_id');
@@ -343,6 +362,19 @@ admin.get('/audit', staff.need('audit'), wrap(async (req, res) => {
       ${action ? 'WHERE a.action LIKE ?' : ''} ORDER BY a.audit_id DESC LIMIT 100 OFFSET ?`, action ? [action + '%', page * 100] : [page * 100]);
   res.json({ page, items: rows.map((a) => ({ at: iso(a.created_at), staff: a.display_name ? `${a.display_name}（${a.login_id}）` : null,
     action: a.action, target: a.target_type ? `${a.target_type} ${a.target_id ?? ''}`.trim() : null, detail: a.detail, ip: a.ip })) });
+}));
+
+// ジェムの購入（お問い合わせ「ジェムがふえない」などの確認用。テスト用の支払いだけ）
+admin.get('/purchases', staff.need('support'), wrap(async (req, res) => {
+  const q = String(req.query.q || '').trim().replace(/^@/, '');
+  const [rows] = await db.query(
+    `SELECT p.*, u.username, u.nickname FROM purchase_table p JOIN user_table u ON u.user_id = p.user_id
+      ${q ? 'WHERE u.username = ? OR u.login_id = ?' : ''} ORDER BY p.purchase_id DESC LIMIT 100`, q ? [q, q] : []);
+  const [[m]] = await db.query(
+    `SELECT COUNT(*) AS n, COALESCE(SUM(price_yen), 0) AS yen FROM purchase_table WHERE status = 1 AND purchased_at >= DATE_FORMAT(NOW(), '%Y-%m-01')`);
+  res.json({ mode: require('../gems').mode(), month: { count: Number(m.n), yen: Number(m.yen) },
+    items: rows.map((p) => ({ id: p.purchase_id, at: iso(p.purchased_at), user: `${p.nickname}（@${p.username}）`, gems: p.gem_amount,
+      yen: p.price_yen, store: p.store, ref: p.transaction_id, status: p.status })) });
 }));
 
 module.exports = { auth, admin };

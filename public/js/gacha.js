@@ -257,5 +257,5 @@ const Gacha = (function () {
   $('cl-to-gacha').onclick = open;
   $('cl-tabs').querySelectorAll('button').forEach((b) => (b.onclick = () => { cat = b.dataset.cat; renderCloset(); }));
 
-  return { open, openCloset };
+  return { open, openCloset, refresh };
 })();

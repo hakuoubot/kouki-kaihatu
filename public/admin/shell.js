@@ -8,6 +8,7 @@
     { href: '/admin/users.html', label: '利用者・利用停止', perm: 'moderation', icon: '☺' },
     { group: 'サポート' },
     { href: '/admin/contacts.html', label: 'お問い合わせ', perm: 'support', icon: '✉', badge: 'contacts' },
+    { href: '/admin/purchases.html', label: 'ジェムの購入', perm: 'support', icon: '◆' },
     { group: '運営' },
     { href: '/admin/rooms.html', label: '部屋', perm: 'rooms', icon: '▭' },
     { href: '/admin/notices.html', label: 'お知らせ', perm: 'notices', icon: '✎' },

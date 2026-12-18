@@ -22,10 +22,10 @@ let seatedAt = null, awayMs = 0, awaySince = null, timerId = null;
 
 // ---------- ログイン・新規登録 ----------
 $('to-signup').onclick = async (e) => {
-  e.preventDefault(); show('signup');
-  $('su-code').hidden = !(await api('/signup-config')).codeRequired;
+  e.preventDefault(); show('signup'); suStep(1);
+  $('su-code-f').hidden = !(await api('/signup-config')).codeRequired;
   const areas = await api('/areas');
-  $('su-area').innerHTML = '<option value="">住んでいる市町村</option>' +
+  $('su-area').innerHTML = '<option value="">えらんでください</option>' +
     areas.map((a) => `<option value="${esc(a.area_code)}">${esc(a.area_name)}</option>`).join('');
 };
 $('to-login').onclick = (e) => { e.preventDefault(); show('login'); };
@@ -63,14 +63,35 @@ async function openReset(token) {
 $('li-btn').onclick = async () => {
   try { await enter(await api('/login', { loginId: $('li-id').value, password: $('li-pw').value })); } catch (e) { toast(e.message); }
 };
+// 新規登録は2ステップ（1. アカウント → 2. プロフィール）。1の中身は「次へ」でサーバーに確かめてから進む
+function suStep(n) {
+  $('su-step1').hidden = n !== 1; $('su-step2').hidden = n !== 2;
+  $('su-st1').classList.toggle('on', n === 1); $('su-st2').classList.toggle('on', n === 2);
+  $('su-st1').classList.toggle('done', n === 2);
+  window.scrollTo(0, 0);
+  const first = n === 1 ? ($('su-code-f').hidden ? $('su-id') : $('su-code')) : $('su-user');
+  if (document.body.dataset.scr === 'signup') first.focus();
+}
+const suStep1 = () => ({ loginId: $('su-id').value, password: $('su-pw').value, email: $('su-mail').value, code: $('su-code').value });
+$('su-next').onclick = async () => {
+  $('su-next').disabled = true;
+  try { await api('/signup/check', suStep1()); suStep(2); } catch (e) { toast(e.message); } finally { $('su-next').disabled = false; }
+};
+$('su-back').onclick = () => suStep(1);
+// 1の入力欄でEnterを押したら「次へ」
+['su-code', 'su-id', 'su-pw', 'su-mail'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) $('su-next').click(); }));
 $('su-btn').onclick = async () => {
   try {
     await enter(await api('/signup', {
-      loginId: $('su-id').value, password: $('su-pw').value, email: $('su-mail').value, username: $('su-user').value,
+      ...suStep1(), username: $('su-user').value,
       nickname: $('su-nick').value, areaCode: $('su-area').value,
-      parentConsent: $('su-parent').checked, termsAgreed: $('su-terms').checked, code: $('su-code').value,
+      parentConsent: $('su-parent').checked, termsAgreed: $('su-terms').checked,
     }));
-  } catch (e) { toast(e.message); }
+  } catch (e) {
+    // 1のほうの入力が原因なら（合言葉・ログインIDがあとから使われた など）、1にもどす
+    if (/合言葉|ログインID|パスワード|メール/.test(e.message) && !/ユーザー名/.test(e.message)) suStep(1);
+    toast(e.message);
+  }
 };
 
 // 仮パスワードでログインしたら、先に新しいパスワードを決めてもらう（設定の「パスワードを変える」を使う）
@@ -100,6 +121,7 @@ async function enter(user) {
   if (!me.avatar) return openChara(true); // はじめての人は、先にキャラを作る（G15）
   drawMeFace();
   await openLobby();
+  if (window.Gems) Gems.returned(); // ジェムの支払い画面からもどってきたとき
 }
 
 // ---------- G15 キャラ作成 ----------
@@ -472,8 +494,13 @@ $('chat-open').onclick = () => { $('chat-min').onclick(); $('chat-in').focus(); 
 function openAct(userId, name) {
   actTarget = { userId, name }; $('act-name').textContent = name + 'さん'; $('act').hidden = false;
   $('act-quiz').hidden = roomAnon; // 全国（名前を出さない）の部屋では、人に申し込めない（CPUとはできる）
+  // お試し用のボット（運営が今だけ出している）には、スタンプだけ送れる
+  const bot = !!roomMembers.find((m) => m.userId === userId)?.bot;
+  $('act-bot').hidden = !bot;
+  $('act-quiz').hidden ||= bot; document.querySelector('#act .act-row').hidden = bot;
   // 友だち申請（全国の部屋ではできない）。いまの関係をサーバーに聞いてボタンを出す
   const fb = $('act-friend'); fb.hidden = true;
+  if (bot) return;
   socket.emit('friend_status', userId, (st) => {
     if (actTarget?.userId !== userId || st === 'unavailable') return;
     fb.hidden = false; fb.disabled = st === 'friend' || st === 'sent';
