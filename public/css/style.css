@@ -543,6 +543,25 @@ div.set-item { cursor: default; }
    スマホの見た目は変えない。ここから下は広い画面のときだけ効く
    ============================================================ */
 .room-side, .pc-nav, .chat-open { display: none; }
+/* スマホ（横幅 959px まで）：画面の下にタブ（ホーム・記録・友だち・ガチャ・きせかえ）。
+   左メニュー（#pc-nav）と同じボタンを使う。プロフィールは左上の自分の顔から開く */
+@media (max-width: 959px) {
+  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks],[data-scr=contact]) .pc-nav { display: grid; }
+  body:is([data-scr=lobby],[data-scr=profile],[data-scr=log],[data-scr=friends],[data-scr=gacha],[data-scr=closet],[data-scr=notice],[data-scr=settings],[data-scr=blocks],[data-scr=contact]) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .pc-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; grid-template-columns: repeat(5, 1fr); background: #fff; border-top: 1px solid var(--border);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); box-shadow: 0 -1px 6px rgba(0,0,0,.05); }
+  .pc-nav .pc-logo, .pc-nav [data-go=profile] { display: none; }
+  .pc-nav button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; border: 0; background: none;
+    color: #8A8A8A; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; padding: 4px 0; border-radius: 10px; }
+  .pc-nav .nav-ic { width: 28px; height: 28px; opacity: .55; filter: grayscale(.6); }
+  .pc-nav button[aria-current="page"] { color: var(--primary); }
+  .pc-nav button[aria-current="page"] .nav-ic { opacity: 1; filter: none; }
+  .pc-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .pc-nav .nbadge { top: 2px; right: calc(50% - 26px); }
+  /* 下のタブがあるので、ホームのボタンと「‹ 部屋一覧」は出さない */
+  #scr-lobby .me-nav, #pf-back, #lg-back, #fr-back, #ga-back, #cl-back { display: none; }
+  #scr-lobby .me-btn { cursor: pointer; }
+}
 @media (min-width: 960px) {
   .form-screen { max-width: 1040px; padding: 32px 32px 48px; }
   #scr-login, #scr-signup, #scr-forgot, #scr-reset { max-width: 480px; padding-top: 10vh; }

@@ -157,7 +157,7 @@ test('GEM-09 ガチャの画面の ＋ からジェムを買う（テスト用�
   await p.reload();
   await p.waitForSelector('#scr-lobby:not([hidden]), #scr-chara:not([hidden])');
   if (await visible(p, 'scr-chara')) { await p.click('#ch-save'); await p.waitForSelector('#scr-lobby:not([hidden])'); }
-  await p.click('#to-gacha');
+  await p.click('#pc-nav [data-go=gacha]'); // スマホは画面の下のタブから
   await p.waitForSelector('#scr-gacha:not([hidden])');
   const before = Number(await p.textContent('#ga-gem'));
   await p.click('#gm-buy');
@@ -169,4 +169,35 @@ test('GEM-09 ガチャの画面の ＋ からジェムを買う（テスト用�
   await p.click('#gm-pay-ok');
   await p.waitForSelector('#gm-dlg', { state: 'hidden' });
   await p.waitForFunction((n) => Number(document.getElementById('ga-gem').textContent) === n, before + 250);
+});
+
+test('NAV-01 スマホは画面の下のタブで画面を切りかえる。自分の顔からプロフィール。自習室の中ではタブを出さない', { skip }, async () => {
+  const c = await signup(ctx.base);
+  const p = await page();
+  await loginAs(p, c);
+  await p.reload();
+  await p.waitForSelector('#scr-lobby:not([hidden]), #scr-chara:not([hidden])');
+  if (await visible(p, 'scr-chara')) { await p.click('#ch-save'); await p.waitForSelector('#scr-lobby:not([hidden])'); }
+  assert.equal(await visible(p, 'pc-nav'), true);
+  assert.equal(await p.locator('#scr-lobby .me-nav').isVisible(), false); // ホームのボタンは出さない
+  assert.equal(await p.locator('#pc-nav [data-go=profile]').isVisible(), false); // タブは5つ
+  const current = () => p.getAttribute('#pc-nav [aria-current=page]', 'data-go');
+  for (const [go, scr] of [['log', 'scr-log'], ['friends', 'scr-friends'], ['gacha', 'scr-gacha'], ['closet', 'scr-closet'], ['lobby', 'scr-lobby']]) {
+    await p.click(`#pc-nav [data-go=${go}]`);
+    await p.waitForSelector(`#${scr}:not([hidden])`);
+    assert.equal(await current(), go);
+  }
+  await p.click('#scr-lobby .me-btn');
+  await p.waitForSelector('#scr-profile:not([hidden])');
+  assert.equal(await current(), 'lobby');
+  await p.evaluate(() => openRoom(1, '会津地域の部屋', 'aizu', null));
+  await p.waitForSelector('#scr-room:not([hidden])');
+  assert.equal(await visible(p, 'pc-nav'), false);
+  // パソコンは今までどおり左のメニュー（プロフィールもある）
+  const w = await page({ width: 1280, height: 800 });
+  await loginAs(w, c);
+  await w.reload();
+  await w.waitForSelector('#scr-lobby:not([hidden])');
+  assert.equal(await w.locator('#pc-nav [data-go=profile]').isVisible(), true);
+  assert.deepEqual([...p.errors, ...w.errors], []);
 });
