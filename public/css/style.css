@@ -184,7 +184,9 @@ input, select { padding: 10px; border: 1px solid var(--border); border-radius: 8
 .lg-list span { color: var(--sub); }
 .lg-list b { white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* G10 友だち */
-.me-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.me-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.me-nav .btn { grid-column: span 2; }
+.me-nav .btn:nth-child(n+4) { grid-column: span 3; } /* 下の段の2つは横いっぱい */
 .me-nav .btn { position: relative; font-size: 14px; padding: 10px 4px; }
 .nbadge { position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; line-height: 20px; }
 /* お知らせ（ロビー右上のボタン・一覧・くわしく・ポップアップ） */
