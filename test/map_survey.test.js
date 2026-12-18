@@ -166,3 +166,112 @@ test('SURV-04/05 「なぜ家で？」の答えは町ごとに数え、5件未�
   assert.equal(nishi.counts[3], 5); // 4番目の選択肢「施設が閉まってる」
   assert.deepEqual(bandai, { total: null, counts: null });
 });
+
+test('MAP-09 自習場所が閉まってから21時までに勉強した人を町ごとに数える。5人未満の町は「その他の町（合計）」にまとめる', async () => {
+  const day = '2026-11-10';
+  const mk = async (area, n, time) => {
+    for (let i = 0; i < n; i++) await addSession((await signup(ctx.base, { areaCode: area })).user.userId, 30, `'${day} ${time}'`);
+  };
+  await mk(MINAMIAIZU, 5, '18:30:00'); // 南会津町（図書館は18時に閉まる）: 18時半からの5人は数える
+  await mk(MINAMIAIZU, 1, '21:30:00'); //   21時半からの1人は数えない
+  await mk('07421', 5, '19:00:00'); // 会津坂下町（公民館は21時まで開いている）: 数えない
+  await mk('07367', 3, '18:30:00'); // 只見町3人・下郷町2人（どちらも5人未満で、町ごとには出ない）
+  await mk('07362', 2, '18:30:00');
+  const sum = (await staff.get(`/api/admin/summary?from=${day}&to=${day}`)).body;
+  const mn = sum.areas.find((a) => a.code === MINAMIAIZU), sk = sum.areas.find((a) => a.code === '07421');
+  assert.equal(mn.people, 6);
+  assert.equal(mn.night, 5);
+  assert.equal(sk.nightNa, true);
+  assert.equal(sk.night, null);
+  assert.equal(sum.areas.find((a) => a.code === '07367').open, false);
+  assert.equal(sum.rest.study.people, 5); // 只見3人＋下郷2人
+  assert.equal(sum.rest.night, 5);
+  assert.ok(sum.rest.names.includes('只見町') && sum.rest.names.includes('下郷町'));
+  assert.equal(sum.total.night, 10); // 南会津5人＋只見・下郷5人（坂下は数えない）
+});
+
+test('SURV-06 週1回の質問に同じ人が何回も答えても、答えた人が5人未満の町は出さない（合わせて5人以上なら「その他の町」に出る）。市の小・中学生の数字がつく', async () => {
+  const days = ['2026-11-02', '2026-11-09', '2026-11-16'];
+  const put = async (p, area, d) => ctx.db.query(
+    `INSERT INTO survey_answer_table (user_id, area_code, question_no, answer_no, answered_at) VALUES (?, ?, 1, 2, '${d} 20:00:00')`, [p.user.userId, area]);
+  for (let i = 0; i < 2; i++) { // 猪苗代町の2人が3週つづけて答える（6件・2人）
+    const p = await signup(ctx.base, { areaCode: '07408' });
+    for (const d of days) await put(p, '07408', d);
+  }
+  for (let i = 0; i < 3; i++) await put(await signup(ctx.base, { areaCode: '07407' }), '07407', days[0]); // 磐梯町の3人
+  const sum = (await staff.get(`/api/admin/summary?from=${days[0]}&to=${days[2]}`)).body;
+  assert.deepEqual(sum.areas.find((a) => a.code === '07408').survey[1].all, { total: null, counts: null });
+  assert.deepEqual(sum.areas.find((a) => a.code === '07407').survey[1].all, { total: null, counts: null });
+  const rest = sum.rest.survey[1].all; // 2人＋3人 = 5人・9件
+  assert.equal(rest.total, 9);
+  assert.equal(rest.counts[1], 9);
+  assert.equal(sum.total.survey[1].all.total, 9);
+  assert.equal(sum.total.answered, 5); // どれかの質問に答えた人
+  assert.equal(sum.areas.find((a) => a.code === '07408').answered, null); // 2人だけの町は出さない
+  // 市の小・中学生アンケートと同じ質問には、くらべる数字がつく（選択肢と同じ数）
+  for (const no of [4, 5, 8]) {
+    const q = sum.questions.find((x) => x.no === no);
+    assert.equal(q.ref.counts.length, q.options.length);
+  }
+});
+
+test('SURV-07 答えは学生の種類（中学生・高校生・大学生など）ごとにも分けて返す。5人未満の種類は出さない', async () => {
+  const day = '2026-10-05';
+  const put = async (grade, n, answerNo) => {
+    for (let i = 0; i < n; i++) {
+      const p = await signup(ctx.base, { areaCode: '07202', grade });
+      await ctx.db.query(`INSERT INTO survey_answer_table (user_id, area_code, question_no, answer_no, answered_at) VALUES (?, '07202', 5, ?, '${day} 20:00:00')`,
+        [p.user.userId, answerNo]);
+    }
+  };
+  await put(12, 5, 3); // 中学2年の5人:「離れたら、戻ることは考えていない」
+  await put(2, 5, 1); // 高校2年の5人:「これからも暮らし続けたい」
+  await put(21, 2, 2); // 大学1年の2人だけ
+  const sum = (await staff.get(`/api/admin/summary?from=${day}&to=${day}`)).body;
+  assert.equal(sum.grades.jh, '中学生');
+  assert.equal(sum.grades.hs, '高校生');
+  const g = sum.total.survey[5].grades;
+  assert.equal(g.jh.counts[2], 5);
+  assert.equal(g.hs.counts[0], 5);
+  assert.deepEqual(g.un, { total: null, counts: null });
+  assert.equal(sum.total.survey[5].all.total, 12);
+});
+
+test('SURV-08 幸せ度は、会津地域全体だけ学生の種類で分ける（町ごとには分けない）', async () => {
+  const day = '2026-10-06';
+  for (let i = 0; i < 5; i++) {
+    const p = await signup(ctx.base, { areaCode: '07202', grade: 11 });
+    await ctx.db.query(`INSERT INTO survey_answer_table (user_id, area_code, question_no, answer_no, answered_at) VALUES (?, '07202', 8, 9, '${day} 20:00:00')`, [p.user.userId]);
+  }
+  const sum = (await staff.get(`/api/admin/summary?from=${day}&to=${day}`)).body;
+  assert.equal(sum.total.survey[8].grades.jh.counts[8], 5);
+  assert.deepEqual(sum.total.survey[8].grades.hs, { total: null, counts: null });
+  const town = sum.areas.find((a) => a.code === '07202');
+  assert.equal(town.survey[8].all.total, 5);
+  assert.equal(town.survey[8].grades, null);
+});
+
+test('MAP-10 平日1日あたりの勉強時間を、全国学力・学習状況調査と同じ区切りで人数に分ける。週ごとの「2時間以上」の割合は5人未満の週を出さない', async () => {
+  const at = async (userId, minutes, start) => ctx.db.query(
+    `INSERT INTO study_session_table (user_id, room_id, seat_no, started_at, ended_at, study_minutes, tickets_earned, is_shared)
+     VALUES (?, 1, 0, ?, ? + INTERVAL ? MINUTE, ?, 0, 0)`, [userId, start, start, minutes, minutes]);
+  const jh = [];
+  for (let i = 0; i < 6; i++) jh.push((await signup(ctx.base, { areaCode: '07202', grade: 11 })).user.userId);
+  // 2026-09-14 は月曜。3人は平日に1日2時間以上（平均140分）、2人は平均50分、1人は土曜だけ
+  for (const id of jh.slice(0, 3)) { await at(id, 150, '2026-09-14 19:00:00'); await at(id, 100, '2026-09-15 19:00:00'); await at(id, 30, '2026-09-15 21:00:00'); }
+  for (const id of jh.slice(3, 5)) { await at(id, 60, '2026-09-14 19:00:00'); await at(id, 40, '2026-09-16 19:00:00'); }
+  await at(jh[5], 200, '2026-09-19 10:00:00');
+  // 次の週は2人だけ（5人未満なので、その週の割合は出さない）
+  for (const id of jh.slice(0, 2)) await at(id, 130, '2026-09-22 19:00:00');
+  // 期間は土曜（9/12）から。土日しかない週（9/7の週）は、週ごとの変化に入れない
+  const sum = (await staff.get('/api/admin/summary?from=2026-09-12&to=2026-09-27')).body;
+  assert.deepEqual(sum.dayBins, ['30分未満', '30分〜1時間', '1〜2時間', '2〜3時間', '3時間以上']);
+  assert.deepEqual(sum.trend, { unit: 'week', buckets: ['2026-09-14', '2026-09-21'] });
+  const g = sum.total.study.grades.jh;
+  assert.equal(g.people, 6); // 土曜だけの人も「勉強した人」には入る
+  assert.deepEqual(g.day, { people: 5, counts: [0, 2, 0, 3, 0], longPct: 60 }); // 平日の数字には入らない
+  assert.deepEqual(g.trend, [60, null]);
+  assert.equal(sum.total.study.grades.hs, null);
+  const csv = (await staff.get('/api/admin/study.csv?from=2026-09-14&to=2026-09-27')).text;
+  assert.match(csv, /平日1日あたり2時間以上の人の割合/);
+});

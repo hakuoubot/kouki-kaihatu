@@ -178,3 +178,13 @@ body.admin { background: #F7FAF8; }
 .rp-chat p.tg { background: #FDECEA; border-radius: 4px; }
 .us-head { font-size: 15px; margin: 4px 0 8px; color: var(--sub); }
 #us-more { display: block; margin: 12px auto; }
+
+/* 管理画面を印刷するとき（左のメニューやボタンは出さない・色はそのまま） */
+@media print {
+  .con-side, .con-burger, .toast, .adm-range, .adm-quick { display: none !important; }
+  .con { display: block; }
+  body.admin { background: #fff; }
+  body.admin * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tbl-wrap, .heat-wrap { overflow: visible; }
+  .adm-card { break-inside: avoid; }
+}

@@ -25,6 +25,7 @@
     if (!r.ok) return toast(j.error || '読みこめませんでした');
     data = j;
     $('csv-stat').href = '/api/admin/area_stat.csv?' + q();
+    $('to-report').href = '/admin/report.html?' + q();
     $('csv-survey').href = '/api/admin/survey.csv?' + q();
     $('csv-study').href = '/api/admin/study.csv?' + q();
     if (!data.questions.some((x) => String(x.no) === qNo)) qNo = String(data.questions[0].no);
@@ -47,7 +48,7 @@
       tile('数字を出していない町', num(hidden), '', `勉強した人が${data.minPeople}人未満`);
   }
 
-  // 家での勉強時間（町×学年）
+  // 家での勉強時間（町×学生の種類）
   function renderStudy() {
     const G = Object.entries(data.grades);
     const cellOf = (v) => (v ? `${hm(v.perWeek)}` : '<span class="hide">—</span>');
@@ -119,10 +120,10 @@
     const FREQ = { week: '週1回', month: '月1回', term: '学期ごと（4月・9月・1月）' };
     $('q-note').textContent = `テーマ：${Q.theme}　聞く間隔：${FREQ[Q.freq] || ''}${Q.compare ? '　' + Q.compare + '（小中学生とくらべられます）' : ''}`;
     if (!Q.byGrade) grade = 'all';
-    const gs = [['all', '全学年'], ...Object.entries(data.grades)];
+    const gs = [['all', '全体'], ...Object.entries(data.grades)];
     $('g-tabs').innerHTML = Q.byGrade
       ? gs.map(([g, l]) => `<button type="button" role="tab" data-g="${g}" aria-selected="${g === grade}">${l}</button>`).join('')
-      : '<span class="small">この質問は学年で分けません</span>';
+      : '<span class="small">この質問は学生の種類で分けません</span>';
   }
   function renderSurvey() {
     const Q = data.questions.find((x) => String(x.no) === qNo);

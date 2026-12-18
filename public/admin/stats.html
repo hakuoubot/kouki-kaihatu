@@ -28,6 +28,7 @@
           <button type="button" data-days="30">直近30日</button>
         </span>
         <button type="submit" class="btn">表示</button>
+        <a id="to-report" class="btn ghost-s" href="/admin/report.html">PDFにする（市や町に渡すレポート）</a>
         <button type="button" id="rebuild" class="btn ghost-s">集計を作りなおす</button>
       </form>
 
@@ -35,20 +36,20 @@
 
       <section class="adm-card">
         <div class="adm-card-head">
-          <h2>高校生の声（ワンタップ調査）</h2>
-          <a id="csv-survey" class="btn sub small-btn" download>CSV（町×学年×質問×答え）</a>
+          <h2>学生の声（ワンタップ調査）</h2>
+          <a id="csv-survey" class="btn sub small-btn" download>CSV（町×学生の種類×質問×答え）</a>
         </div>
-        <p class="small">市や町がほしい順にならべています。A1 地元への気持ち、A2 進路、A4 夜の居場所、B 幸せ度と相談。幸せ度と相談は、人数が少ない町で推測されないように学年では分けません。</p>
+        <p class="small">市や町がほしい順にならべています。A1 地元への気持ち、A2 進路、A4 夜の居場所、B 幸せ度と相談。幸せ度と相談は、人数が少ない町で推測されないように学生の種類では分けません。</p>
         <div class="adm-q-tabs" id="q-tabs" role="tablist"></div>
         <p class="small" id="q-note"></p>
-        <div class="adm-q-tabs" id="g-tabs" role="tablist" aria-label="学年"></div>
+        <div class="adm-q-tabs" id="g-tabs" role="tablist" aria-label="学生の種類"></div>
         <div class="tbl-wrap"><table id="t-survey" class="adm-table"></table></div>
       </section>
 
       <section class="adm-card">
         <div class="adm-card-head">
           <h2>家での勉強時間（A3）</h2>
-          <a id="csv-study" class="btn sub small-btn" download>CSV（町×学年）</a>
+          <a id="csv-study" class="btn sub small-btn" download>CSV（町×学生の種類）</a>
         </div>
         <p class="small">アプリで実際に勉強した時間です（座って画面を開いていた時間だけ）。「週3日以上」は、期間中に平均して週3日以上勉強した人の割合で、家で勉強する習慣があるかの目安です。</p>
         <div class="tbl-wrap"><table id="t-study" class="adm-table"></table></div>
