@@ -559,8 +559,15 @@ window.PcNav = (() => {
     const sync = () => { nb.hidden = src.hidden; nb.textContent = src.textContent; };
     new MutationObserver(sync).observe(src, { attributes: true, childList: true, characterData: true, subtree: true }); sync();
   });
-  return { mark(id) { const k = PARENT[id] || id; btns.forEach((b) => (b.dataset.go === k ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); } };
+  return { mark(id) { let k = PARENT[id] || id;
+    if (k === 'profile' && !window.matchMedia('(min-width: 960px)').matches) k = 'lobby'; // スマホのタブにはプロフィールがないので、ホームを光らせる
+    btns.forEach((b) => (b.dataset.go === k ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); } };
 })();
+// スマホでは下のタブにプロフィールがないので、左上の自分の顔と名前を押すとプロフィールを開く
+{ const mb = document.querySelector('#scr-lobby .me-btn');
+  mb.setAttribute('role', 'button'); mb.tabIndex = 0; mb.setAttribute('aria-label', 'プロフィールを開く');
+  mb.onclick = () => $('to-profile').onclick();
+  mb.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); mb.onclick(); } }; }
 // 自習室の右に「いまいる人」とチャットを出す。スマホでは今までどおり下にチャット
 const wide = window.matchMedia('(min-width: 960px)');
 function placeChat() {
