@@ -3,6 +3,8 @@
 //  go(t)  … その画面を出す（t.page = Playwright のページ、t.app = アプリ、t.admin = 管理画面）
 //  parts  … [CSSセレクタ, 'コントロール名称（ID）', '処理概要']。セレクタの場所に赤い番号をつけて写真をとる（null なら番号なし）
 //  h      … 写真の高さ（CSS px、初期値 844）。縦に長い画面だけ大きくする
+//  w      … 写真の幅（CSS px、初期値 390 = スマホ）。管理画面はパソコンの幅（1024）
+//  made   … シートの作成日（なければ、前からあるシートの作成日か、作った日）
 // 動かし方は tools/screen_doc/README.md
 const open = (id) => `document.getElementById('${id}').hidden = false`;
 
@@ -21,6 +23,7 @@ module.exports = [
     id: 'G01', name: 'ログイン', kind: '画面', from: 'アプリを開いたとき / G18 ログアウト', to: 'G02, G14, G26, G28', tables: 'user_table',
     go: async (t) => { await t.page.goto(t.base); await t.page.waitForSelector('#scr-login:not([hidden])'); },
     parts: [
+      ['#scr-login h1.brand', 'ロゴ（imgLogo）', 'ホームの左メニューと同じ StudyNest のロゴ（public/img/logo.svg）。新規登録・忘れたときの画面の上も同じ。'],
       ['#li-id', 'ログインID（txtLoginId）', 'ログインIDを入力する。ほかの人には見えない。'],
       ['#li-pw', 'パスワード（txtPassword）', 'パスワードを入力する。●で表示する。'],
       ['#li-btn', 'ログインボタン（btnLogin）', 'user_table の login_id と password_hash（bcrypt）を照合する。合えば G02 ホームへ。5回まちがえると15分ロック。利用停止中の人は理由を出して入れない。運営が出した仮パスワードのときは G19 で新しいパスワードにさせる。'],
@@ -31,7 +34,7 @@ module.exports = [
   },
   {
     id: 'G02', name: 'ホーム', kind: '画面', from: 'ログイン後 / もどるボタン', to: 'G03, G04, G05, G06, G09, G10, G11, G13, G24, G33', tables: 'study_session_table, wallet_table, room_table, room_member_table, notice_table',
-    h: 1250,
+    h: 960,
     go: async (t) => { await t.app('lobby'); await t.page.waitForSelector('#room-list li'); },
     parts: [
       ['.me-btn', '自分のなまえ（lblMe）', '自分のキャラの顔と、なまえを出す。'],
@@ -45,9 +48,9 @@ module.exports = [
       ['#ha-canvas', '自分のアバター（cnvAvatar）', '自分のキャラを大きく出す。タップすると手をふる。'],
       ['#ev-card', '21時のみんなで勉強タイム（btnEvent）', '21時〜22時のあいだだけ出す。押すと入れる部屋をえらぶ。'],
       ['#open-create', '部屋を作るボタン（btnCreate）', 'G05 部屋を作るへ。'],
-      ['#open-code', 'ルームコードで入るボタン（btnCode）', 'G33 ルームコードで入るへ。'],
+      ['#open-code', 'ルームIDで入るボタン（btnCode）', 'G33 ルームIDで入るへ。'],
       ['#open-find', '部屋をさがすボタン（btnFind）', 'G04 部屋をさがすへ。'],
-      ['#room-list li.rl-card, #room-list li:not(.rl-head)', '部屋の一覧（lstRooms）', '参加中の部屋・みんなの部屋を出す。人数と勉強中の席。押すと G06 自習室に入る。room_table・room_member_table。'],
+      ['#room-list li.rl-card, #room-list li:not(.rl-head)', '部屋の一覧（lstRooms）', '公式の部屋（会津地域・全国）と参加中の部屋。人数・勉強中の席・ルームIDを出す。自分で作った部屋は、だれもいないときに消せる。押すと G06 自習室に入る。room_table・room_member_table。'],
     ],
   },
   {
@@ -72,35 +75,35 @@ module.exports = [
       await t.page.click('#find-form button[type=submit]'); await t.page.waitForTimeout(500); },
     parts: [
       ['#find-cat', 'カテゴリ（selCategory）', 'さがす部屋のカテゴリ（受験・定期テスト など）をえらぶ。'],
-      ['#find-form .find-go', '検索ボタン（btnSearch）', '「みんな」に公開している部屋を、えらんだカテゴリでさがす。room_table。'],
+      ['#find-form .find-go', '検索ボタン（btnSearch）', '公開範囲が「だれでも」の部屋を、えらんだカテゴリでさがす（プライベートの部屋は出ない）。room_table。'],
       ['#find-list', '見つかった部屋（lstFound）', '部屋の名前・説明・勉強中の席。押すと G06 に入る。'],
       ['#find-close', 'とじるボタン（btnClose）', 'G02 にもどる。'],
     ],
   },
   {
-    id: 'G05', name: '部屋を作る', kind: 'ダイアログ', from: 'G02 部屋を作る', to: 'G02, G06', tables: 'room_table, room_member_table',
+    id: 'G05', name: '部屋を作る', kind: 'ダイアログ', from: 'G02 部屋を作る', to: 'G06, G40', tables: 'room_table, room_member_table',
     go: async (t) => { await t.app('lobby'); await t.page.click('#open-create'); await t.page.waitForSelector('#create:not([hidden])'); await t.page.fill('#cr-name', '数学やる部屋'); },
     parts: [
       ['#cr-name', '部屋の名前（txtName）', '16文字まで。NGワード・連絡先は使えない。'],
       ['#cr-desc', 'ひとこと説明（txtDesc）', '40文字まで。なくてもよい。'],
       ['#cr-cat', 'カテゴリ（selCategory）', '受験・定期テスト などからえらぶ。'],
-      ['.cr-vis', 'だれが入れる？（rdoVisibility）', 'みんな / ルームコードを知っている人だけ / 友だちだけ。ルームコードのときは6けたのコードを作って出す。'],
-      ['#create-form button[type=submit]', '作るボタン（btnCreate）', 'room_table に登録し、作った人を room_member_table に入れる。1人10部屋まで。'],
+      ['.cr-vis', '公開範囲（rdoVisibility）', 'だれでも（「部屋をさがす」に出る）/ プライベート（ルームIDを知っている人だけ）。どちらの部屋にもルームID（6けた）がつく。'],
+      ['#create-form button[type=submit]', '作るボタン（btnCreate）', 'room_table に登録し、作った人を room_member_table に入れる。だれでもの部屋はそのまま G06 に入る。プライベートの部屋は G40 でルームIDを見せる。作れるのは1人3部屋まで。'],
       ['#cr-cancel', 'やめるボタン（btnCancel）', 'G02 にもどる。'],
     ],
   },
   {
-    id: 'G06', name: '自習室（部屋の中）', kind: '画面', from: 'G02, G04, G05, G33', to: 'G02, G07, G08, G16, G31, G32', tables: 'study_session_table, chat_message_table, stamp_table, room_member_table, wallet_table',
+    id: 'G06', name: '自習室（部屋の中）', kind: '画面', from: 'G02, G04, G05, G33, G40, G43', to: 'G02, G07, G08, G16, G31, G32', tables: 'study_session_table, chat_message_table, stamp_table, room_member_table, wallet_table',
     go: async (t) => { await t.room(); await t.page.evaluate(() => socket.emit('sit', 2)); await t.page.waitForSelector('#timer-box:not([hidden])');
       await t.page.evaluate(() => socket.emit('chat', 'がんばろう！')); await t.page.waitForTimeout(800); },
     parts: [
       ['#back-lobby', '退出ボタン（btnExit）', '部屋を出て G02 にもどる。座っているときは先に記録を保存する。'],
       ['#room-switch', '部屋一覧ボタン（btnSwitch）', 'G32 部屋をうつるへ。'],
-      ['#room-title', '部屋の名前（lblRoom）', 'いま入っている部屋の名前。'],
+      ['#room-title', '部屋の名前・ルームID（btnRoomId）', 'いま入っている部屋の名前とルームID（6けた）。押すとルームIDをコピーする。'],
       ['#room-count', '人数（lblCount）', '部屋にいる人数と勉強中の人数。30人をこえると号室に分かれ、同じ号室の人数を出す（号室の番号は出さない）。'],
       ['#room-menu-btn', 'メニューボタン（btnMenu）', 'G31 自習室のメニュー（パズル・クイズ）へ。'],
-      ['#room-canvas', '部屋の画面（cnvRoom）', '部屋とアバターを描く。床をタップで歩く。光っているイスで座るとタイマーが動く。人をタップすると G07。はじめての人には「光っているイスをタップして座ろう」を出す（一度座ったら出さない）。'],
-      ['#chat-open', 'チャットを開く（btnChatOpen）', 'スマホでチャットとメンバーの一覧を開く。'],
+      ['#room-canvas', '部屋の画面（cnvRoom）', '部屋とアバターを描く。床をタップで歩く。光っているイスで座るとタイマーが動く。人をタップすると G07。はじめての人には「光っているイスをタップして座ろう」を出す（一度座ったら出さない）。運営がお試し用のボットを出しているときは、ボットも座って勉強している（記録・集計には入らない）。'],
+      ['#chat', 'チャット（pnlChat）', '40文字まで。電話番号・SNSのID・NGワードは ＊＊＊ にかえて送る。chat_message_table（1年で消す）。「−」でたたむと、右はしの「‹」で開ける。'],
       ['#timer', '勉強時間（lblTimer）', '座ってからの時間。画面を閉じているあいだは止まる。'],
       ['#timer-sub', '次のチケットまで（lblNext）', '30分ごとにチケット1枚。あと何分かを出す。'],
       ['#stand-btn', '立ち上がるボタン（btnStand）', '勉強をおえて study_session_table に保存し、G16 勉強おわりの結果へ。'],
@@ -145,7 +148,7 @@ module.exports = [
     ],
   },
   {
-    id: 'G10', name: '友だち', kind: '画面', from: 'G02 友だち', to: 'G02, G06', tables: 'friend_table, user_table, study_session_table',
+    id: 'G10', name: '友だち', kind: '画面', from: 'G02 友だち', to: 'G02, G06, G42', tables: 'friend_table, user_table, study_session_table',
     h: 1100,
     go: async (t) => { await t.app('lobby'); await t.page.click('#to-friends'); await t.page.waitForSelector('#fr-list > *'); },
     parts: [
@@ -155,7 +158,7 @@ module.exports = [
       ['#fr-q', 'ユーザー名で探す（txtSearch）', '@ユーザー名をぜんぶ入れて探す（名前の一部では探せない）。'],
       ['#fr-incoming', '届いた申請（lstIncoming）', '承認 / 削除。friend_table。'],
       ['#fr-suggest', '知り合いかもしれない人（lstSuggest）', 'この2週間に、地域の部屋で同じ時間に勉強した人。'],
-      ['#fr-list', '友だちリスト（lstFriends）', 'いまどこで勉強しているか。さそう（部屋にさそう）・解除。'],
+      ['#fr-list', '友だちリスト（lstFriends）', 'いまどこで勉強しているか。さそう（G42。相手がアプリを開いているときだけ）・解除。'],
     ],
   },
   {
@@ -186,17 +189,20 @@ module.exports = [
       ['#ch-canvas', 'プレビュー（cnvPreview）', 'えらんだキャラを出す。タップすると手をふる。'],
       ['#ch-presets', 'おまかせ（btnPreset）', 'おまかせで、かみ・かお・ふくをランダムに作る。'],
       ['#ch-tabs', '部位のタブ（tabParts）', 'かみ・目・口・はだ・服 などを切りかえる。'],
-      ['#ch-opts', 'えらぶもの（lstOptions）', 'かたち と 色 をえらぶ。'],
+      ['#ch-opts', 'えらぶもの（lstOptions）', 'かたち と 色 をえらぶ。かみは15種類（12/18 にナチュラルショート・ウルフを足した）。avatar_table の hair_style。'],
       ['#ch-save', '決定ボタン（btnSave）', 'avatar_table を更新する。'],
       ['#ch-cancel', '変えずにもどる（btnCancel）', 'G11 にもどる。'],
     ],
   },
   {
     id: 'G13', name: 'きせかえ', kind: '画面', from: 'G02 きせかえ', to: 'G02, G09', tables: 'user_skin_table, skin_table, avatar_table',
-    h: 1250,
-    go: async (t) => { await t.app('lobby'); await t.page.click('#to-closet'); await t.page.waitForSelector('#cl-grid > *'); await t.page.waitForTimeout(800); },
+    h: 980,
+    go: async (t) => { await t.app('lobby'); await t.page.click('#to-closet'); await t.page.waitForSelector('#cl-grid > *'); await t.page.waitForTimeout(800);
+      // 持っているきせかえを1つ着て、ひとことを出す（写真をとるまで出しておく）
+      await t.page.locator('#cl-grid > button:not([disabled])').first().click();
+      await t.page.evaluate(() => { const el = document.getElementById('cl-say'); new MutationObserver(() => { if (el.hidden && el.textContent) el.hidden = false; }).observe(el, { attributes: true }); }); },
     parts: [
-      ['#cl-av', 'プレビュー（cnvAvatar）', 'いま着ているものを着たキャラ。'],
+      ['#cl-av', 'プレビュー（cnvAvatar）', 'いま着ているものを着たキャラ。まばたき・呼吸で少し動き、目はマウス・指のほうを見る。着がえると「やったー！」「にあうかな？」などのひとことと、表情・動き（はねる・首をかしげる）を出す。'],
       ['#cl-count', '持っている数（lblCount）', '持っているきせかえの数。'],
       ['#cl-tabs', 'ふく / こもの（tabCategory）', '種類を切りかえる。'],
       ['#cl-grid', 'きせかえの一覧（lstSkins）', 'タップで着る・もう一度でぬぐ。user_skin_table の is_equipped。持っていないものは「？」で、レア度だけ出す。'],
@@ -204,24 +210,35 @@ module.exports = [
     ],
   },
   {
-    id: 'G14', name: '新規登録', kind: '画面', from: 'G01 新規登録', to: 'G15', tables: 'user_table, area_table, wallet_table',
-    h: 1150,
-    go: async (t) => { await t.page.goto(t.base); await t.page.click('#to-signup'); await t.page.waitForSelector('#scr-signup:not([hidden])'); },
+    id: 'G14', name: '新規登録（アカウント）', kind: '画面', from: 'G01 新規登録', to: 'G01, G37', tables: 'user_table',
+    go: async (t) => { await t.page.route('**/api/signup-config', (r) => r.fulfill({ json: { codeRequired: true } })); // 合言葉があるとき
+      await t.page.goto(t.base); await t.page.click('#to-signup'); await t.page.waitForSelector('#scr-signup:not([hidden])'); },
     parts: [
+      ['#scr-signup .su-steps', 'ステップ（lblStep）', '1. アカウント → 2. プロフィール の2つに分けて入れる。いまどちらかを出す。※必須 の項目は必ず入れる。'],
       ['#su-code', '合言葉（txtCode）', '招待してくれた人に聞く。環境変数 SIGNUP_CODE があるときだけ出す。'],
       ['#su-id', 'ログインID（txtLoginId）', 'ほかの人には見えない。重複不可。'],
       ['#su-pw', 'パスワード（txtPassword）', '8文字以上・英字と数字をまぜる。bcrypt で保存。'],
       ['#su-mail', 'メールアドレス（txtMail）', 'なくてもよい。保護者のものでもよい。忘れたときとお問い合わせの返事に使う。'],
+      ['#su-next', '次へボタン（btnNext）', '合言葉・ログインID（使われていないか）・パスワードを確かめて、G37 新規登録（プロフィール）へ。ここではまだ登録しない。'],
+    ],
+  },
+  {
+    id: 'G37', name: '新規登録（プロフィール）', kind: '画面', from: 'G14 次へ', to: 'G14, G15, G41', tables: 'user_table, area_table, wallet_table',
+    made: '2026/12/18',
+    go: async (t) => { await t.page.goto(t.base); await t.page.click('#to-signup'); await t.page.waitForSelector('#scr-signup:not([hidden])');
+      await t.page.fill('#su-id', 'aoi_2026'); await t.page.fill('#su-pw', 'study2026a'); await t.page.click('#su-next'); await t.page.waitForSelector('#su-step2:not([hidden])'); },
+    parts: [
       ['#su-user', 'ユーザー名（txtUsername）', '半角4〜15文字。友だち申請に使う。'],
       ['#su-nick', 'なまえ（txtNickname）', '8文字まで・本名はNG。'],
       ['#su-area', '住んでいる市町村（selArea）', 'area_table からえらぶ。'],
       ['#su-parent', '保護者の同意（chkParent）', 'チェックしないと登録できない。'],
-      ['#su-terms', '規約に同意（chkTerms）', '利用規約・プライバシーポリシーへの同意。版と日時を user_table に残す。'],
+      ['#su-terms', '規約に同意（chkTerms）', '利用規約・プライバシーポリシーへの同意。文字を押すと G41 で本文を出す。版（いまは 2026-12）と日時を user_table に残す。'],
       ['#su-btn', '登録するボタン（btnSignup）', 'user_table・wallet_table に入れて、G15 最初のキャラ作成へ。'],
+      ['#su-back', 'もどる（btnBack）', 'G14 にもどる（入れたものは消えない）。'],
     ],
   },
   {
-    id: 'G15', name: '最初のキャラ作成', kind: '画面', from: 'G14 登録する', to: 'G02', tables: 'avatar_table',
+    id: 'G15', name: '最初のキャラ作成', kind: '画面', from: 'G37 登録する', to: 'G02', tables: 'avatar_table',
     h: 1000,
     go: async (t) => { await t.app('chara-first'); await t.page.waitForSelector('#scr-chara:not([hidden])'); },
     parts: [
@@ -247,18 +264,19 @@ module.exports = [
   },
   {
     id: 'G17', name: '通報する', kind: 'ダイアログ', from: 'G07 通報', to: 'G06', tables: 'report_table, block_table',
-    go: async (t) => { await t.room(); await t.page.evaluate((u) => openAct(u.id, u.name), t.data.friend); await t.page.click('#act-report'); await t.page.waitForSelector('#report:not([hidden])'); },
+    go: async (t) => { await t.room(); await t.page.evaluate((u) => openAct(u.id, u.name), t.data.friend); await t.page.click('#act-report'); await t.page.waitForSelector('#report:not([hidden])');
+      await t.page.check('#report-form input[name=reason][value="9"]'); },
     parts: [
       ['#report-form input[name=reason]', '理由（rdoReason）', 'いじめ・連絡先の交換・出会い目的・不適切な名前・なりすまし・その他 から1つ。'],
-      ['#rep-detail', 'くわしく（txtDetail）', '100文字まで。'],
+      ['#rep-detail', 'くわしく（txtDetail）', '「その他」をえらんだときだけ出す。100文字まで（その他のときは書かないと送れない）。'],
       ['#rep-block', 'ブロックもする（chkBlock）', 'チェックすると block_table にも入れる。'],
-      ['#report-form button[type=submit]', '通報するボタン（btnReport）', 'report_table に入れる。前後のチャットも運営が見られる。相手には知らされない。'],
+      ['#report-form button[type=submit]', '通報するボタン（btnReport）', 'report_table に入れる。前後のチャットも運営が見られる。相手には知らされない。対応済みで1年たった通報は自動で消す。'],
       ['#rep-cancel', 'キャンセル（btnCancel）', 'G06 にもどる。'],
     ],
   },
   {
-    id: 'G18', name: '設定', kind: '画面', from: 'G11 設定', to: 'G01, G11, G19, G20, G21, G27, G30', tables: 'user_table',
-    h: 1400,
+    id: 'G18', name: '設定', kind: '画面', from: 'G11 設定', to: 'G01, G11, G19, G20, G21, G27, G30, G41', tables: 'user_table',
+    h: 1110,
     go: async (t) => { await t.app('lobby'); await t.page.click('#to-profile'); await t.page.click('#to-settings'); await t.page.waitForSelector('#st-login:not(:empty)'); },
     parts: [
       ['#st-login', 'ログインID（lblLoginId）', '自分のログインID（ほかの人には見えない）。'],
@@ -267,6 +285,7 @@ module.exports = [
       ['#st-blocks', 'ブロックした人（btnBlocks）', 'G21 へ。'],
       ['#st-share', 'タイムラインに出す（chkShare）', '勉強おわりの「タイムラインに出す」をはじめからチェック。'],
       ['#scr-settings input[type=checkbox]:not(#st-share)', 'お知らせ（chkNotify）', '友だち申請・がんばれ・21時 を知らせるか。'],
+      ['#scr-settings [data-doc=terms]', '利用規約・プライバシーポリシー（btnTerms）', 'G41 で本文を出す（public/legal/terms.html・privacy.html）。'],
       ['#st-contact', 'お問い合わせ（btnContact）', 'G27 お問い合わせへ。返事が来ていたら赤い点。'],
       ['#st-logout', 'ログアウト（btnLogout）', 'G01 にもどる。'],
       ['#st-delete', '退会する（btnDelete）', 'G20 へ。'],
@@ -321,17 +340,17 @@ module.exports = [
     ],
   },
   {
-    id: 'G24', name: 'お知らせ', kind: '画面', from: 'G02 お知らせ', to: 'G02 ほか（お知らせのリンク先）', tables: 'notice_table, notice_read_table',
+    id: 'G24', name: 'お知らせ', kind: '画面', from: 'G02 お知らせ / G45', to: 'G02 ほか（お知らせのリンク先）', tables: 'notice_table, notice_read_table',
     go: async (t) => { await t.app('lobby'); await t.page.click('#to-notice'); await t.page.waitForSelector('#nt-list li'); },
     parts: [
       ['#nt-all', 'すべて既読（btnAllRead）', 'notice_read_table に入れて赤い数字を消す。'],
       ['#nt-tabs', '種類（tabCategory）', 'すべて・お知らせ・イベント・メンテナンス・アップデート。'],
-      ['#nt-list', 'お知らせの一覧（lstNotices）', 'ピンどめが上。未読に印。押すとくわしく（本文・リンク先のボタン）。重要なものはログインしたときにポップアップで出す。'],
+      ['#nt-list', 'お知らせの一覧（lstNotices）', 'ピンどめが上。未読に印。押すとくわしく（本文・リンク先のボタン）。重要なものはログインしたときに G45 のポップアップで出す。'],
     ],
   },
   {
     id: 'G25', name: 'タイムライン', kind: '画面', from: 'G03 同じ目標・友だち', to: 'G03', tables: 'study_session_table, cheer_table, user_goal_table, friend_table',
-    go: async (t) => { await t.app('lobby'); await t.page.click('#to-log'); await t.page.click('#scr-log .lg-seg button:nth-child(3)'); await t.page.waitForSelector('#tl-list > *'); },
+    go: async (t) => { await t.app('lobby'); await t.page.click('#to-log'); await t.page.click('#scr-log .lg-seg button:nth-child(2)'); await t.page.waitForSelector('#tl-list > *'); },
     parts: [
       ['#scr-log .lg-seg', '切りかえ（segLog）', '同じ目標 / 友だち。'],
       ['#tl-filter', '目標でしぼりこむ（chkGoal）', '同じ目標のときだけ。自分の目標からえらぶ。'],
@@ -340,14 +359,14 @@ module.exports = [
   },
   {
     id: 'G26', name: 'ログインできないときのお問い合わせ', kind: '画面', from: 'G01', to: 'G01', tables: 'contact_table',
-    h: 1300,
+    h: 900,
     go: async (t) => { await t.page.goto(t.base); await t.page.click('#to-gcontact'); await t.page.waitForSelector('#gc-cats button');
       await t.page.click('#gc-cats button'); await t.page.click('#gc-go').catch(() => {}); await t.page.waitForTimeout(300); },
     parts: [
       ['#gc-cats', 'どんなこと？（selCategory）', 'ログインできない・新規登録できない など。'],
       ['#gc-faq', 'まずはこちら（lstFaq）', '種類ごとのよくある質問を先に出す。解決しなければ「運営に送る」。'],
       ['#gc-mail', '返事を送るメール（txtMail）', '保護者のものでもよい。返事を送るためだけに使う。'],
-      ['#gc-id', 'ログインID（txtLoginId）', 'わかれば。'],
+      ['#gc-id', 'ログインID（txtLoginId）', 'わかれば入れる（なくても送れる）。ログイン画面に入れたIDがあれば、はじめから入っている。'],
       ['#gc-body', '内容（txtBody）', '10〜1000文字。パスワードは書かない。'],
       ['#gc-dev', '端末の情報（chkDevice）', 'ブラウザの種類・画面の大きさもいっしょに送る。'],
       ['#gc-send', '送るボタン（btnSend）', 'contact_table に入れて受付番号を出す。同じ端末から1日3件まで。'],
@@ -355,8 +374,8 @@ module.exports = [
   },
   {
     id: 'G27', name: 'お問い合わせ', kind: '画面', from: 'G18 お問い合わせ', to: 'G18', tables: 'contact_table',
-    h: 1300,
-    go: async (t) => { await t.app('lobby'); await t.page.click('#to-profile'); await t.page.click('#to-settings'); await t.page.click('#st-contact'); await t.page.waitForSelector('#ct-list > *'); },
+    go: async (t) => { await t.app('lobby'); await t.page.click('#to-profile'); await t.page.click('#to-settings'); await t.page.click('#st-contact'); await t.page.waitForSelector('#ct-list > *');
+      await t.page.click('#ct-cats button'); await t.page.waitForSelector('#ct-faq:not([hidden])').catch(() => {}); },
     parts: [
       ['#ct-cats', 'どんなこと？（selCategory）', '使い方・不具合・アカウント・安全・ガチャ/きせかえ・要望・その他。'],
       ['#ct-faq', 'よくある質問（lstFaq）', '種類ごとに先に出す。解決しなければ「運営に送る」で書く欄を出す。'],
@@ -409,11 +428,11 @@ module.exports = [
     ],
   },
   {
-    id: 'G33', name: 'ルームコードで入る', kind: 'ダイアログ', from: 'G02', to: 'G06', tables: 'room_table, room_member_table',
+    id: 'G33', name: 'ルームIDで入る', kind: 'ダイアログ', from: 'G02', to: 'G06', tables: 'room_table, room_member_table',
     go: async (t) => { await t.app('lobby'); await t.page.click('#open-code'); await t.page.waitForSelector('#code:not([hidden])'); },
     parts: [
-      ['#code-in', 'ルームコード（txtCode）', '6けた（英大文字と数字）。'],
-      ['#code-form button[type=submit]', '入るボタン（btnEnter）', 'room_table の room_code でさがし、room_member_table に入れて G06 へ。'],
+      ['#code-in', 'ルームID（txtRoomId）', '6けた（英大文字と数字。I・O・0・1 は使わない）。どの部屋にもある。'],
+      ['#code-form button[type=submit]', '入るボタン（btnEnter）', 'room_table の room_code でさがし、room_member_table に入れて G06 へ。プライベートの部屋もIDで入れる（運営がかくした部屋は入れない）。1分に5回まちがえると少し待つ。'],
       ['#code-cancel', 'やめる（btnCancel）', 'G02 にもどる。'],
     ],
   },
@@ -439,18 +458,121 @@ module.exports = [
     ],
   },
   {
-    id: 'G36', name: 'みんなでパズル', kind: '画面', from: 'G31', to: 'G06', tables: 'puzzle_table, puzzle_member_table, puzzle_piece_table, puzzle_question_table',
-    go: async (t) => { await t.room(); await t.page.click('#room-menu-btn'); await t.page.click('#to-puzzle'); await t.page.waitForSelector('#pz-view > *'); await t.page.waitForTimeout(400); },
+    id: 'G36', name: 'みんなでパズル', kind: '画面', from: 'G31', to: 'G06, G38', tables: 'puzzle_table, puzzle_member_table, puzzle_piece_table, puzzle_question_table',
+    go: async (t) => { await t.room(); await t.page.click('#room-menu-btn'); await t.page.click('#to-puzzle'); await t.page.waitForSelector('#pz-view .pz-new'); await t.page.waitForTimeout(400); },
     parts: [
       ['#pz-back', 'もどる（btnBack）', 'G06 にもどる。'],
-      ['#pz-view .pz-h1 + p', '説明（lblLead）', '1問正解で1ピース開く。'],
-      ['#pz-view .btn', 'パズル（lstPuzzles）', 'さそわれているパズル・参加中のパズル・新しく作る（お題・ピースの数・友だちをさそう / ひとりで）。完成したら全員にチケット1枚。puzzle_table。'],
+      ['#pz-view [data-join]', 'さそわれているパズル（btnJoin）', '友だちからのさそい。参加する / ことわる。さそわれると G31 のメニューに赤い丸。'],
+      ['#pz-view .pz-open', 'とちゅうのパズル（lstPlaying）', 'お題・ピースの数・すすみぐあい・自分がはめた数。押すと G38 パズルのボードへ。絵は完成までひみつ。puzzle_table・puzzle_member_table。'],
+      ['#pz-solo', 'ひとりでパズル（btnSolo）', 'お題とピースの数（16 / 100 / 300 / 1000）を決めてはじめる。期限なし。はじめられるのは1日10回まで（友だちとパズルとあわせて）。'],
+      ['#pz-friends', '友だちとパズル（btnFriends）', 'お題・ピースの数・さそう友だち（5人まで）を決めてさそう。16ピースは3日の期限。'],
+      ['#pz-view .pz-new + p', '完成のチケット（lblReward）', '完成すると、自分がはめたピースの数に合わせてチケットがもらえる（1〜20こで1枚、21〜40こで2枚…。サンプルの問題のときは1枚まで）。puzzle_member_table の opened_count。'],
+    ],
+  },
+  {
+    id: 'G38', name: 'パズルのボード', kind: '画面', from: 'G36 とちゅうのパズル', to: 'G36, G39', tables: 'puzzle_table, puzzle_member_table, puzzle_piece_table',
+    made: '2026/12/18',
+    go: async (t) => { await t.data.haru.post(`/api/puzzles/${t.data.puzzleId}/start`, { pieceNo: 10 }); // はるが挑戦中のピース
+      await t.room(); await t.page.click('#room-menu-btn'); await t.page.click('#to-puzzle'); await t.page.waitForSelector('#pz-view .pz-open');
+      await t.page.click('#pz-view .pz-open'); await t.page.waitForSelector('#pz-bd .pz-cv:not(.gone)'); await t.page.waitForTimeout(600); },
+    parts: [
+      ['#pz-tolist', 'パズル一覧へ（btnList）', 'G36 にもどる。'],
+      ['#pz-view .pz-topic', 'お題（lblTopic）', 'はじめた人が決めたお題。このお題の問題が出る。'],
+      ['#pz-mem', '参加している人（lstMembers）', 'だれが何こはめたか（人ごとの色）。さそい中・挑戦中も出す。puzzle_member_table。'],
+      ['#pz-pb', 'すすみぐあい（lblProgress）', 'はめたピースの数 / ぜんぶの数。'],
+      ['#pz-rw', '完成のチケット（lblReward）', 'いま完成したら、自分が何枚もらえるか。'],
+      ['#pz-bd', 'ボード（cnvBoard）', '本物のジグソーパズルのような形のピース。はまっていないところをタップすると G39 の問題が出る。正解するとピースが飛んできてはまる（はめた人の色でふちどり）。ほかの人が挑戦中のピースは40秒、自分がまちがえたピースは30秒えらべない。puzzle_piece_table。'],
+      ['#pz-zoom', '拡大する・おまかせで1ピース（btnZoom, btnAuto）', '100ピース以上のときだけ出す。'],
+    ],
+  },
+  {
+    id: 'G39', name: 'パズルの問題', kind: 'ダイアログ', from: 'G38 ピースをタップ', to: 'G38', tables: 'puzzle_question_table, puzzle_piece_table, puzzle_member_table',
+    made: '2026/12/18',
+    go: async (t) => { await t.room(); await t.page.click('#room-menu-btn'); await t.page.click('#to-puzzle'); await t.page.waitForSelector('#pz-view .pz-open');
+      await t.page.click('#pz-view .pz-open'); await t.page.waitForSelector('#pz-bd .pz-cv:not(.gone)'); await t.page.waitForTimeout(400);
+      await t.page.evaluate(() => document.querySelector('#pz-bd .pz-cv:not(.gone)').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      await t.page.waitForSelector('#pz-q:not([hidden])'); },
+    parts: [
+      ['#pz-qno', 'ピースの番号・お題（lblPiece）', 'どのピースの問題か。'],
+      ['#pz-qt', '問題（lblQuestion）', 'AI（なければサンプル）が作った問題。正解ずみの問題・同じ文の問題は出さない。puzzle_question_table。'],
+      ['#pz-tb', 'のこり時間（barTime）', '4択は20秒、文字パネルは30秒。なくなるとまちがいと同じ。'],
+      ['#pz-qa', '答え（btnChoice / btnPanel）', '4択か、1文字ずつえらぶ文字パネル。正解するとピースがはまり（puzzle_piece_table）、自分の opened_count が1ふえる。まちがえるとそのピースは30秒えらべない。'],
+      ['#pz-qx', 'とじる（btnClose）', '答えずにとじる。'],
+    ],
+  },
+  {
+    id: 'G40', name: '部屋ができました', kind: 'ダイアログ', from: 'G05 作る（プライベート）', to: 'G06', tables: 'room_table',
+    made: '2026/12/18',
+    go: async (t) => { await t.app('lobby'); await t.page.click('#open-create'); await t.page.waitForSelector('#create:not([hidden])');
+      await t.page.fill('#cr-name', '英語の部屋'); await t.page.selectOption('#cr-cat', '受験'); await t.page.check('#create-form input[name=cr-vis][value=private]'); await t.page.click('#create-form button[type=submit]');
+      await t.page.waitForSelector('#made:not([hidden])'); },
+    parts: [
+      ['#made-note', '説明（lblNote）', 'プライベートの部屋は、このIDを教えた人だけが入れる。'],
+      ['#made-code', 'ルームID（lblRoomId）', '6けた。部屋の上（G06）にも出ていて、あとから見られる。room_table の room_code。'],
+      ['#made-copy', 'IDをコピー（btnCopy）', '友だちに教えるためにコピーする。'],
+      ['#made-go', '部屋に入る（btnEnter）', 'G06 へ。'],
+    ],
+  },
+  {
+    id: 'G41', name: '利用規約・プライバシーポリシー', kind: 'ダイアログ', from: 'G18 / G37', to: 'もとの画面', tables: '—',
+    made: '2026/12/18',
+    go: async (t) => { await t.app('lobby'); await t.page.click('#to-profile'); await t.page.click('#to-settings'); await t.page.click('#scr-settings [data-doc=terms]');
+      await t.page.waitForFunction(() => document.getElementById('doc-body').textContent.length > 200); },
+    parts: [
+      ['#doc-title', '見出し（lblTitle）', '利用規約 か プライバシーポリシー。'],
+      ['#doc-body', '本文（lblBody）', 'public/legal/terms.html・privacy.html の本文（本規約の概要と条文）。いまの版は 2026-12。版を変えたら、ログインしたときにもう一度同意してもらう。'],
+      ['#doc-close', 'とじる（btnClose）', 'もとの画面にもどる。'],
+    ],
+  },
+  {
+    id: 'G42', name: '友だちを部屋にさそう', kind: 'ダイアログ', from: 'G10 さそう', to: 'G10', tables: 'room_table, friend_table',
+    made: '2026/12/18',
+    go: async (t) => { await t.app('lobby'); await t.page.click('#to-friends'); await t.page.waitForSelector('#fr-list .fr-btn');
+      await t.page.click('#fr-list .fr-btn:not([disabled])'); await t.page.waitForSelector('#inv-pick:not([hidden]) #inv-rooms button'); },
+    parts: [
+      ['#inv-name', 'さそう人（lblName）', '友だちのなまえ。'],
+      ['#inv-rooms', '部屋（lstRooms）', '自分が入れる部屋。押すと、その部屋へのさそいを送る（相手がいまアプリを開いているときだけ届く。同じ人へは1分に1回まで。相手には G43 が出る）。'],
+      ['#inv-cancel', 'やめる（btnCancel）', 'G10 にもどる。'],
+    ],
+  },
+  {
+    id: 'G43', name: 'さそわれた', kind: 'ダイアログ', from: '友だちのさそい（どの画面でも出る）', to: 'G06', tables: 'room_member_table',
+    made: '2026/12/18',
+    go: async (t) => { await t.app('lobby'); await t.page.evaluate(() => Friends.invited({ fromName: 'はる', roomName: '会津地域の部屋', roomId: 1 })); await t.page.waitForSelector('#inv-got:not([hidden])'); },
+    parts: [
+      ['#inv-text', 'さそい（lblText）', 'だれが、どの部屋にさそっているか。'],
+      ['#inv-go', 'その部屋に入る（btnGo）', 'room_member_table に入れて G06 へ。ほかの部屋にいるときは、いまの部屋を出てから入る。'],
+      ['#inv-later', 'あとで（btnLater）', 'とじる。'],
+    ],
+  },
+  {
+    id: 'G44', name: 'クイズ対戦の申し込み', kind: 'ダイアログ', from: '同じ部屋の人の申し込み（G07 / G35）', to: 'G35', tables: 'quiz_match_table',
+    made: '2026/12/18',
+    go: async (t) => { await t.room(); await t.page.evaluate(() => socket.listeners('quiz_invite')[0]({ inviteId: 1, from: { nickname: 'そら', avatar: null }, topic: '英単語', ms: 30000 }));
+      await t.page.waitForSelector('#qz-recv:not([hidden])'); },
+    parts: [
+      ['#qz-rv-t', 'だれから（lblFrom）', '申し込んだ人のなまえとキャラ。'],
+      ['#qz-rv-topic', 'お題（lblTopic）', '申し込んだ人が決めたお題。'],
+      ['#qz-rv-ok', '承認する（btnOk）', 'G35 で対戦をはじめる。勉強中の席はそのまま。quiz_match_table。'],
+      ['#qz-rv-no', 'ことわる（btnNo）', '相手には「いまは無理みたい」とだけ出る。'],
+      ['#qz-rv-left', 'のこり時間（lblLeft）', '30秒で自動でことわったことになる。'],
+    ],
+  },
+  {
+    id: 'G45', name: 'お知らせのポップアップ', kind: 'ダイアログ', from: 'ログインしたとき（重要なお知らせがあるとき）', to: 'G24 ほか（お知らせのリンク先）', tables: 'notice_table, notice_read_table',
+    made: '2026/12/18',
+    go: async (t) => { await t.app('lobby', { keepPop: true }); await t.page.waitForSelector('#nt-pop:not([hidden])'); },
+    parts: [
+      ['#nt-p-banner', 'タイトル（lblTitle）', '運営が「重要」にしたお知らせのタイトル（色は管理画面でえらんだもの）。'],
+      ['#nt-p-body', '本文（lblBody）', 'お知らせの本文。'],
+      ['#nt-p-next', 'とじる / つぎへ（btnNext）', '読んだことにする（notice_read_table）。重要なお知らせが2つ以上あれば次を出す。'],
+      ['#nt-p-go', 'リンク先へ（btnGo）', 'お知らせにリンク先があるときだけ出す。'],
     ],
   },
 
   // ───────── 管理画面（運営スタッフ専用。アプリとは別のアカウント・別のクッキー） ─────────
   {
-    id: 'K01', name: '管理画面ログイン', kind: '管理画面', from: '/admin/', to: 'K02', tables: 'staff_table, staff_audit_table',
+    id: 'K01', name: '管理画面ログイン', kind: '管理画面', w: 1024, h: 900, from: '/admin/', to: 'K02', tables: 'staff_table, staff_audit_table',
     go: async (t) => { await t.page.goto(t.base + '/admin/login.html'); await t.page.waitForSelector('#lg-id'); },
     parts: [
       ['#lg-id', 'ログインID（txtLoginId）', 'スタッフのログインID（アプリのアカウントとは別）。'],
@@ -459,15 +581,16 @@ module.exports = [
     ],
   },
   {
-    id: 'K02', name: 'ダッシュボード', kind: '管理画面', from: 'K01', to: 'K03〜K12', tables: 'report_table, contact_table, user_icon_table, user_table, study_session_table',
+    id: 'K02', name: 'ダッシュボード', kind: '管理画面', w: 1024, h: 900, from: 'K01', to: 'K03〜K13', tables: 'report_table, contact_table, user_icon_table, user_table, study_session_table',
     go: async (t) => { await t.admin('/admin/'); await t.page.waitForSelector('.tiles'); },
     parts: [
-      ['.con-burger', 'メニュー（btnMenu）', 'スマホでは ☰ で開く。PCでは左にいつも出す。役割で使える画面だけ出す。'],
-      ['.tiles', 'いまの数（pnlTiles）', 'まだの通報・お問い合わせ・写真、今日の利用者など。押すとその画面へ。'],
+      ['.con-nav', 'メニュー（navMenu）', '役割で使える画面だけ出す。PCでは左にいつも出す。スマホでは ☰ で開く。'],
+      ['.tiles', 'いまの数（pnlTiles）', 'いま部屋にいる人・今日勉強した人・今日の新規登録・登録している人。'],
+      ['.con-todo', 'やること（lstTodo）', 'まだの通報・確認待ちの写真アイコン・返事がおわっていないお問い合わせ・利用を止めている人の数。押すとその画面へ。'],
     ],
   },
   {
-    id: 'K03', name: '通報', kind: '管理画面', from: 'K02', to: 'K04', tables: 'report_table, chat_message_table, user_icon_table, staff_audit_table',
+    id: 'K03', name: '通報', kind: '管理画面', w: 1024, h: 900, from: 'K02', to: 'K04', tables: 'report_table, chat_message_table, user_icon_table, staff_audit_table',
     go: async (t) => { await t.admin('/admin/reports.html'); await t.page.waitForSelector('.ca-item'); await t.page.waitForSelector('#ia-list li'); await t.page.click('[data-a=chat]').catch(() => {}); await t.page.waitForTimeout(500); },
     parts: [
       ['#ia-box', '写真アイコン（lstIcons）', '通報された写真アイコンを写真といっしょに出す（まだのものがあるときだけ）。「写真を消す」でキャラの顔にもどす、「問題なし」で一覧から消す。ちがう3人から通報されたら自動でもどる。'],
@@ -476,44 +599,64 @@ module.exports = [
     ],
   },
   {
-    id: 'K04', name: '利用者・利用停止', kind: '管理画面', from: 'K02 / K03', to: '—', tables: 'user_table, staff_audit_table',
-    go: async (t) => { await t.admin('/admin/users.html?q=' + t.data.reported); await t.page.waitForSelector('.us-susp, .ca-item'); },
+    id: 'K04', name: '利用者・利用停止', kind: '管理画面', w: 1024, h: 900, from: 'K02 / K03', to: '—', tables: 'user_table, staff_audit_table',
+    go: async (t) => { await t.admin('/admin/users.html'); await t.page.waitForSelector('#us-list .ca-item'); },
     parts: [
-      ['#us-q, form input', 'さがす（txtSearch）', '@ユーザー名・ログインID・なまえでさがす。'],
-      ['.us-susp, .ca-item', '利用者（lstUsers）', '利用を止める（1・3・7・30日・ずっと、理由が必要）/ やめる。止めると部屋から出され、ログインで理由が出る。'],
+      ['#us-find', 'さがす（txtSearch, btnAll, btnSuspended）', '@ユーザー名・ログインID・なまえでさがす。「全員」で全員の一覧、「止めている人」で利用停止中の人だけ。'],
+      ['#us-head', '一覧の見出し（lblHead）', '開いたときは全員（人数・新しく登録した順）。'],
+      ['#us-list', '利用者の一覧（lstUsers）', 'なまえ・市町村・学年・登録日・最後に勉強した日・通報した人の数。利用を止める（1・3・7・30日・無期限、本人に見せる理由が必要）/ 停止をやめる。止めると部屋から出され、ログインで理由が出る。user_table・staff_audit_table。多いときは「もっと見る」。'],
     ],
   },
   {
-    id: 'K05', name: '部屋', kind: '管理画面', from: 'K02', to: '—', tables: 'room_table',
-    go: async (t) => { await t.admin('/admin/rooms.html'); await t.page.waitForTimeout(600); },
+    id: 'K05', name: '部屋', kind: '管理画面', w: 1024, h: 900, from: 'K02', to: '—', tables: 'room_table',
+    go: async (t) => { await t.admin('/admin/rooms.html'); await t.page.waitForSelector('#rm-table tr'); await t.page.waitForTimeout(300); },
     parts: [
-      ['form', '公式の部屋を作る（frmOfficial）', '公式の部屋は管理画面からだけ作れる。内装・床もえらぶ。'],
-      ['table, .ca-item', '部屋の一覧（lstRooms）', '消せる（地域・全国の部屋は消せない）。'],
+      ['#rm-new', '公式の部屋を作る（frmOfficial）', '公式の部屋は管理画面からだけ作れる。カテゴリ・内装・床・説明もえらぶ。'],
+      ['#bot-form', 'ボットを出す（frmBot）', '会津の部屋に、お試し用のボットを今だけ出す（5人まで・6時間まで）。ボットはサーバーのメモリの中だけにいて、DBには書かない（記録・集計に入らない）。時間がたつと自動でいなくなる。「しまう」ですぐ消す。'],
+      ['#rm-table', '部屋の一覧（lstRooms）', 'ルームID・種類・公開範囲。消せる（地域・全国の部屋は消せない）。room_table。'],
     ],
   },
   {
-    id: 'K06', name: 'お問い合わせ（管理）', kind: '管理画面', from: 'K02', to: '—', tables: 'contact_table, user_table',
+    id: 'K06', name: 'お問い合わせ（管理）', kind: '管理画面', w: 1024, h: 900, from: 'K02', to: '—', tables: 'contact_table, user_table',
     go: async (t) => { await t.admin('/admin/contacts.html'); await t.page.waitForTimeout(500); await t.page.click('#ca-tabs button:last-child').catch(() => {}); await t.page.waitForTimeout(500); },
     parts: [
       ['#ca-list', 'お問い合わせ（lstContacts）', '返事・状態・運営メモ（本人には見えない）。返事はアプリにとどく（メールでもらうと選んだ人にはメールも）。仮パスワードを出せる。'],
     ],
   },
   {
-    id: 'K07', name: 'お知らせ（管理）', kind: '管理画面', from: 'K02', to: '—', tables: 'notice_table',
+    id: 'K07', name: 'お知らせ（管理）', kind: '管理画面', w: 1024, h: 980, from: 'K02', to: '—', tables: 'notice_table',
     go: async (t) => { await t.admin('/admin/notices.html'); await t.page.waitForTimeout(700); },
     parts: [
       ['form', 'お知らせを書く（frmNotice）', '種類・タイトル・本文・色・リンク先・ピンどめ・重要・表示する期間。'],
     ],
   },
   {
-    id: 'K08', name: '市や町に返す集計', kind: '管理画面', from: 'K02', to: '—', tables: 'area_stat_table, survey_answer_table, study_session_table',
-    go: async (t) => { await t.admin('/admin/stats.html'); await t.page.waitForTimeout(900); },
+    id: 'K08', name: '市や町に返す集計', kind: '管理画面', w: 1024, h: 900, from: 'K02', to: 'K09', tables: 'area_stat_table, survey_answer_table, study_session_table, user_table',
+    go: async (t) => { await t.admin('/admin/stats.html'); await t.page.waitForSelector('#tiles > *'); await t.page.waitForTimeout(900); },
     parts: [
-      ['.heat-wrap, .tbl-wrap', '集計（tblStats）', '町×時間帯・町×学年・ワンタップ調査。5人（5件）未満は出さない。CSV でも出せる。'],
+      ['#adm-range', '期間（txtFrom, txtTo）', 'はじめ・おわり・直近7日・直近30日をえらんで「表示」。'],
+      ['#to-report', 'PDFにする（btnReport）', 'K09 市や町に渡すレポートへ（同じ期間）。'],
+      ['#rebuild', '集計を作りなおす（btnRebuild）', 'area_stat_table を作りなおす（ふだんは1時間ごとに自動）。'],
+      ['#tiles', '期間の合計（pnlTiles）', '勉強した人・1人あたり1週間の時間・週3日以上勉強した人の割合・閉館後の時間・数字を出していない町。'],
+      ['#q-tabs', '学生の声（tblSurvey）', 'ワンタップ調査の答えを、質問ごと・町×学生の種類（中学生・高校生・大学生・専門学生・浪人生）で出す。答え5件未満か5人未満は出さない。CSV。survey_answer_table。'],
+      ['#t-study', '家での勉強時間（tblStudy）', '町×学生の種類ごとの、平日1日あたりの時間（30分・1時間・2時間・3時間で区切る）と2時間以上の人の割合。5人未満は出さない。CSV。'],
+      ['#heat-week', '曜日と時間帯（cnvWeek）', '曜日×時間帯ごとの勉強時間のヒートマップ。'],
+      ['#t-area', '夜の居場所（tblArea）', '地区ごとの、近くの自習場所が閉まったあとに勉強した時間（地区×時間帯）。CSV。area_stat_table。'],
     ],
   },
   {
-    id: 'K09', name: 'ジェムの購入（管理）', kind: '管理画面', from: 'K02', to: '—', tables: 'purchase_table',
+    id: 'K09', name: '市や町に渡すレポート', kind: '管理画面', w: 1024, h: 900, from: 'K08 PDFにする', to: '—', tables: 'study_session_table, survey_answer_table, user_table, area_table',
+    made: '2026/12/18',
+    go: async (t) => { await t.admin('/admin/report.html'); await t.page.waitForSelector('#report h1'); await t.page.waitForTimeout(600); },
+    parts: [
+      ['#r-from', '期間（txtFrom, txtTo）', 'K08 と同じ期間ではじまる。'],
+      ['#r-area', 'だれに渡す（selArea）', '会津地域ぜんぶ / 町ごと。'],
+      ['#r-print', 'PDFにする（btnPrint）', 'ブラウザの印刷で A4 の PDF にする（上のボタンなどは印刷しない）。'],
+      ['#report', 'レポート（pnlReport）', '「平日、家で2時間勉強できているか」を軸にまとめる（市の目標: 中3の平日2時間以上を50%に）。1 平日1日あたりの勉強時間（学力調査と同じ区切り）、2 続いているか・いつ止まるか（週ごとの線・曜日×時間帯）、3 勉強を支えるもの（相談・幸せ度）、参考 町への気持ちと卒業後・町ごとの数字。5人未満の数字は出さない（docs/市に返すデータ.md）。'],
+    ],
+  },
+  {
+    id: 'K10', name: 'ジェムの購入（管理）', kind: '管理画面', w: 1024, h: 900, from: 'K02', to: '—', tables: 'purchase_table',
     go: async (t) => { await t.admin('/admin/purchases.html'); await t.page.waitForSelector('#pu-table tr'); },
     parts: [
       ['#pu-sub', 'いまの状態（lblMode）', 'テスト用の支払いかどうかと、今月の件数・金額。'],
@@ -522,7 +665,7 @@ module.exports = [
     ],
   },
   {
-    id: 'K10', name: 'スタッフ', kind: '管理画面', from: 'K02（オーナーだけ）', to: '—', tables: 'staff_table, staff_audit_table',
+    id: 'K11', name: 'スタッフ', kind: '管理画面', w: 1024, h: 900, from: 'K02（オーナーだけ）', to: '—', tables: 'staff_table, staff_audit_table',
     go: async (t) => { await t.admin('/admin/staff.html'); await t.page.waitForTimeout(600); },
     parts: [
       ['#sf-new', 'スタッフを足す（frmNew）', 'ログインID・なまえ・役割（オーナー / 管理者 / 見まもり / サポート）。仮パスワードを1回だけ出す。'],
@@ -530,7 +673,7 @@ module.exports = [
     ],
   },
   {
-    id: 'K11', name: '操作の記録', kind: '管理画面', from: 'K02', to: '—', tables: 'staff_audit_table',
+    id: 'K12', name: '操作の記録', kind: '管理画面', w: 1024, h: 900, from: 'K02', to: '—', tables: 'staff_audit_table',
     go: async (t) => { await t.admin('/admin/audit.html'); await t.page.waitForSelector('#au-table tr:nth-child(2)'); },
     parts: [
       ['#au-action', '種類（selAction）', 'ログイン・利用者・通報 などでしぼる。'],
@@ -538,7 +681,7 @@ module.exports = [
     ],
   },
   {
-    id: 'K12', name: '自分のアカウント', kind: '管理画面', from: 'メニュー', to: '—', tables: 'staff_table',
+    id: 'K13', name: '自分のアカウント', kind: '管理画面', w: 1024, h: 900, made: '2026/12/14', from: 'メニュー', to: '—', tables: 'staff_table',
     go: async (t) => { await t.admin('/admin/account.html'); await t.page.waitForTimeout(500); },
     parts: [
       ['form', 'パスワードを変える（frmPassword）', '10文字以上・英字と数字。仮パスワードのときは変えるまで何もできない。'],
