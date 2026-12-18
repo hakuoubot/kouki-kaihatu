@@ -10,7 +10,7 @@
 | フォルダ | 中身 |
 | --- | --- |
 | `mock/` | 画面イメージのモック（HTML 1ファイル） |
-| `docs/` | 設計書（DB設計書 = データレイアウト、画面設計書。Excel と PDF） |
+| `docs/` | 設計書（DB設計書 = データレイアウト、画面設計書。Excel と PDF）。画面設計書は `tools/screen_doc/` で作りなおせる |
 | `server/` | サーバー（Node.js + Express + Socket.IO） |
 | `public/` | アプリの画面（HTML / CSS / JavaScript、PWA） |
 | `db/` | `schema.sql`（DB設計書から自動で作るテーブル定義）と `seed.sql`（最初のデータ） |

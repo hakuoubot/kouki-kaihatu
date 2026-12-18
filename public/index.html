@@ -22,8 +22,7 @@
 
   <!-- G01 ログイン -->
   <main id="scr-login" class="form-screen" hidden>
-    <h1>StudyNest</h1>
-    <p class="sub">地域みんなの自習室。</p>
+    <h1 class="brand"><img src="/img/logo.svg" alt="StudyNest" width="363" height="78"></h1>
     <section class="card">
       <h2>ログイン</h2>
       <input id="li-id" placeholder="ログインID" autocomplete="username">
@@ -49,8 +48,8 @@
       <div id="gc-write" class="ct-write" hidden>
         <label for="gc-mail"><b>返事を送るメールアドレス</b>（保護者のものでもOK）</label>
         <input id="gc-mail" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="例: family@example.com">
-        <label for="gc-id"><b>ログインID</b>（わかれば）</label>
-        <input id="gc-id" maxlength="64" autocomplete="username" placeholder="わからなければ空のままでOK">
+        <label for="gc-id"><b>ログインID</b></label>
+        <input id="gc-id" maxlength="64" autocomplete="username">
         <label for="gc-body"><b>内容</b>（10〜1000文字）</label>
         <textarea id="gc-body" maxlength="1000" rows="6" placeholder="いつから・どの画面で・何をしたら・どうなったか"></textarea>
         <div class="ct-count"><span id="gc-n">0</span> / 1000</div>
@@ -72,7 +71,7 @@
 
   <!-- ログインID・パスワードを忘れたとき -->
   <main id="scr-forgot" class="form-screen" hidden>
-    <h1>StudyNest</h1>
+    <h1 class="brand"><img src="/img/logo.svg" alt="StudyNest" width="363" height="78"></h1>
     <section class="card" id="fg-ask">
       <h2>ログインID・パスワードを忘れたとき</h2>
       <p class="small">登録したメールアドレスに、ログインIDと、パスワードを作りなおすリンクを送ります。</p>
@@ -91,7 +90,7 @@
 
   <!-- パスワードを作りなおす（メールのリンクから） -->
   <main id="scr-reset" class="form-screen" hidden>
-    <h1>StudyNest</h1>
+    <h1 class="brand"><img src="/img/logo.svg" alt="StudyNest" width="363" height="78"></h1>
     <form class="card" id="rs-form" novalidate>
       <h2>パスワードを作りなおす</h2>
       <p>ログインID: <b id="rs-id"></b></p>
@@ -111,7 +110,7 @@
 
   <!-- G14 新規登録 -->
   <main id="scr-signup" class="form-screen" hidden>
-    <h1>StudyNest</h1>
+    <h1 class="brand"><img src="/img/logo.svg" alt="StudyNest" width="363" height="78"></h1>
     <section class="card">
       <h2>新規登録</h2>
       <p class="small su-req"><em class="req">※必須</em> の項目は必ず入れてください。</p>
